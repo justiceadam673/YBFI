@@ -393,6 +393,11 @@ const Registration = () => {
         return;
       }
     }
+    const role = regForm.roleType === "Other" ? regForm.customRole.trim() : "Participant";
+    if (regForm.roleType === "Other" && !role) {
+      toast({ title: "Missing role", description: "Please type the role you are taking.", variant: "destructive" });
+      return;
+    }
     setSubmitting(true);
 
     const prefix = (selectedProgram.title || "YBFI")
@@ -412,6 +417,7 @@ const Registration = () => {
       special_request: regForm.special_request || null,
       custom_field_values: customFieldValues as unknown as any,
       participant_code: participantCode,
+      role,
     });
 
     if (error) {
@@ -431,13 +437,18 @@ const Registration = () => {
         gender: regForm.gender,
         denomination: regForm.denomination || null,
         programTitle: selectedProgram.title,
+        programImageUrl: selectedProgram.image_url,
         startDate: selectedProgram.start_date,
         endDate: selectedProgram.end_date,
         location: selectedProgram.location,
         participantCode,
+        role,
+        tagStatus: "pending",
       });
       setTagDialogOpen(true);
-      setRegForm(prev => ({ ...prev, phone: "", gender: "", denomination: "", special_request: "" }));
+      fetchUserRegistrations();
+      setRegForm(prev => ({ ...prev, phone: "", gender: "", denomination: "", special_request: "", roleType: "Participant", customRole: "" }));
+
       setCustomFieldValues({});
     }
     setSubmitting(false);
