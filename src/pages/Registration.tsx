@@ -477,9 +477,12 @@ const Registration = () => {
 
       <main className="max-w-6xl mx-auto px-4 py-12">
         <Tabs defaultValue="register" className="w-full">
-          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8">
+          <TabsList className={`grid w-full max-w-xl mx-auto ${isAdmin ? "grid-cols-3" : "grid-cols-2"} mb-8`}>
             <TabsTrigger value="register" className="flex items-center gap-2">
               <ClipboardList className="h-4 w-4" /> Register
+            </TabsTrigger>
+            <TabsTrigger value="mytags" className="flex items-center gap-2">
+              <IdCard className="h-4 w-4" /> My Tags
             </TabsTrigger>
             {isAdmin && (
               <TabsTrigger value="add" className="flex items-center gap-2">
@@ -487,6 +490,7 @@ const Registration = () => {
               </TabsTrigger>
             )}
           </TabsList>
+
 
           {/* Register for a Program Tab */}
           <TabsContent value="register">
