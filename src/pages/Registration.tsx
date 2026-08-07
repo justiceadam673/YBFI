@@ -98,16 +98,44 @@ const Registration = () => {
   // Registration form state
   const [regForm, setRegForm] = useState({
     name: "", email: "", phone: "", gender: "", denomination: "", special_request: "",
+    roleType: "Participant", customRole: "",
   });
+
+  // My tags (user dashboard)
+  const [myTags, setMyTags] = useState<ParticipantTagData[]>([]);
+  const [viewingTag, setViewingTag] = useState<ParticipantTagData | null>(null);
 
   const fetchUserRegistrations = async () => {
     if (!user) return;
     const { data } = await supabase
       .from("program_registrations")
-      .select("program_id")
+      .select("*, programs(title, image_url, start_date, end_date, location)")
       .eq("user_id", user.id);
-    if (data) setUserRegistrations(new Set(data.map(r => r.program_id)));
+    if (data) {
+      setUserRegistrations(new Set(data.map((r: any) => r.program_id)));
+      setMyTags(
+        data
+          .filter((r: any) => r.participant_code)
+          .map((r: any) => ({
+            name: r.name,
+            email: r.email,
+            phone: r.phone,
+            gender: r.gender,
+            denomination: r.denomination,
+            programTitle: r.programs?.title || "YBFI Program",
+            programImageUrl: r.programs?.image_url,
+            startDate: r.programs?.start_date,
+            endDate: r.programs?.end_date,
+            location: r.programs?.location,
+            participantCode: r.participant_code,
+            photoUrl: r.photo_url,
+            role: r.role,
+            tagStatus: r.tag_status,
+          }))
+      );
+    }
   };
+
 
   useEffect(() => {
     fetchPrograms();
