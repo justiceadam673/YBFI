@@ -261,7 +261,7 @@ const Partner = () => {
                       className='flex items-center gap-2'
                     >
                       <Smartphone className='h-4 w-4' />
-                      <span className='hidden sm:inline'>Opay</span>
+                      <span className='hidden sm:inline'>Bank</span>
                     </TabsTrigger>
                     <TabsTrigger
                       value='ussd'
