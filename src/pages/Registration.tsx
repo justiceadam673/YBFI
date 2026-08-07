@@ -814,6 +814,26 @@ const Registration = () => {
               </Select>
             </div>
             <div className="space-y-2">
+              <Label htmlFor="reg-role">Role *</Label>
+              <Select value={regForm.roleType} onValueChange={v => setRegForm(p => ({ ...p, roleType: v, customRole: v === "Participant" ? "" : p.customRole }))}>
+                <SelectTrigger id="reg-role">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Participant">Participant</SelectItem>
+                  <SelectItem value="Other">Others</SelectItem>
+                </SelectContent>
+              </Select>
+              {regForm.roleType === "Other" && (
+                <Input
+                  placeholder="Type your role (e.g. Usher, Media, Volunteer)"
+                  value={regForm.customRole}
+                  onChange={e => setRegForm(p => ({ ...p, customRole: e.target.value }))}
+                />
+              )}
+              <p className="text-xs text-muted-foreground">Your role appears on your tag and is subject to admin approval.</p>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="reg-denomination">Denomination</Label>
               <Input id="reg-denomination" placeholder="e.g. Baptist, Catholic..." value={regForm.denomination} onChange={e => setRegForm(p => ({ ...p, denomination: e.target.value }))} />
             </div>
