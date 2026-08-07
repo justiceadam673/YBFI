@@ -728,10 +728,61 @@ const Registration = () => {
               </div>
             </TabsContent>
           )}
+
+          {/* My Tags Tab */}
+          <TabsContent value="mytags">
+            {myTags.length === 0 ? (
+              <div className="text-center py-20">
+                <IdCard className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-xl font-semibold mb-2">No Tags Yet</h3>
+                <p className="text-muted-foreground">Register for a program to get your participant tag.</p>
+              </div>
+            ) : (
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {myTags.map((t) => (
+                  <Card key={t.participantCode} className="glass-card overflow-hidden">
+                    <CardContent className="p-5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="secondary" className="font-mono">{t.participantCode}</Badge>
+                        <Badge
+                          className={
+                            t.tagStatus === "approved"
+                              ? "bg-emerald-600/15 text-emerald-600 border-emerald-600/30"
+                              : t.tagStatus === "rejected"
+                              ? "bg-destructive/15 text-destructive border-destructive/30"
+                              : "bg-amber-500/15 text-amber-600 border-amber-500/30"
+                          }
+                        >
+                          {t.tagStatus === "approved" ? "Approved" : t.tagStatus === "rejected" ? "Rejected" : "Pending"}
+                        </Badge>
+                      </div>
+                      <h4 className="font-serif text-lg font-semibold truncate">{t.programTitle}</h4>
+                      <p className="text-sm text-muted-foreground">Role: <span className="font-medium text-foreground">{t.role || "Participant"}</span></p>
+                      <Button variant="outline" className="w-full" onClick={() => setViewingTag(t)}>
+                        <Eye className="mr-2 h-4 w-4" /> View & Download Tag
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
         </Tabs>
       </main>
 
+      {/* My Tag Viewer Dialog */}
+      <Dialog open={!!viewingTag} onOpenChange={(open) => { if (!open) setViewingTag(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Your Participant Tag</DialogTitle>
+            <DialogDescription>Update your photo or download your tag.</DialogDescription>
+          </DialogHeader>
+          {viewingTag && <ParticipantTag data={viewingTag} />}
+        </DialogContent>
+      </Dialog>
+
       {/* Registration Dialog */}
+
       <Dialog open={regDialogOpen} onOpenChange={setRegDialogOpen}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
