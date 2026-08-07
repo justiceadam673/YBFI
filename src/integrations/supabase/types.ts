@@ -367,8 +367,11 @@ export type Database = {
           phone: string
           photo_url: string | null
           program_id: string
+          role: string
           special_request: string | null
           status: string
+          tag_sent_at: string | null
+          tag_status: string
           user_id: string
         }
         Insert: {
@@ -383,8 +386,11 @@ export type Database = {
           phone: string
           photo_url?: string | null
           program_id: string
+          role?: string
           special_request?: string | null
           status?: string
+          tag_sent_at?: string | null
+          tag_status?: string
           user_id: string
         }
         Update: {
@@ -399,8 +405,11 @@ export type Database = {
           phone?: string
           photo_url?: string | null
           program_id?: string
+          role?: string
           special_request?: string | null
           status?: string
+          tag_sent_at?: string | null
+          tag_status?: string
           user_id?: string
         }
         Relationships: [
