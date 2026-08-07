@@ -8,9 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { Search, Loader2, IdCard, User, Mail, Phone, Calendar, MapPin, Lock } from "lucide-react";
+import {
+  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck,
+} from "lucide-react";
+import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
 
 interface ParticipantRecord {
   id: string;
@@ -22,10 +27,39 @@ interface ParticipantRecord {
   denomination: string | null;
   special_request: string | null;
   photo_url: string | null;
+  role: string | null;
+  tag_status: string | null;
+  tag_sent_at: string | null;
   created_at: string;
   program_id: string;
-  programTitle?: string;
+  programs?: { title: string; image_url: string | null; start_date: string; end_date: string; location: string | null } | null;
 }
+
+const statusBadge = (status: string | null) =>
+  status === "approved"
+    ? "bg-emerald-600/15 text-emerald-600 border-emerald-600/30"
+    : status === "rejected"
+    ? "bg-destructive/15 text-destructive border-destructive/30"
+    : "bg-amber-500/15 text-amber-600 border-amber-500/30";
+
+const toTagData = (r: ParticipantRecord): ParticipantTagData => ({
+  name: r.name,
+  email: r.email,
+  phone: r.phone,
+  gender: r.gender,
+  denomination: r.denomination,
+  programTitle: r.programs?.title || "YBFI Program",
+  programImageUrl: r.programs?.image_url,
+  startDate: r.programs?.start_date,
+  endDate: r.programs?.end_date,
+  location: r.programs?.location,
+  participantCode: r.participant_code || "—",
+  photoUrl: r.photo_url,
+  role: r.role,
+  tagStatus: r.tag_status,
+});
+
+const SELECT = "*, programs(title, image_url, start_date, end_date, location)";
 
 const AdminParticipants = () => {
   const navigate = useNavigate();
@@ -39,9 +73,35 @@ const AdminParticipants = () => {
   const [results, setResults] = useState<ParticipantRecord[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
 
+  const [pending, setPending] = useState<ParticipantRecord[]>([]);
+  const [loadingPending, setLoadingPending] = useState(false);
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [previewTag, setPreviewTag] = useState<ParticipantTagData | null>(null);
+
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth");
   }, [user, authLoading, navigate]);
+
+  useEffect(() => {
+    if (isVerified) fetchPending();
+  }, [isVerified]);
+
+  const fetchPending = async () => {
+    setLoadingPending(true);
+    const { data, error } = await supabase
+      .from("program_registrations")
+      .select(SELECT)
+      .order("created_at", { ascending: false });
+    if (error) {
+      toast({ title: "Could not load registrations", description: error.message, variant: "destructive" });
+    } else {
+      const records = (data || []) as unknown as ParticipantRecord[];
+      setPending(records);
+      setRoleDrafts(Object.fromEntries(records.map((r) => [r.id, r.role || "Participant"])));
+    }
+    setLoadingPending(false);
+  };
 
   const verifyPassword = async () => {
     if (!password.trim()) {
@@ -76,28 +136,134 @@ const AdminParticipants = () => {
     try {
       const { data, error } = await supabase
         .from("program_registrations")
-        .select("*")
+        .select(SELECT)
         .or(`participant_code.ilike.%${term}%,name.ilike.%${term}%`)
         .order("created_at", { ascending: false });
       if (error) throw error;
-
-      const records = (data || []) as ParticipantRecord[];
-      const programIds = [...new Set(records.map((r) => r.program_id))];
-      if (programIds.length) {
-        const { data: programs } = await supabase
-          .from("programs")
-          .select("id, title")
-          .in("id", programIds);
-        const titleMap = new Map((programs || []).map((p) => [p.id, p.title]));
-        records.forEach((r) => (r.programTitle = titleMap.get(r.program_id)));
-      }
-      setResults(records);
+      setResults((data || []) as unknown as ParticipantRecord[]);
     } catch (err: any) {
       toast({ title: "Search failed", description: err.message, variant: "destructive" });
     } finally {
       setSearching(false);
     }
   };
+
+  const applyLocalUpdate = (id: string, patch: Partial<ParticipantRecord>) => {
+    setPending((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    setResults((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  };
+
+  const updateRegistration = async (r: ParticipantRecord, patch: Partial<ParticipantRecord>) => {
+    setBusyId(r.id);
+    const { error } = await supabase.from("program_registrations").update(patch as any).eq("id", r.id);
+    if (error) {
+      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+    } else {
+      applyLocalUpdate(r.id, patch);
+      toast({ title: "Saved", description: "Registration updated." });
+    }
+    setBusyId(null);
+  };
+
+  const sendTagEmail = async (r: ParticipantRecord) => {
+    setBusyId(r.id);
+    try {
+      const { error } = await supabase.functions.invoke("send-participant-tag", {
+        body: {
+          to: r.email,
+          name: r.name,
+          email: r.email,
+          phone: r.phone,
+          role: r.role || "Participant",
+          participantCode: r.participant_code,
+          programTitle: r.programs?.title || "YBFI Program",
+          programImageUrl: r.programs?.image_url,
+          photoUrl: r.photo_url,
+          startDate: r.programs?.start_date,
+          endDate: r.programs?.end_date,
+          location: r.programs?.location,
+        },
+      });
+      if (error) throw error;
+      const sentAt = new Date().toISOString();
+      await supabase.from("program_registrations").update({ tag_sent_at: sentAt } as any).eq("id", r.id);
+      applyLocalUpdate(r.id, { tag_sent_at: sentAt });
+      toast({ title: "Tag sent", description: `Emailed to ${r.email}` });
+    } catch (err: any) {
+      toast({ title: "Could not send tag", description: err.message, variant: "destructive" });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const renderRow = (r: ParticipantRecord) => (
+    <Card key={r.id} className="overflow-hidden">
+      <CardContent className="flex flex-col gap-4 p-5 sm:flex-row">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+          {r.photo_url ? (
+            <img src={r.photo_url} alt={r.name} className="h-full w-full object-cover" />
+          ) : (
+            <User className="h-10 w-10 text-muted-foreground" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <IdCard className="h-4 w-4 shrink-0 text-primary" />
+            <Badge variant="secondary" className="font-mono">{r.participant_code || "—"}</Badge>
+            <Badge className={statusBadge(r.tag_status)}>
+              {r.tag_status === "approved" ? "Approved" : r.tag_status === "rejected" ? "Rejected" : "Pending"}
+            </Badge>
+            <Badge variant="outline">{r.role || "Participant"}</Badge>
+          </div>
+          <h3 className="truncate font-serif text-lg font-semibold">{r.name}</h3>
+          {r.programs?.title && <p className="truncate text-sm text-muted-foreground">{r.programs.title}</p>}
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <p className="flex items-center gap-1.5"><Mail className="h-3 w-3" /> <span className="truncate">{r.email}</span></p>
+            <p className="flex items-center gap-1.5"><Phone className="h-3 w-3" /> {r.phone}</p>
+            <p className="flex items-center gap-1.5"><Calendar className="h-3 w-3" /> {format(new Date(r.created_at), "MMM d, yyyy")}</p>
+            {r.tag_sent_at && (
+              <p className="flex items-center gap-1.5 text-emerald-600"><Send className="h-3 w-3" /> Tag emailed {format(new Date(r.tag_sent_at), "MMM d, yyyy")}</p>
+            )}
+          </div>
+
+          {/* Role editing */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Input
+              className="h-9 w-52"
+              value={roleDrafts[r.id] ?? r.role ?? "Participant"}
+              onChange={(e) => setRoleDrafts((p) => ({ ...p, [r.id]: e.target.value }))}
+              placeholder="Role"
+            />
+            <Button size="sm" variant="outline" disabled={busyId === r.id}
+              onClick={() => updateRegistration(r, { role: (roleDrafts[r.id] || "Participant").trim() || "Participant" })}>
+              Save role
+            </Button>
+            <Button size="sm" variant="ghost" disabled={busyId === r.id}
+              onClick={() => { setRoleDrafts((p) => ({ ...p, [r.id]: "Participant" })); updateRegistration(r, { role: "Participant" }); }}>
+              Set to Participant
+            </Button>
+          </div>
+
+          {/* Approval actions */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button size="sm" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "approved" })}>
+              <Check className="mr-1 h-4 w-4" /> Approve
+            </Button>
+            <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "rejected" })}>
+              <X className="mr-1 h-4 w-4" /> Reject
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPreviewTag(toTagData(r))}>
+              <Eye className="mr-1 h-4 w-4" /> View tag
+            </Button>
+            <Button size="sm" variant="secondary" disabled={busyId === r.id} onClick={() => sendTagEmail(r)}>
+              {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
+              Email tag
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
 
   if (authLoading) {
     return (
@@ -112,9 +278,9 @@ const AdminParticipants = () => {
       <Navbar />
       <main className="container mx-auto max-w-4xl flex-1 px-4 py-10">
         <div className="mb-8 text-center">
-          <h1 className="font-serif text-3xl font-bold text-foreground">Participant Lookup</h1>
+          <h1 className="font-serif text-3xl font-bold text-foreground">Participants & Tag Approvals</h1>
           <p className="mt-2 text-muted-foreground">
-            Search registered participants by their unique code or name and view their tag details.
+            Approve registrations, correct roles, preview tags, and email tags to participants.
           </p>
         </div>
 
@@ -142,60 +308,66 @@ const AdminParticipants = () => {
             </CardContent>
           </Card>
         ) : (
-          <>
-            <div className="mx-auto mb-8 flex max-w-xl gap-2">
-              <Input
-                placeholder="Search by unique code or name..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              />
-              <Button onClick={handleSearch} disabled={searching}>
-                {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                <span className="ml-1 hidden sm:inline">Search</span>
-              </Button>
-            </div>
+          <Tabs defaultValue="approvals">
+            <TabsList className="mx-auto mb-8 grid w-full max-w-md grid-cols-2">
+              <TabsTrigger value="approvals" className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4" /> Approvals
+              </TabsTrigger>
+              <TabsTrigger value="search" className="flex items-center gap-2">
+                <Search className="h-4 w-4" /> Lookup
+              </TabsTrigger>
+            </TabsList>
 
-            {hasSearched && !searching && results.length === 0 && (
-              <p className="text-center text-muted-foreground">No participants found.</p>
-            )}
+            <TabsContent value="approvals" className="space-y-5">
+              {loadingPending ? (
+                <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+              ) : pending.length === 0 ? (
+                <p className="text-center text-muted-foreground">No registrations yet.</p>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-muted-foreground">
+                      {pending.filter((r) => (r.tag_status || "pending") === "pending").length} awaiting approval · {pending.length} total
+                    </p>
+                    <Button variant="outline" size="sm" onClick={fetchPending}>Refresh</Button>
+                  </div>
+                  {pending.map(renderRow)}
+                </>
+              )}
+            </TabsContent>
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              {results.map((r) => (
-                <Card key={r.id} className="overflow-hidden">
-                  <CardContent className="flex gap-4 p-5">
-                    <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                      {r.photo_url ? (
-                        <img src={r.photo_url} alt={r.name} className="h-full w-full object-cover" />
-                      ) : (
-                        <User className="h-10 w-10 text-muted-foreground" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <IdCard className="h-4 w-4 shrink-0 text-primary" />
-                        <Badge variant="secondary" className="font-mono">
-                          {r.participant_code || "—"}
-                        </Badge>
-                      </div>
-                      <h3 className="truncate font-serif text-lg font-semibold">{r.name}</h3>
-                      {r.programTitle && (
-                        <p className="truncate text-sm font-medium text-muted-foreground">{r.programTitle}</p>
-                      )}
-                      <div className="space-y-1 pt-1 text-xs text-muted-foreground">
-                        <p className="flex items-center gap-1.5"><Mail className="h-3 w-3" /> <span className="truncate">{r.email}</span></p>
-                        <p className="flex items-center gap-1.5"><Phone className="h-3 w-3" /> {r.phone}</p>
-                        <p className="flex items-center gap-1.5"><User className="h-3 w-3" /> {[r.gender, r.denomination].filter(Boolean).join(" • ")}</p>
-                        <p className="flex items-center gap-1.5"><Calendar className="h-3 w-3" /> {format(new Date(r.created_at), "MMM d, yyyy")}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </>
+            <TabsContent value="search">
+              <div className="mx-auto mb-8 flex max-w-xl gap-2">
+                <Input
+                  placeholder="Search by unique code or name..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                />
+                <Button onClick={handleSearch} disabled={searching}>
+                  {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                  <span className="ml-1 hidden sm:inline">Search</span>
+                </Button>
+              </div>
+              {hasSearched && !searching && results.length === 0 && (
+                <p className="text-center text-muted-foreground">No participants found.</p>
+              )}
+              <div className="space-y-5">{results.map(renderRow)}</div>
+            </TabsContent>
+          </Tabs>
         )}
       </main>
+
+      <Dialog open={!!previewTag} onOpenChange={(open) => { if (!open) setPreviewTag(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Participant Tag</DialogTitle>
+            <DialogDescription>Preview and download this participant's tag.</DialogDescription>
+          </DialogHeader>
+          {previewTag && <ParticipantTag data={previewTag} allowUpload={false} />}
+        </DialogContent>
+      </Dialog>
+
       <Footer />
     </div>
   );

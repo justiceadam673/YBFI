@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, MapPin, Users, Plus, ClipboardList, Loader2, ImageIcon, Trash2, Copy, Mail, Pencil, X } from "lucide-react";
+import { Calendar, MapPin, Users, Plus, ClipboardList, Loader2, ImageIcon, Trash2, Copy, Mail, Pencil, X, IdCard, Eye } from "lucide-react";
 import { format } from "date-fns";
 import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
 
@@ -98,16 +98,44 @@ const Registration = () => {
   // Registration form state
   const [regForm, setRegForm] = useState({
     name: "", email: "", phone: "", gender: "", denomination: "", special_request: "",
+    roleType: "Participant", customRole: "",
   });
+
+  // My tags (user dashboard)
+  const [myTags, setMyTags] = useState<ParticipantTagData[]>([]);
+  const [viewingTag, setViewingTag] = useState<ParticipantTagData | null>(null);
 
   const fetchUserRegistrations = async () => {
     if (!user) return;
     const { data } = await supabase
       .from("program_registrations")
-      .select("program_id")
+      .select("*, programs(title, image_url, start_date, end_date, location)")
       .eq("user_id", user.id);
-    if (data) setUserRegistrations(new Set(data.map(r => r.program_id)));
+    if (data) {
+      setUserRegistrations(new Set(data.map((r: any) => r.program_id)));
+      setMyTags(
+        data
+          .filter((r: any) => r.participant_code)
+          .map((r: any) => ({
+            name: r.name,
+            email: r.email,
+            phone: r.phone,
+            gender: r.gender,
+            denomination: r.denomination,
+            programTitle: r.programs?.title || "YBFI Program",
+            programImageUrl: r.programs?.image_url,
+            startDate: r.programs?.start_date,
+            endDate: r.programs?.end_date,
+            location: r.programs?.location,
+            participantCode: r.participant_code,
+            photoUrl: r.photo_url,
+            role: r.role,
+            tagStatus: r.tag_status,
+          }))
+      );
+    }
   };
+
 
   useEffect(() => {
     fetchPrograms();
@@ -365,6 +393,11 @@ const Registration = () => {
         return;
       }
     }
+    const role = regForm.roleType === "Other" ? regForm.customRole.trim() : "Participant";
+    if (regForm.roleType === "Other" && !role) {
+      toast({ title: "Missing role", description: "Please type the role you are taking.", variant: "destructive" });
+      return;
+    }
     setSubmitting(true);
 
     const prefix = (selectedProgram.title || "YBFI")
@@ -384,6 +417,7 @@ const Registration = () => {
       special_request: regForm.special_request || null,
       custom_field_values: customFieldValues as unknown as any,
       participant_code: participantCode,
+      role,
     });
 
     if (error) {
@@ -403,13 +437,18 @@ const Registration = () => {
         gender: regForm.gender,
         denomination: regForm.denomination || null,
         programTitle: selectedProgram.title,
+        programImageUrl: selectedProgram.image_url,
         startDate: selectedProgram.start_date,
         endDate: selectedProgram.end_date,
         location: selectedProgram.location,
         participantCode,
+        role,
+        tagStatus: "pending",
       });
       setTagDialogOpen(true);
-      setRegForm(prev => ({ ...prev, phone: "", gender: "", denomination: "", special_request: "" }));
+      fetchUserRegistrations();
+      setRegForm(prev => ({ ...prev, phone: "", gender: "", denomination: "", special_request: "", roleType: "Participant", customRole: "" }));
+
       setCustomFieldValues({});
     }
     setSubmitting(false);
@@ -438,9 +477,12 @@ const Registration = () => {
 
       <main className="max-w-6xl mx-auto px-4 py-12">
         <Tabs defaultValue="register" className="w-full">
-          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8">
+          <TabsList className={`grid w-full max-w-xl mx-auto ${isAdmin ? "grid-cols-3" : "grid-cols-2"} mb-8`}>
             <TabsTrigger value="register" className="flex items-center gap-2">
               <ClipboardList className="h-4 w-4" /> Register
+            </TabsTrigger>
+            <TabsTrigger value="mytags" className="flex items-center gap-2">
+              <IdCard className="h-4 w-4" /> My Tags
             </TabsTrigger>
             {isAdmin && (
               <TabsTrigger value="add" className="flex items-center gap-2">
@@ -448,6 +490,7 @@ const Registration = () => {
               </TabsTrigger>
             )}
           </TabsList>
+
 
           {/* Register for a Program Tab */}
           <TabsContent value="register">
@@ -685,10 +728,61 @@ const Registration = () => {
               </div>
             </TabsContent>
           )}
+
+          {/* My Tags Tab */}
+          <TabsContent value="mytags">
+            {myTags.length === 0 ? (
+              <div className="text-center py-20">
+                <IdCard className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-xl font-semibold mb-2">No Tags Yet</h3>
+                <p className="text-muted-foreground">Register for a program to get your participant tag.</p>
+              </div>
+            ) : (
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {myTags.map((t) => (
+                  <Card key={t.participantCode} className="glass-card overflow-hidden">
+                    <CardContent className="p-5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="secondary" className="font-mono">{t.participantCode}</Badge>
+                        <Badge
+                          className={
+                            t.tagStatus === "approved"
+                              ? "bg-emerald-600/15 text-emerald-600 border-emerald-600/30"
+                              : t.tagStatus === "rejected"
+                              ? "bg-destructive/15 text-destructive border-destructive/30"
+                              : "bg-amber-500/15 text-amber-600 border-amber-500/30"
+                          }
+                        >
+                          {t.tagStatus === "approved" ? "Approved" : t.tagStatus === "rejected" ? "Rejected" : "Pending"}
+                        </Badge>
+                      </div>
+                      <h4 className="font-serif text-lg font-semibold truncate">{t.programTitle}</h4>
+                      <p className="text-sm text-muted-foreground">Role: <span className="font-medium text-foreground">{t.role || "Participant"}</span></p>
+                      <Button variant="outline" className="w-full" onClick={() => setViewingTag(t)}>
+                        <Eye className="mr-2 h-4 w-4" /> View & Download Tag
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
         </Tabs>
       </main>
 
+      {/* My Tag Viewer Dialog */}
+      <Dialog open={!!viewingTag} onOpenChange={(open) => { if (!open) setViewingTag(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Your Participant Tag</DialogTitle>
+            <DialogDescription>Update your photo or download your tag.</DialogDescription>
+          </DialogHeader>
+          {viewingTag && <ParticipantTag data={viewingTag} />}
+        </DialogContent>
+      </Dialog>
+
       {/* Registration Dialog */}
+
       <Dialog open={regDialogOpen} onOpenChange={setRegDialogOpen}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -718,6 +812,26 @@ const Registration = () => {
                   <SelectItem value="female">Female</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="reg-role">Role *</Label>
+              <Select value={regForm.roleType} onValueChange={v => setRegForm(p => ({ ...p, roleType: v, customRole: v === "Participant" ? "" : p.customRole }))}>
+                <SelectTrigger id="reg-role">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Participant">Participant</SelectItem>
+                  <SelectItem value="Other">Others</SelectItem>
+                </SelectContent>
+              </Select>
+              {regForm.roleType === "Other" && (
+                <Input
+                  placeholder="Type your role (e.g. Usher, Media, Volunteer)"
+                  value={regForm.customRole}
+                  onChange={e => setRegForm(p => ({ ...p, customRole: e.target.value }))}
+                />
+              )}
+              <p className="text-xs text-muted-foreground">Your role appears on your tag and is subject to admin approval.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="reg-denomination">Denomination</Label>

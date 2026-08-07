@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.send-program-reminders]
 verify_jwt = false
+
+[functions.send-participant-tag]
+verify_jwt = false
