@@ -78,6 +78,53 @@ const AdminParticipants = () => {
   const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [previewTag, setPreviewTag] = useState<ParticipantTagData | null>(null);
+  const [editRecord, setEditRecord] = useState<ParticipantRecord | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "", email: "", phone: "", gender: "", denomination: "", special_request: "", role: "",
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openEdit = (r: ParticipantRecord) => {
+    setEditRecord(r);
+    setEditForm({
+      name: r.name || "",
+      email: r.email || "",
+      phone: r.phone || "",
+      gender: r.gender || "",
+      denomination: r.denomination || "",
+      special_request: r.special_request || "",
+      role: r.role || "Participant",
+    });
+  };
+
+  const saveEdit = async () => {
+    if (!editRecord) return;
+    if (!editForm.name.trim() || !editForm.email.trim() || !editForm.phone.trim()) {
+      toast({ title: "Name, email and phone are required", variant: "destructive" });
+      return;
+    }
+    setSavingEdit(true);
+    const patch = {
+      name: editForm.name.trim(),
+      email: editForm.email.trim(),
+      phone: editForm.phone.trim(),
+      gender: editForm.gender.trim(),
+      denomination: editForm.denomination.trim() || null,
+      special_request: editForm.special_request.trim() || null,
+      role: editForm.role.trim() || "Participant",
+    };
+    const { error } = await supabase.from("program_registrations").update(patch as any).eq("id", editRecord.id);
+    if (error) {
+      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+    } else {
+      applyLocalUpdate(editRecord.id, patch as Partial<ParticipantRecord>);
+      setRoleDrafts((p) => ({ ...p, [editRecord.id]: patch.role }));
+      toast({ title: "Saved", description: "Registration details updated." });
+      setEditRecord(null);
+    }
+    setSavingEdit(false);
+  };
+
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth");
