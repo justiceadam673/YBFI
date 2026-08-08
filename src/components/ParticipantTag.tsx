@@ -105,7 +105,7 @@ const ParticipantTag = ({
       {/* The downloadable tag */}
       <div
         ref={tagRef}
-        className="relative w-[350px] overflow-hidden rounded-3xl bg-slate-950 text-white shadow-2xl ring-1 ring-white/15"
+        className="relative w-[350px] overflow-hidden rounded-3xl bg-slate-900 text-white shadow-2xl ring-1 ring-white/15 [text-shadow:0_1px_3px_rgba(2,6,23,0.85)]"
       >
         {/* Program flier background */}
         {data.programImageUrl ? (
