@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
-import { Camera, Download, User, Calendar, MapPin, Mail, Phone, Loader2, BadgeCheck } from "lucide-react";
+import { Camera, Download, User, Calendar, MapPin, Mail, Phone, Loader2, BadgeCheck, Lock } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +25,15 @@ export interface ParticipantTagData {
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 
-const ParticipantTag = ({ data, allowUpload = true }: { data: ParticipantTagData; allowUpload?: boolean }) => {
+const ParticipantTag = ({
+  data,
+  allowUpload = true,
+  allowDownload,
+}: {
+  data: ParticipantTagData;
+  allowUpload?: boolean;
+  allowDownload?: boolean;
+}) => {
   const tagRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string | null>(data.photoUrl ?? null);
@@ -34,6 +42,8 @@ const ParticipantTag = ({ data, allowUpload = true }: { data: ParticipantTagData
   const { toast } = useToast();
 
   const role = data.role?.trim() || "Participant";
+  const isApproved = data.tagStatus === "approved";
+  const canDownload = allowDownload ?? isApproved;
 
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -95,7 +105,7 @@ const ParticipantTag = ({ data, allowUpload = true }: { data: ParticipantTagData
       {/* The downloadable tag */}
       <div
         ref={tagRef}
-        className="relative w-[350px] overflow-hidden rounded-3xl bg-slate-950 text-white shadow-2xl ring-1 ring-white/15"
+        className="relative w-[350px] overflow-hidden rounded-3xl bg-slate-900 text-white shadow-2xl ring-1 ring-white/15 [text-shadow:0_1px_3px_rgba(2,6,23,0.85)]"
       >
         {/* Program flier background */}
         {data.programImageUrl ? (
@@ -107,11 +117,11 @@ const ParticipantTag = ({ data, allowUpload = true }: { data: ParticipantTagData
           />
         ) : null}
 
-        {/* Dark overlay stack */}
-        <div className="pointer-events-none absolute inset-0 bg-slate-950/80" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/60 to-slate-950/95" />
-        <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-amber-400/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full bg-sky-400/20 blur-3xl" />
+        {/* Light overlay stack — keeps the flier visible, even in black & white prints */}
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/25" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/35 via-slate-950/20 to-slate-950/55" />
+        <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-amber-400/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full bg-sky-400/10 blur-3xl" />
 
         {/* Lanyard notch */}
         <div className="relative mx-auto mt-4 h-2 w-20 rounded-full bg-white/25" />
@@ -211,11 +221,18 @@ const ParticipantTag = ({ data, allowUpload = true }: { data: ParticipantTagData
             </Button>
           </>
         )}
-        <Button className="flex-1" onClick={handleDownload} disabled={downloading}>
-          <Download className="mr-1 h-4 w-4" />
-          {downloading ? "Saving..." : "Download Tag"}
+        <Button className="flex-1" onClick={handleDownload} disabled={downloading || !canDownload}>
+          {canDownload ? <Download className="mr-1 h-4 w-4" /> : <Lock className="mr-1 h-4 w-4" />}
+          {!canDownload ? "Awaiting Approval" : downloading ? "Saving..." : "Download Tag"}
         </Button>
       </div>
+      {!canDownload && (
+        <p className="w-[350px] text-center text-xs text-muted-foreground">
+          {data.tagStatus === "rejected"
+            ? "This registration was rejected. You can register again."
+            : "Your tag becomes downloadable once an admin approves your registration."}
+        </p>
+      )}
     </div>
   );
 };

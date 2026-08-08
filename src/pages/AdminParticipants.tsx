@@ -6,6 +6,8 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import {
-  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck,
+  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil,
 } from "lucide-react";
 import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
 
@@ -78,6 +80,53 @@ const AdminParticipants = () => {
   const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [previewTag, setPreviewTag] = useState<ParticipantTagData | null>(null);
+  const [editRecord, setEditRecord] = useState<ParticipantRecord | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "", email: "", phone: "", gender: "", denomination: "", special_request: "", role: "",
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openEdit = (r: ParticipantRecord) => {
+    setEditRecord(r);
+    setEditForm({
+      name: r.name || "",
+      email: r.email || "",
+      phone: r.phone || "",
+      gender: r.gender || "",
+      denomination: r.denomination || "",
+      special_request: r.special_request || "",
+      role: r.role || "Participant",
+    });
+  };
+
+  const saveEdit = async () => {
+    if (!editRecord) return;
+    if (!editForm.name.trim() || !editForm.email.trim() || !editForm.phone.trim()) {
+      toast({ title: "Name, email and phone are required", variant: "destructive" });
+      return;
+    }
+    setSavingEdit(true);
+    const patch = {
+      name: editForm.name.trim(),
+      email: editForm.email.trim(),
+      phone: editForm.phone.trim(),
+      gender: editForm.gender.trim(),
+      denomination: editForm.denomination.trim() || null,
+      special_request: editForm.special_request.trim() || null,
+      role: editForm.role.trim() || "Participant",
+    };
+    const { error } = await supabase.from("program_registrations").update(patch as any).eq("id", editRecord.id);
+    if (error) {
+      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+    } else {
+      applyLocalUpdate(editRecord.id, patch as Partial<ParticipantRecord>);
+      setRoleDrafts((p) => ({ ...p, [editRecord.id]: patch.role }));
+      toast({ title: "Saved", description: "Registration details updated." });
+      setEditRecord(null);
+    }
+    setSavingEdit(false);
+  };
+
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth");
@@ -252,6 +301,9 @@ const AdminParticipants = () => {
             <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "rejected" })}>
               <X className="mr-1 h-4 w-4" /> Reject
             </Button>
+            <Button size="sm" variant="outline" onClick={() => openEdit(r)}>
+              <Pencil className="mr-1 h-4 w-4" /> Edit details
+            </Button>
             <Button size="sm" variant="outline" onClick={() => setPreviewTag(toTagData(r))}>
               <Eye className="mr-1 h-4 w-4" /> View tag
             </Button>
@@ -364,7 +416,57 @@ const AdminParticipants = () => {
             <DialogTitle>Participant Tag</DialogTitle>
             <DialogDescription>Preview and download this participant's tag.</DialogDescription>
           </DialogHeader>
-          {previewTag && <ParticipantTag data={previewTag} allowUpload={false} />}
+          {previewTag && <ParticipantTag data={previewTag} allowUpload={false} allowDownload />}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editRecord} onOpenChange={(open) => { if (!open) setEditRecord(null); }}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Registration</DialogTitle>
+            <DialogDescription>Update this participant's details. Changes reflect on their tag.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>Full Name *</Label>
+              <Input value={editForm.name} onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Email *</Label>
+                <Input type="email" value={editForm.email} onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Phone *</Label>
+                <Input value={editForm.phone} onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))} />
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Gender</Label>
+                <Input value={editForm.gender} onChange={(e) => setEditForm((p) => ({ ...p, gender: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Denomination</Label>
+                <Input value={editForm.denomination} onChange={(e) => setEditForm((p) => ({ ...p, denomination: e.target.value }))} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Role</Label>
+              <Input value={editForm.role} onChange={(e) => setEditForm((p) => ({ ...p, role: e.target.value }))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Special Request / Notes</Label>
+              <Textarea rows={3} value={editForm.special_request} onChange={(e) => setEditForm((p) => ({ ...p, special_request: e.target.value }))} />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setEditRecord(null)}>Cancel</Button>
+              <Button onClick={saveEdit} disabled={savingEdit}>
+                {savingEdit ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Save changes
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
