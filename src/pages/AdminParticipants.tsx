@@ -414,7 +414,57 @@ const AdminParticipants = () => {
             <DialogTitle>Participant Tag</DialogTitle>
             <DialogDescription>Preview and download this participant's tag.</DialogDescription>
           </DialogHeader>
-          {previewTag && <ParticipantTag data={previewTag} allowUpload={false} />}
+          {previewTag && <ParticipantTag data={previewTag} allowUpload={false} allowDownload />}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editRecord} onOpenChange={(open) => { if (!open) setEditRecord(null); }}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Registration</DialogTitle>
+            <DialogDescription>Update this participant's details. Changes reflect on their tag.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>Full Name *</Label>
+              <Input value={editForm.name} onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Email *</Label>
+                <Input type="email" value={editForm.email} onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Phone *</Label>
+                <Input value={editForm.phone} onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))} />
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Gender</Label>
+                <Input value={editForm.gender} onChange={(e) => setEditForm((p) => ({ ...p, gender: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Denomination</Label>
+                <Input value={editForm.denomination} onChange={(e) => setEditForm((p) => ({ ...p, denomination: e.target.value }))} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Role</Label>
+              <Input value={editForm.role} onChange={(e) => setEditForm((p) => ({ ...p, role: e.target.value }))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Special Request / Notes</Label>
+              <Textarea rows={3} value={editForm.special_request} onChange={(e) => setEditForm((p) => ({ ...p, special_request: e.target.value }))} />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setEditRecord(null)}>Cancel</Button>
+              <Button onClick={saveEdit} disabled={savingEdit}>
+                {savingEdit ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Save changes
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
