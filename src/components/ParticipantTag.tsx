@@ -221,11 +221,18 @@ const ParticipantTag = ({
             </Button>
           </>
         )}
-        <Button className="flex-1" onClick={handleDownload} disabled={downloading}>
-          <Download className="mr-1 h-4 w-4" />
-          {downloading ? "Saving..." : "Download Tag"}
+        <Button className="flex-1" onClick={handleDownload} disabled={downloading || !canDownload}>
+          {canDownload ? <Download className="mr-1 h-4 w-4" /> : <Lock className="mr-1 h-4 w-4" />}
+          {!canDownload ? "Awaiting Approval" : downloading ? "Saving..." : "Download Tag"}
         </Button>
       </div>
+      {!canDownload && (
+        <p className="w-[350px] text-center text-xs text-muted-foreground">
+          {data.tagStatus === "rejected"
+            ? "This registration was rejected. You can register again."
+            : "Your tag becomes downloadable once an admin approves your registration."}
+        </p>
+      )}
     </div>
   );
 };
