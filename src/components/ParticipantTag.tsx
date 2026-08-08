@@ -25,7 +25,15 @@ export interface ParticipantTagData {
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 
-const ParticipantTag = ({ data, allowUpload = true }: { data: ParticipantTagData; allowUpload?: boolean }) => {
+const ParticipantTag = ({
+  data,
+  allowUpload = true,
+  allowDownload,
+}: {
+  data: ParticipantTagData;
+  allowUpload?: boolean;
+  allowDownload?: boolean;
+}) => {
   const tagRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string | null>(data.photoUrl ?? null);
