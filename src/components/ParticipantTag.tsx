@@ -42,6 +42,8 @@ const ParticipantTag = ({
   const { toast } = useToast();
 
   const role = data.role?.trim() || "Participant";
+  const isApproved = data.tagStatus === "approved";
+  const canDownload = allowDownload ?? isApproved;
 
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
