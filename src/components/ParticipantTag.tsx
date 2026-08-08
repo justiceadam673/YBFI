@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
-import { Camera, Download, User, Calendar, MapPin, Mail, Phone, Loader2, BadgeCheck } from "lucide-react";
+import { Camera, Download, User, Calendar, MapPin, Mail, Phone, Loader2, BadgeCheck, Lock } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
