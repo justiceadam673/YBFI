@@ -117,11 +117,11 @@ const ParticipantTag = ({
           />
         ) : null}
 
-        {/* Dark overlay stack */}
-        <div className="pointer-events-none absolute inset-0 bg-slate-950/80" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/60 to-slate-950/95" />
-        <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-amber-400/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full bg-sky-400/20 blur-3xl" />
+        {/* Light overlay stack — keeps the flier visible, even in black & white prints */}
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/25" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/35 via-slate-950/20 to-slate-950/55" />
+        <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-amber-400/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full bg-sky-400/10 blur-3xl" />
 
         {/* Lanyard notch */}
         <div className="relative mx-auto mt-4 h-2 w-20 rounded-full bg-white/25" />
