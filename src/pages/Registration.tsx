@@ -759,9 +759,16 @@ const Registration = () => {
                       </div>
                       <h4 className="font-serif text-lg font-semibold truncate">{t.programTitle}</h4>
                       <p className="text-sm text-muted-foreground">Role: <span className="font-medium text-foreground">{t.role || "Participant"}</span></p>
-                      <Button variant="outline" className="w-full" onClick={() => setViewingTag(t)}>
-                        <Eye className="mr-2 h-4 w-4" /> View & Download Tag
-                      </Button>
+                      {t.tagStatus === "rejected" ? (
+                        <p className="text-xs text-destructive">
+                          This registration was rejected by an admin. The tag is no longer available — you may register again.
+                        </p>
+                      ) : (
+                        <Button variant="outline" className="w-full" onClick={() => setViewingTag(t)}>
+                          <Eye className="mr-2 h-4 w-4" />
+                          {t.tagStatus === "approved" ? "View & Download Tag" : "View Tag (pending approval)"}
+                        </Button>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
