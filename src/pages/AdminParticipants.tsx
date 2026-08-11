@@ -97,6 +97,64 @@ const AdminParticipants = () => {
   });
   const [savingEdit, setSavingEdit] = useState(false);
 
+  // Walk-in (offline) registration by admin
+  const [programOptions, setProgramOptions] = useState<ProgramOption[]>([]);
+  const [creating, setCreating] = useState(false);
+  const emptyWalkIn = {
+    program_id: "", name: "", email: "", phone: "", gender: "Male",
+    denomination: "", role: "Participant", special_request: "",
+  };
+  const [walkIn, setWalkIn] = useState(emptyWalkIn);
+
+  const fetchProgramOptions = async () => {
+    const { data } = await supabase
+      .from("programs")
+      .select("id, title, image_url, start_date, end_date, location")
+      .order("start_date", { ascending: false });
+    setProgramOptions((data || []) as ProgramOption[]);
+  };
+
+  const createWalkIn = async () => {
+    if (!walkIn.program_id || !walkIn.name.trim() || !walkIn.phone.trim()) {
+      toast({ title: "Missing fields", description: "Program, name and phone are required.", variant: "destructive" });
+      return;
+    }
+    const program = programOptions.find((p) => p.id === walkIn.program_id);
+    setCreating(true);
+    const prefix = (program?.title || "YBFI").replace(/[^a-zA-Z]/g, "").slice(0, 4).toUpperCase() || "YBFI";
+    const participantCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const payload = {
+      program_id: walkIn.program_id,
+      user_id: user!.id,
+      name: walkIn.name.trim(),
+      email: walkIn.email.trim() || `${participantCode.toLowerCase()}@walkin.ybfi`,
+      phone: walkIn.phone.trim(),
+      gender: walkIn.gender,
+      denomination: walkIn.denomination.trim() || null,
+      special_request: walkIn.special_request.trim() || null,
+      role: walkIn.role.trim() || "Participant",
+      participant_code: participantCode,
+      tag_status: "approved",
+    };
+    const { data, error } = await supabase
+      .from("program_registrations")
+      .insert(payload as any)
+      .select(SELECT)
+      .single();
+    if (error) {
+      toast({ title: "Could not register", description: error.message, variant: "destructive" });
+    } else {
+      const record = data as unknown as ParticipantRecord;
+      setPending((prev) => [record, ...prev]);
+      setRoleDrafts((p) => ({ ...p, [record.id]: record.role || "Participant" }));
+      setWalkIn(emptyWalkIn);
+      toast({ title: "Registered", description: `Tag ${participantCode} generated.` });
+      setPreviewTag(toTagData(record));
+    }
+    setCreating(false);
+  };
+
+
   const openEdit = (r: ParticipantRecord) => {
     setEditRecord(r);
     setEditForm({
