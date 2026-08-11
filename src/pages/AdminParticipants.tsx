@@ -202,8 +202,9 @@ const AdminParticipants = () => {
   }, [user, authLoading, navigate]);
 
   useEffect(() => {
-    if (isVerified) fetchPending();
+    if (isVerified) { fetchPending(); fetchProgramOptions(); }
   }, [isVerified]);
+
 
   const fetchPending = async () => {
     setLoadingPending(true);
