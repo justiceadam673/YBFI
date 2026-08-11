@@ -33,6 +33,8 @@ const Navbar = () => {
     { name: "Support", path: "/partner" },
     { name: "Admin Q&A", path: "/admin-qa" },
     { name: "Admin News", path: "/admin-announcements" },
+    { name: "Manage Users", path: "/admin-users" },
+    { name: "Participant Lookup", path: "/admin-participants" },
     {
       name: "WhatsApp",
       path: "https://chat.whatsapp.com/DzxsuHOQQpo6II0RK22VN0",
@@ -256,6 +258,9 @@ const Navbar = () => {
                     {link.name === "Install App" && <Download className="h-4 w-4 mr-2 text-green-500" />}
                     {link.name === "Prayer Requests" && <Heart className="h-4 w-4 mr-2 text-red-500" />}
                     {link.name === "Profile" && <User className="h-4 w-4 mr-2 text-primary" />}
+                    {link.name === "Manage Users" && <Users className="h-4 w-4 mr-2" />}
+                    {link.name === "Participant Lookup" && <Search className="h-4 w-4 mr-2" />}
+                    {link.name === "Registration" && <ClipboardList className="h-4 w-4 mr-2" />}
                     {link.name}
                   </Button>
                 </Link>
