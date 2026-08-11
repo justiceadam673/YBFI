@@ -192,9 +192,9 @@ const ParticipantTag = ({
         </div>
 
         {/* unique code */}
-        <div className="relative mx-4 mt-3 rounded-2xl border border-amber-300/40 bg-slate-950/85 px-4 py-3 text-center">
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-amber-300">Participant ID</p>
-          <p className="mt-1 font-mono text-xl font-black tracking-[0.2em] text-white">{data.participantCode}</p>
+        <div className="relative mx-4 mt-3 rounded-2xl border border-amber-400/60 bg-white/90 px-4 py-3 text-center shadow-lg">
+          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-amber-700">Participant ID</p>
+          <p className="mt-1 font-mono text-xl font-black tracking-[0.2em] text-slate-900">{data.participantCode}</p>
         </div>
 
         {/* footer strip */}
