@@ -118,8 +118,8 @@ const ParticipantTag = ({
         ) : null}
 
         {/* Light overlay — flier stays visible, even in black & white prints */}
-        <div className="pointer-events-none absolute inset-0 bg-slate-950/20" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/30 via-slate-950/15 to-slate-950/45" />
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/15" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/20 via-slate-950/10 to-slate-950/30" />
         <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-amber-400/15 blur-3xl" />
 
         {/* Lanyard notch */}
@@ -127,16 +127,16 @@ const ParticipantTag = ({
 
         {/* header */}
         <div className="relative mt-3 flex items-center justify-between px-5">
-          <span className="rounded-md bg-slate-950/75 px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-300">
+          <span className="rounded-md bg-white/90 px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-700 shadow-sm">
             YBFI
           </span>
-          <span className="rounded-full border border-amber-300/70 bg-slate-950/75 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-amber-200">
+          <span className="rounded-full border border-amber-400/70 bg-white/90 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-slate-900 shadow-sm">
             {role}
           </span>
         </div>
 
-        <div className="relative mx-5 mt-3 rounded-xl bg-slate-950/70 px-3 py-2 text-center">
-          <p className="font-serif text-[14px] font-bold uppercase leading-snug tracking-[0.12em] text-white line-clamp-2">
+        <div className="relative mx-5 mt-3 rounded-xl bg-white/90 px-3 py-2 text-center shadow-lg">
+          <p className="font-serif text-[14px] font-bold uppercase leading-snug tracking-[0.12em] text-slate-900 line-clamp-2">
             {data.programTitle}
           </p>
         </div>
@@ -155,36 +155,36 @@ const ParticipantTag = ({
         </div>
 
         {/* name + details panel */}
-        <div className="relative mx-4 mt-4 rounded-2xl border border-white/20 bg-slate-950/78 px-4 pb-4 pt-3 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)]">
-          <h3 className="text-center font-serif text-[27px] font-black uppercase leading-tight tracking-wide text-white">
+        <div className="relative mx-4 mt-4 rounded-2xl border border-white/40 bg-white/90 px-4 pb-4 pt-3 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)]">
+          <h3 className="text-center font-serif text-[27px] font-black uppercase leading-tight tracking-wide text-slate-900">
             {data.name}
           </h3>
-          <div className="mx-auto mt-2 h-px w-24 bg-gradient-to-r from-transparent via-amber-300 to-transparent" />
+          <div className="mx-auto mt-2 h-px w-24 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
-          <div className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-white">
+          <div className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-slate-800">
             <div className="flex items-center gap-2">
-              <Mail className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              <Mail className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span className="truncate">{data.email}</span>
             </div>
             <div className="flex items-center gap-2">
-              <Phone className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              <Phone className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span>{data.phone}</span>
             </div>
             {(data.gender || data.denomination) && (
               <div className="flex items-center gap-2">
-                <User className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <User className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                 <span className="truncate">{[data.gender, data.denomination].filter(Boolean).join(" • ")}</span>
               </div>
             )}
             {dateRange && (
               <div className="flex items-center gap-2">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                 <span>{dateRange}</span>
               </div>
             )}
             {data.location && (
               <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                 <span className="truncate">{data.location}</span>
               </div>
             )}
@@ -192,9 +192,9 @@ const ParticipantTag = ({
         </div>
 
         {/* unique code */}
-        <div className="relative mx-4 mt-3 rounded-2xl border border-amber-300/40 bg-slate-950/85 px-4 py-3 text-center">
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-amber-300">Participant ID</p>
-          <p className="mt-1 font-mono text-xl font-black tracking-[0.2em] text-white">{data.participantCode}</p>
+        <div className="relative mx-4 mt-3 rounded-2xl border border-amber-400/60 bg-white/90 px-4 py-3 text-center shadow-lg">
+          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-amber-700">Participant ID</p>
+          <p className="mt-1 font-mono text-xl font-black tracking-[0.2em] text-slate-900">{data.participantCode}</p>
         </div>
 
         {/* footer strip */}
