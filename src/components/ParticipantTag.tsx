@@ -118,8 +118,8 @@ const ParticipantTag = ({
         ) : null}
 
         {/* Light overlay — flier stays visible, even in black & white prints */}
-        <div className="pointer-events-none absolute inset-0 bg-slate-950/20" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/30 via-slate-950/15 to-slate-950/45" />
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/15" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/20 via-slate-950/10 to-slate-950/30" />
         <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-amber-400/15 blur-3xl" />
 
         {/* Lanyard notch */}
