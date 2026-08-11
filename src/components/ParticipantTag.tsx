@@ -105,7 +105,7 @@ const ParticipantTag = ({
       {/* The downloadable tag */}
       <div
         ref={tagRef}
-        className="relative w-[350px] overflow-hidden rounded-3xl bg-slate-900 text-white shadow-2xl ring-1 ring-white/15 [text-shadow:0_1px_3px_rgba(2,6,23,0.85)]"
+        className="relative w-[350px] overflow-hidden rounded-3xl bg-slate-900 text-white shadow-2xl ring-1 ring-white/15"
       >
         {/* Program flier background */}
         {data.programImageUrl ? (
@@ -117,84 +117,88 @@ const ParticipantTag = ({
           />
         ) : null}
 
-        {/* Light overlay stack — keeps the flier visible, even in black & white prints */}
-        <div className="pointer-events-none absolute inset-0 bg-slate-950/25" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/35 via-slate-950/20 to-slate-950/55" />
+        {/* Light overlay — flier stays visible, even in black & white prints */}
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/20" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/30 via-slate-950/15 to-slate-950/45" />
         <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-amber-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full bg-sky-400/10 blur-3xl" />
 
         {/* Lanyard notch */}
-        <div className="relative mx-auto mt-4 h-2 w-20 rounded-full bg-white/25" />
+        <div className="relative mx-auto mt-4 h-2 w-20 rounded-full bg-white/40" />
 
         {/* header */}
-        <div className="relative mt-3 flex items-center justify-between px-6">
-          <span className="text-[11px] font-bold uppercase tracking-[0.35em] text-amber-300">YBFI</span>
-          <span className="rounded-full border border-amber-300/50 bg-amber-300/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-200">
+        <div className="relative mt-3 flex items-center justify-between px-5">
+          <span className="rounded-md bg-slate-950/75 px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-300">
+            YBFI
+          </span>
+          <span className="rounded-full border border-amber-300/70 bg-slate-950/75 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-amber-200">
             {role}
           </span>
         </div>
 
-        <p className="relative mt-2 px-7 text-center font-serif text-[13px] font-medium uppercase tracking-[0.14em] text-white/80 line-clamp-2">
-          {data.programTitle}
-        </p>
+        <div className="relative mx-5 mt-3 rounded-xl bg-slate-950/70 px-3 py-2 text-center">
+          <p className="font-serif text-[14px] font-bold uppercase leading-snug tracking-[0.12em] text-white line-clamp-2">
+            {data.programTitle}
+          </p>
+        </div>
 
         {/* photo */}
-        <div className="relative mt-5 flex justify-center">
+        <div className="relative mt-4 flex justify-center">
           <div className="rounded-full bg-gradient-to-br from-amber-300 via-amber-200 to-sky-300 p-[3px] shadow-[0_10px_35px_-10px_rgba(251,191,36,0.75)]">
-            <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border-4 border-slate-950/70 bg-white/10">
+            <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border-4 border-slate-950/80 bg-slate-900/60">
               {photo ? (
                 <img src={photo} alt={data.name} crossOrigin="anonymous" className="h-full w-full object-cover" />
               ) : (
-                <User className="h-14 w-14 text-white/50" />
+                <User className="h-14 w-14 text-white/60" />
               )}
             </div>
           </div>
         </div>
 
-        {/* name */}
-        <h3 className="relative mt-4 px-6 text-center font-serif text-[26px] font-bold leading-tight tracking-tight">
-          {data.name}
-        </h3>
-        <div className="relative mx-auto mt-2 h-px w-24 bg-gradient-to-r from-transparent via-amber-300/70 to-transparent" />
+        {/* name + details panel */}
+        <div className="relative mx-4 mt-4 rounded-2xl border border-white/20 bg-slate-950/78 px-4 pb-4 pt-3 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)]">
+          <h3 className="text-center font-serif text-[27px] font-black uppercase leading-tight tracking-wide text-white">
+            {data.name}
+          </h3>
+          <div className="mx-auto mt-2 h-px w-24 bg-gradient-to-r from-transparent via-amber-300 to-transparent" />
 
-        {/* details */}
-        <div className="relative mt-4 space-y-2 px-7 text-[11px]">
-          <div className="flex items-center gap-2 text-white/85">
-            <Mail className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-            <span className="truncate">{data.email}</span>
+          <div className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-white">
+            <div className="flex items-center gap-2">
+              <Mail className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              <span className="truncate">{data.email}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Phone className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              <span>{data.phone}</span>
+            </div>
+            {(data.gender || data.denomination) && (
+              <div className="flex items-center gap-2">
+                <User className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <span className="truncate">{[data.gender, data.denomination].filter(Boolean).join(" • ")}</span>
+              </div>
+            )}
+            {dateRange && (
+              <div className="flex items-center gap-2">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <span>{dateRange}</span>
+              </div>
+            )}
+            {data.location && (
+              <div className="flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <span className="truncate">{data.location}</span>
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-2 text-white/85">
-            <Phone className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-            <span>{data.phone}</span>
-          </div>
-          {(data.gender || data.denomination) && (
-            <div className="flex items-center gap-2 text-white/85">
-              <User className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-              <span className="truncate">{[data.gender, data.denomination].filter(Boolean).join(" • ")}</span>
-            </div>
-          )}
-          {dateRange && (
-            <div className="flex items-center gap-2 text-white/85">
-              <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-              <span>{dateRange}</span>
-            </div>
-          )}
-          {data.location && (
-            <div className="flex items-center gap-2 text-white/85">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-              <span className="truncate">{data.location}</span>
-            </div>
-          )}
         </div>
 
         {/* unique code */}
-        <div className="relative mx-6 mt-5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-amber-300">Participant ID</p>
-          <p className="mt-1 font-mono text-xl font-bold tracking-[0.2em]">{data.participantCode}</p>
+        <div className="relative mx-4 mt-3 rounded-2xl border border-amber-300/40 bg-slate-950/85 px-4 py-3 text-center">
+          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-amber-300">Participant ID</p>
+          <p className="mt-1 font-mono text-xl font-black tracking-[0.2em] text-white">{data.participantCode}</p>
         </div>
 
         {/* footer strip */}
-        <div className="relative mt-5 flex items-center justify-between bg-gradient-to-r from-amber-400 via-amber-300 to-sky-300 px-6 py-2.5 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-900">
+        <div className="relative mt-4 flex items-center justify-between bg-gradient-to-r from-amber-400 via-amber-300 to-sky-300 px-6 py-2.5 text-[9px] font-black uppercase tracking-[0.2em] text-slate-900">
           <span>Young Builders Foundation Intl.</span>
           {data.tagStatus === "approved" && (
             <span className="flex items-center gap-1">
@@ -203,6 +207,7 @@ const ParticipantTag = ({
           )}
         </div>
       </div>
+
 
       {/* actions */}
       <div className="flex w-[350px] gap-3">
