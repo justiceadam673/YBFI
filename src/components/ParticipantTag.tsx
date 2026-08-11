@@ -135,8 +135,8 @@ const ParticipantTag = ({
           </span>
         </div>
 
-        <div className="relative mx-5 mt-3 rounded-xl bg-slate-950/70 px-3 py-2 text-center">
-          <p className="font-serif text-[14px] font-bold uppercase leading-snug tracking-[0.12em] text-white line-clamp-2">
+        <div className="relative mx-5 mt-3 rounded-xl bg-white/90 px-3 py-2 text-center shadow-lg">
+          <p className="font-serif text-[14px] font-bold uppercase leading-snug tracking-[0.12em] text-slate-900 line-clamp-2">
             {data.programTitle}
           </p>
         </div>
