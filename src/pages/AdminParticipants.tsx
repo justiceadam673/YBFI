@@ -12,12 +12,23 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import {
-  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil,
+  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library,
 } from "lucide-react";
 import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
+
+interface ProgramOption {
+  id: string;
+  title: string;
+  image_url: string | null;
+  start_date: string;
+  end_date: string;
+  location: string | null;
+}
+
 
 interface ParticipantRecord {
   id: string;
@@ -86,6 +97,64 @@ const AdminParticipants = () => {
   });
   const [savingEdit, setSavingEdit] = useState(false);
 
+  // Walk-in (offline) registration by admin
+  const [programOptions, setProgramOptions] = useState<ProgramOption[]>([]);
+  const [creating, setCreating] = useState(false);
+  const emptyWalkIn = {
+    program_id: "", name: "", email: "", phone: "", gender: "Male",
+    denomination: "", role: "Participant", special_request: "",
+  };
+  const [walkIn, setWalkIn] = useState(emptyWalkIn);
+
+  const fetchProgramOptions = async () => {
+    const { data } = await supabase
+      .from("programs")
+      .select("id, title, image_url, start_date, end_date, location")
+      .order("start_date", { ascending: false });
+    setProgramOptions((data || []) as ProgramOption[]);
+  };
+
+  const createWalkIn = async () => {
+    if (!walkIn.program_id || !walkIn.name.trim() || !walkIn.phone.trim()) {
+      toast({ title: "Missing fields", description: "Program, name and phone are required.", variant: "destructive" });
+      return;
+    }
+    const program = programOptions.find((p) => p.id === walkIn.program_id);
+    setCreating(true);
+    const prefix = (program?.title || "YBFI").replace(/[^a-zA-Z]/g, "").slice(0, 4).toUpperCase() || "YBFI";
+    const participantCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const payload = {
+      program_id: walkIn.program_id,
+      user_id: user!.id,
+      name: walkIn.name.trim(),
+      email: walkIn.email.trim() || `${participantCode.toLowerCase()}@walkin.ybfi`,
+      phone: walkIn.phone.trim(),
+      gender: walkIn.gender,
+      denomination: walkIn.denomination.trim() || null,
+      special_request: walkIn.special_request.trim() || null,
+      role: walkIn.role.trim() || "Participant",
+      participant_code: participantCode,
+      tag_status: "approved",
+    };
+    const { data, error } = await supabase
+      .from("program_registrations")
+      .insert(payload as any)
+      .select(SELECT)
+      .single();
+    if (error) {
+      toast({ title: "Could not register", description: error.message, variant: "destructive" });
+    } else {
+      const record = data as unknown as ParticipantRecord;
+      setPending((prev) => [record, ...prev]);
+      setRoleDrafts((p) => ({ ...p, [record.id]: record.role || "Participant" }));
+      setWalkIn(emptyWalkIn);
+      toast({ title: "Registered", description: `Tag ${participantCode} generated.` });
+      setPreviewTag(toTagData(record));
+    }
+    setCreating(false);
+  };
+
+
   const openEdit = (r: ParticipantRecord) => {
     setEditRecord(r);
     setEditForm({
@@ -133,8 +202,9 @@ const AdminParticipants = () => {
   }, [user, authLoading, navigate]);
 
   useEffect(() => {
-    if (isVerified) fetchPending();
+    if (isVerified) { fetchPending(); fetchProgramOptions(); }
   }, [isVerified]);
+
 
   const fetchPending = async () => {
     setLoadingPending(true);
@@ -361,14 +431,108 @@ const AdminParticipants = () => {
           </Card>
         ) : (
           <Tabs defaultValue="approvals">
-            <TabsList className="mx-auto mb-8 grid w-full max-w-md grid-cols-2">
+            <TabsList className="mx-auto mb-8 grid w-full max-w-2xl grid-cols-2 gap-1 sm:grid-cols-4">
               <TabsTrigger value="approvals" className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4" /> Approvals
+              </TabsTrigger>
+              <TabsTrigger value="walkin" className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4" /> Walk-in
+              </TabsTrigger>
+              <TabsTrigger value="catalog" className="flex items-center gap-2">
+                <Library className="h-4 w-4" /> Catalog
               </TabsTrigger>
               <TabsTrigger value="search" className="flex items-center gap-2">
                 <Search className="h-4 w-4" /> Lookup
               </TabsTrigger>
             </TabsList>
+
+            <TabsContent value="walkin">
+              <Card className="mx-auto max-w-xl">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5 text-primary" /> Register a walk-in participant</CardTitle>
+                  <CardDescription>
+                    For people without an account on the platform. Their tag is generated and approved instantly.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label>Program *</Label>
+                    <Select value={walkIn.program_id} onValueChange={(v) => setWalkIn((p) => ({ ...p, program_id: v }))}>
+                      <SelectTrigger><SelectValue placeholder="Select a live program" /></SelectTrigger>
+                      <SelectContent className="bg-background">
+                        {programOptions.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Full Name *</Label>
+                    <Input value={walkIn.name} onChange={(e) => setWalkIn((p) => ({ ...p, name: e.target.value }))} placeholder="Participant's full name" />
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label>Phone *</Label>
+                      <Input value={walkIn.phone} onChange={(e) => setWalkIn((p) => ({ ...p, phone: e.target.value }))} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Email (optional)</Label>
+                      <Input type="email" value={walkIn.email} onChange={(e) => setWalkIn((p) => ({ ...p, email: e.target.value }))} placeholder="Leave blank if none" />
+                    </div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label>Gender</Label>
+                      <Select value={walkIn.gender} onValueChange={(v) => setWalkIn((p) => ({ ...p, gender: v }))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent className="bg-background">
+                          <SelectItem value="Male">Male</SelectItem>
+                          <SelectItem value="Female">Female</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Denomination</Label>
+                      <Input value={walkIn.denomination} onChange={(e) => setWalkIn((p) => ({ ...p, denomination: e.target.value }))} />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Role</Label>
+                    <Input value={walkIn.role} onChange={(e) => setWalkIn((p) => ({ ...p, role: e.target.value }))} placeholder="Participant, Usher, Media..." />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Notes</Label>
+                    <Textarea rows={2} value={walkIn.special_request} onChange={(e) => setWalkIn((p) => ({ ...p, special_request: e.target.value }))} />
+                  </div>
+                  <Button className="w-full" onClick={createWalkIn} disabled={creating}>
+                    {creating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <IdCard className="mr-2 h-4 w-4" />}
+                    Register & generate tag
+                  </Button>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="catalog" className="space-y-5">
+              {loadingPending ? (
+                <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+              ) : (
+                (() => {
+                  const approved = pending.filter((r) => r.tag_status === "approved");
+                  return approved.length === 0 ? (
+                    <p className="text-center text-muted-foreground">No approved tags yet.</p>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm text-muted-foreground">{approved.length} approved tag{approved.length === 1 ? "" : "s"} in the catalog</p>
+                        <Button variant="outline" size="sm" onClick={fetchPending}>Refresh</Button>
+                      </div>
+                      {approved.map(renderRow)}
+                    </>
+                  );
+                })()
+              )}
+            </TabsContent>
+
 
             <TabsContent value="approvals" className="space-y-5">
               {loadingPending ? (
