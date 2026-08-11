@@ -12,12 +12,23 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import {
-  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil,
+  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library,
 } from "lucide-react";
 import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
+
+interface ProgramOption {
+  id: string;
+  title: string;
+  image_url: string | null;
+  start_date: string;
+  end_date: string;
+  location: string | null;
+}
+
 
 interface ParticipantRecord {
   id: string;
