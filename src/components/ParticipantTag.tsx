@@ -127,10 +127,10 @@ const ParticipantTag = ({
 
         {/* header */}
         <div className="relative mt-3 flex items-center justify-between px-5">
-          <span className="rounded-md bg-slate-950/75 px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-300">
+          <span className="rounded-md bg-white/90 px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-700 shadow-sm">
             YBFI
           </span>
-          <span className="rounded-full border border-amber-300/70 bg-slate-950/75 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-amber-200">
+          <span className="rounded-full border border-amber-400/70 bg-white/90 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-slate-900 shadow-sm">
             {role}
           </span>
         </div>
