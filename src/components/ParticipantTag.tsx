@@ -155,36 +155,36 @@ const ParticipantTag = ({
         </div>
 
         {/* name + details panel */}
-        <div className="relative mx-4 mt-4 rounded-2xl border border-white/20 bg-slate-950/78 px-4 pb-4 pt-3 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.9)]">
-          <h3 className="text-center font-serif text-[27px] font-black uppercase leading-tight tracking-wide text-white">
+        <div className="relative mx-4 mt-4 rounded-2xl border border-white/40 bg-white/90 px-4 pb-4 pt-3 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)]">
+          <h3 className="text-center font-serif text-[27px] font-black uppercase leading-tight tracking-wide text-slate-900">
             {data.name}
           </h3>
-          <div className="mx-auto mt-2 h-px w-24 bg-gradient-to-r from-transparent via-amber-300 to-transparent" />
+          <div className="mx-auto mt-2 h-px w-24 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
-          <div className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-white">
+          <div className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-slate-800">
             <div className="flex items-center gap-2">
-              <Mail className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              <Mail className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span className="truncate">{data.email}</span>
             </div>
             <div className="flex items-center gap-2">
-              <Phone className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              <Phone className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span>{data.phone}</span>
             </div>
             {(data.gender || data.denomination) && (
               <div className="flex items-center gap-2">
-                <User className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <User className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                 <span className="truncate">{[data.gender, data.denomination].filter(Boolean).join(" • ")}</span>
               </div>
             )}
             {dateRange && (
               <div className="flex items-center gap-2">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                 <span>{dateRange}</span>
               </div>
             )}
             {data.location && (
               <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                 <span className="truncate">{data.location}</span>
               </div>
             )}
