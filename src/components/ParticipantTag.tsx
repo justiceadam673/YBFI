@@ -1,10 +1,31 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Camera, Download, User, Calendar, MapPin, Mail, Phone, Loader2, BadgeCheck, Lock } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+
+/** Shrinks text until it fits within maxHeight, so long names/roles stay fully visible. */
+function useAutoFitText(text: string, maxPx: number, minPx: number, maxHeight: number) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [size, setSize] = useState(maxPx);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let current = maxPx;
+    el.style.fontSize = `${current}px`;
+    while (current > minPx && (el.scrollHeight > maxHeight || el.scrollWidth > el.clientWidth)) {
+      current -= 1;
+      el.style.fontSize = `${current}px`;
+    }
+    setSize(current);
+  }, [text, maxPx, minPx, maxHeight]);
+
+  return { ref, size };
+}
+
 
 export interface ParticipantTagData {
   name: string;
@@ -44,6 +65,10 @@ const ParticipantTag = ({
   const role = data.role?.trim() || "Participant";
   const isApproved = data.tagStatus === "approved";
   const canDownload = allowDownload ?? isApproved;
+
+  const roleFit = useAutoFitText(role, 16, 9, 44);
+  const nameFit = useAutoFitText(data.name, 27, 14, 72);
+
 
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -126,20 +151,23 @@ const ParticipantTag = ({
         <div className="relative mx-auto mt-4 h-2 w-20 rounded-full bg-white/40" />
 
         {/* header */}
-        <div className="relative mt-3 flex items-center justify-between px-5">
-          <span className="rounded-md bg-white/90 px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-700 shadow-sm">
+        <div className="relative mt-3 flex items-center justify-center px-5">
+          <span className="rounded-md bg-white/90 px-3 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-700 shadow-sm">
             YBFI
-          </span>
-          <span className="rounded-full border border-amber-400/70 bg-white/90 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-slate-900 shadow-sm">
-            {role}
           </span>
         </div>
 
-        <div className="relative mx-5 mt-3 rounded-xl bg-white/90 px-3 py-2 text-center shadow-lg">
-          <p className="font-serif text-[14px] font-bold uppercase leading-snug tracking-[0.12em] text-slate-900 line-clamp-2">
-            {data.programTitle}
+        {/* role panel */}
+        <div className="relative mx-5 mt-3 rounded-xl border border-amber-400/70 bg-white/90 px-3 py-2 text-center shadow-lg">
+          <p
+            ref={roleFit.ref as React.RefObject<HTMLParagraphElement>}
+            style={{ fontSize: roleFit.size }}
+            className="max-h-[44px] overflow-hidden break-words font-serif font-black uppercase leading-snug tracking-[0.14em] text-slate-900"
+          >
+            {role}
           </p>
         </div>
+
 
         {/* photo */}
         <div className="relative mt-4 flex justify-center">
@@ -156,9 +184,14 @@ const ParticipantTag = ({
 
         {/* name + details panel */}
         <div className="relative mx-4 mt-4 rounded-2xl border border-white/40 bg-white/90 px-4 pb-4 pt-3 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)]">
-          <h3 className="text-center font-serif text-[27px] font-black uppercase leading-tight tracking-wide text-slate-900">
+          <h3
+            ref={nameFit.ref as React.RefObject<HTMLHeadingElement>}
+            style={{ fontSize: nameFit.size }}
+            className="max-h-[72px] overflow-hidden break-words text-center font-serif font-black uppercase leading-tight tracking-wide text-slate-900"
+          >
             {data.name}
           </h3>
+
           <div className="mx-auto mt-2 h-px w-24 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
           <div className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-slate-800">
