@@ -437,6 +437,11 @@ const AdminParticipants = () => {
               {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
               Email tag
             </Button>
+            {r.tag_status === "approved" && (
+              <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => setDeleteTarget(r)}>
+                <Trash2 className="mr-1 h-4 w-4" /> Delete
+              </Button>
+            )}
           </div>
         </div>
       </CardContent>
