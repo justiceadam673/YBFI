@@ -365,12 +365,21 @@ const AdminParticipants = () => {
 
           {/* Approval actions */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button size="sm" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "approved" })}>
-              <Check className="mr-1 h-4 w-4" /> Approve
-            </Button>
-            <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "rejected" })}>
-              <X className="mr-1 h-4 w-4" /> Reject
-            </Button>
+            {(r.tag_status || "pending") === "pending" ? (
+              <>
+                <Button size="sm" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "approved" })}>
+                  <Check className="mr-1 h-4 w-4" /> Approve
+                </Button>
+                <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "rejected" })}>
+                  <X className="mr-1 h-4 w-4" /> Reject
+                </Button>
+              </>
+            ) : (
+              <span className="text-xs font-medium text-muted-foreground">
+                {r.tag_status === "approved" ? "Approved — decision locked" : "Rejected — decision locked"}
+              </span>
+            )}
+
             <Button size="sm" variant="outline" onClick={() => openEdit(r)}>
               <Pencil className="mr-1 h-4 w-4" /> Edit details
             </Button>
