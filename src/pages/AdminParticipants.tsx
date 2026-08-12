@@ -121,8 +121,7 @@ const AdminParticipants = () => {
     }
     const program = programOptions.find((p) => p.id === walkIn.program_id);
     setCreating(true);
-    const prefix = (program?.title || "YBFI").replace(/[^a-zA-Z]/g, "").slice(0, 4).toUpperCase() || "YBFI";
-    const participantCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const participantCode = generateParticipantCode(walkIn.name, walkIn.gender);
     const payload = {
       program_id: walkIn.program_id,
       user_id: user!.id,
