@@ -267,6 +267,19 @@ const AdminParticipants = () => {
     }
   };
 
+  const rejectRegistration = async (r: ParticipantRecord) => {
+    setBusyId(r.id);
+    const { error } = await supabase.from("program_registrations").delete().eq("id", r.id);
+    if (error) {
+      toast({ title: "Reject failed", description: error.message, variant: "destructive" });
+    } else {
+      setPending((prev) => prev.filter((x) => x.id !== r.id));
+      setResults((prev) => prev.filter((x) => x.id !== r.id));
+      toast({ title: "Rejected", description: "The registration has been removed." });
+    }
+    setBusyId(null);
+  };
+
   const applyLocalUpdate = (id: string, patch: Partial<ParticipantRecord>) => {
     setPending((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     setResults((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
