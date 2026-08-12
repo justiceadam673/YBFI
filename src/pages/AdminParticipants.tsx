@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import {
-  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library,
+  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library, Trash2,
 } from "lucide-react";
 import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
 
@@ -92,6 +92,7 @@ const AdminParticipants = () => {
   const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [previewTag, setPreviewTag] = useState<ParticipantTagData | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ParticipantRecord | null>(null);
   const [editRecord, setEditRecord] = useState<ParticipantRecord | null>(null);
   const [editForm, setEditForm] = useState({
     name: "", email: "", phone: "", gender: "", denomination: "", special_request: "", role: "",
@@ -628,6 +629,30 @@ const AdminParticipants = () => {
           </Tabs>
         )}
       </main>
+
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete registration?</DialogTitle>
+            <DialogDescription>
+              {deleteTarget
+                ? `${deleteTarget.name}'s registration and tag (${deleteTarget.participant_code || "—"}) will be permanently removed from the lookup and from their My Tags page. They will be notified by email and can register again.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={!!deleteTarget && busyId === deleteTarget.id}
+              onClick={() => deleteTarget && deleteRegistration(deleteTarget)}
+            >
+              {deleteTarget && busyId === deleteTarget.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1 h-4 w-4" />}
+              Delete & notify
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!previewTag} onOpenChange={(open) => { if (!open) setPreviewTag(null); }}>
         <DialogContent className="max-w-md">
