@@ -383,7 +383,7 @@ const AdminParticipants = () => {
                 <Button size="sm" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "approved" })}>
                   <Check className="mr-1 h-4 w-4" /> Approve
                 </Button>
-                <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "rejected" })}>
+                <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => rejectRegistration(r)}>
                   <X className="mr-1 h-4 w-4" /> Reject
                 </Button>
               </>
