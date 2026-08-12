@@ -1,10 +1,31 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Camera, Download, User, Calendar, MapPin, Mail, Phone, Loader2, BadgeCheck, Lock } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+
+/** Shrinks text until it fits within maxHeight, so long names/roles stay fully visible. */
+function useAutoFitText(text: string, maxPx: number, minPx: number, maxHeight: number) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [size, setSize] = useState(maxPx);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let current = maxPx;
+    el.style.fontSize = `${current}px`;
+    while (current > minPx && (el.scrollHeight > maxHeight || el.scrollWidth > el.clientWidth)) {
+      current -= 1;
+      el.style.fontSize = `${current}px`;
+    }
+    setSize(current);
+  }, [text, maxPx, minPx, maxHeight]);
+
+  return { ref, size };
+}
+
 
 export interface ParticipantTagData {
   name: string;
