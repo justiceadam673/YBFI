@@ -66,6 +66,10 @@ const ParticipantTag = ({
   const isApproved = data.tagStatus === "approved";
   const canDownload = allowDownload ?? isApproved;
 
+  const roleFit = useAutoFitText(role, 16, 9, 44);
+  const nameFit = useAutoFitText(data.name, 27, 14, 72);
+
+
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
