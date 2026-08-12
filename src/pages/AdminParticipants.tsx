@@ -280,6 +280,39 @@ const AdminParticipants = () => {
     setBusyId(null);
   };
 
+  const deleteRegistration = async (r: ParticipantRecord) => {
+    setBusyId(r.id);
+    // Inform the participant before removing their registration & tag
+    if (r.email && !r.email.endsWith("@walkin.ybfi")) {
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            type: "admin_action",
+            to: r.email,
+            data: {
+              userName: r.name,
+              actionType: "Registration & tag deleted",
+              actionDetails: `Your registration for ${r.programs?.title || "a YBFI program"} (tag ${r.participant_code || "—"}) has been removed by an admin. Your tag is no longer available. You are welcome to register again on the platform.`,
+              performedBy: "YBFI Admin",
+            },
+          },
+        });
+      } catch (err) {
+        console.error("Notification failed", err);
+      }
+    }
+    const { error } = await supabase.from("program_registrations").delete().eq("id", r.id);
+    if (error) {
+      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+    } else {
+      setPending((prev) => prev.filter((x) => x.id !== r.id));
+      setResults((prev) => prev.filter((x) => x.id !== r.id));
+      toast({ title: "Deleted", description: "Registration removed and the participant was notified." });
+    }
+    setBusyId(null);
+    setDeleteTarget(null);
+  };
+
   const applyLocalUpdate = (id: string, patch: Partial<ParticipantRecord>) => {
     setPending((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     setResults((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
