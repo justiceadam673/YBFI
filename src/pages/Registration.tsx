@@ -1,3 +1,4 @@
+import { generateParticipantCode } from "@/lib/participantCode";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -116,7 +117,7 @@ const Registration = () => {
       setUserRegistrations(new Set(data.filter((r: any) => r.tag_status !== "rejected").map((r: any) => r.program_id)));
       setMyTags(
         data
-          .filter((r: any) => r.participant_code)
+          .filter((r: any) => r.participant_code && r.tag_status !== "rejected")
           .map((r: any) => ({
             name: r.name,
             email: r.email,
@@ -401,11 +402,7 @@ const Registration = () => {
     }
     setSubmitting(true);
 
-    const prefix = (selectedProgram.title || "YBFI")
-      .replace(/[^a-zA-Z]/g, "")
-      .slice(0, 4)
-      .toUpperCase() || "YBFI";
-    const participantCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const participantCode = generateParticipantCode(regForm.name, regForm.gender);
 
     const { error } = await supabase.from("program_registrations").insert({
       program_id: selectedProgram.id,
