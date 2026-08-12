@@ -147,20 +147,23 @@ const ParticipantTag = ({
         <div className="relative mx-auto mt-4 h-2 w-20 rounded-full bg-white/40" />
 
         {/* header */}
-        <div className="relative mt-3 flex items-center justify-between px-5">
-          <span className="rounded-md bg-white/90 px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-700 shadow-sm">
+        <div className="relative mt-3 flex items-center justify-center px-5">
+          <span className="rounded-md bg-white/90 px-3 py-1 text-[12px] font-black uppercase tracking-[0.35em] text-amber-700 shadow-sm">
             YBFI
-          </span>
-          <span className="rounded-full border border-amber-400/70 bg-white/90 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-slate-900 shadow-sm">
-            {role}
           </span>
         </div>
 
-        <div className="relative mx-5 mt-3 rounded-xl bg-white/90 px-3 py-2 text-center shadow-lg">
-          <p className="font-serif text-[14px] font-bold uppercase leading-snug tracking-[0.12em] text-slate-900 line-clamp-2">
-            {data.programTitle}
+        {/* role panel */}
+        <div className="relative mx-5 mt-3 rounded-xl border border-amber-400/70 bg-white/90 px-3 py-2 text-center shadow-lg">
+          <p
+            ref={roleFit.ref as React.RefObject<HTMLParagraphElement>}
+            style={{ fontSize: roleFit.size }}
+            className="max-h-[44px] overflow-hidden break-words font-serif font-black uppercase leading-snug tracking-[0.14em] text-slate-900"
+          >
+            {role}
           </p>
         </div>
+
 
         {/* photo */}
         <div className="relative mt-4 flex justify-center">
