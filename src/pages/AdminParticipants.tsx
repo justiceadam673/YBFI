@@ -120,7 +120,7 @@ const AdminParticipants = () => {
       toast({ title: "Missing fields", description: "Program, name and phone are required.", variant: "destructive" });
       return;
     }
-    const program = programOptions.find((p) => p.id === walkIn.program_id);
+    
     setCreating(true);
     const participantCode = generateParticipantCode(walkIn.name, walkIn.gender);
     const payload = {
