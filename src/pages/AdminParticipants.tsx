@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import {
-  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library,
+  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library, Trash2,
 } from "lucide-react";
 import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
 
@@ -92,6 +92,7 @@ const AdminParticipants = () => {
   const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [previewTag, setPreviewTag] = useState<ParticipantTagData | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ParticipantRecord | null>(null);
   const [editRecord, setEditRecord] = useState<ParticipantRecord | null>(null);
   const [editForm, setEditForm] = useState({
     name: "", email: "", phone: "", gender: "", denomination: "", special_request: "", role: "",
@@ -280,6 +281,39 @@ const AdminParticipants = () => {
     setBusyId(null);
   };
 
+  const deleteRegistration = async (r: ParticipantRecord) => {
+    setBusyId(r.id);
+    // Inform the participant before removing their registration & tag
+    if (r.email && !r.email.endsWith("@walkin.ybfi")) {
+      try {
+        await supabase.functions.invoke("send-notification", {
+          body: {
+            type: "admin_action",
+            to: r.email,
+            data: {
+              userName: r.name,
+              actionType: "Registration & tag deleted",
+              actionDetails: `Your registration for ${r.programs?.title || "a YBFI program"} (tag ${r.participant_code || "—"}) has been removed by an admin. Your tag is no longer available. You are welcome to register again on the platform.`,
+              performedBy: "YBFI Admin",
+            },
+          },
+        });
+      } catch (err) {
+        console.error("Notification failed", err);
+      }
+    }
+    const { error } = await supabase.from("program_registrations").delete().eq("id", r.id);
+    if (error) {
+      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+    } else {
+      setPending((prev) => prev.filter((x) => x.id !== r.id));
+      setResults((prev) => prev.filter((x) => x.id !== r.id));
+      toast({ title: "Deleted", description: "Registration removed and the participant was notified." });
+    }
+    setBusyId(null);
+    setDeleteTarget(null);
+  };
+
   const applyLocalUpdate = (id: string, patch: Partial<ParticipantRecord>) => {
     setPending((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     setResults((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
@@ -403,6 +437,11 @@ const AdminParticipants = () => {
               {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
               Email tag
             </Button>
+            {r.tag_status === "approved" && (
+              <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => setDeleteTarget(r)}>
+                <Trash2 className="mr-1 h-4 w-4" /> Delete
+              </Button>
+            )}
           </div>
         </div>
       </CardContent>
@@ -595,6 +634,30 @@ const AdminParticipants = () => {
           </Tabs>
         )}
       </main>
+
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete registration?</DialogTitle>
+            <DialogDescription>
+              {deleteTarget
+                ? `${deleteTarget.name}'s registration and tag (${deleteTarget.participant_code || "—"}) will be permanently removed from the lookup and from their My Tags page. They will be notified by email and can register again.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={!!deleteTarget && busyId === deleteTarget.id}
+              onClick={() => deleteTarget && deleteRegistration(deleteTarget)}
+            >
+              {deleteTarget && busyId === deleteTarget.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1 h-4 w-4" />}
+              Delete & notify
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!previewTag} onOpenChange={(open) => { if (!open) setPreviewTag(null); }}>
         <DialogContent className="max-w-md">
