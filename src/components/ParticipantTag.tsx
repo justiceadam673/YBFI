@@ -184,9 +184,14 @@ const ParticipantTag = ({
 
         {/* name + details panel */}
         <div className="relative mx-4 mt-4 rounded-2xl border border-white/40 bg-white/90 px-4 pb-4 pt-3 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)]">
-          <h3 className="text-center font-serif text-[27px] font-black uppercase leading-tight tracking-wide text-slate-900">
+          <h3
+            ref={nameFit.ref as React.RefObject<HTMLHeadingElement>}
+            style={{ fontSize: nameFit.size }}
+            className="max-h-[72px] overflow-hidden break-words text-center font-serif font-black uppercase leading-tight tracking-wide text-slate-900"
+          >
             {data.name}
           </h3>
+
           <div className="mx-auto mt-2 h-px w-24 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
           <div className="mt-3 space-y-1.5 text-[11.5px] font-semibold text-slate-800">
