@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import {
-  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library, Trash2,
+  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library, Trash2, Bell,
 } from "lucide-react";
 import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
 
@@ -331,17 +331,42 @@ const AdminParticipants = () => {
     setBusyId(null);
   };
 
+  const notifyParticipant = async (r: ParticipantRecord) => {
+    setBusyId(r.id);
+    const notifiedAt = new Date().toISOString();
+    const { error } = await supabase
+      .from("program_registrations")
+      .update({ tag_notified_at: notifiedAt, tag_notice_seen_at: null } as any)
+      .eq("id", r.id);
+    if (error) {
+      toast({ title: "Could not notify", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Participant notified", description: `${r.name} will see their tag on their next visit.` });
+    }
+    setBusyId(null);
+  };
+
   const sendTagEmail = async (r: ParticipantRecord) => {
+    const email = (r.email || "").trim();
+    if (!email || email.endsWith("@walkin.ybfi") || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast({
+        title: "No valid email",
+        description: "This participant has no real email address. Add one with Edit details first.",
+        variant: "destructive",
+      });
+      return;
+    }
     setBusyId(r.id);
     try {
-      const { error } = await supabase.functions.invoke("send-participant-tag", {
+      const { data, error } = await supabase.functions.invoke("send-participant-tag", {
         body: {
-          to: r.email,
+          to: email,
           name: r.name,
-          email: r.email,
+          email,
           phone: r.phone,
+          gender: r.gender,
           role: r.role || "Participant",
-          participantCode: r.participant_code,
+          participantCode: r.participant_code || "—",
           programTitle: r.programs?.title || "YBFI Program",
           programImageUrl: r.programs?.image_url,
           photoUrl: r.photo_url,
@@ -350,11 +375,15 @@ const AdminParticipants = () => {
           location: r.programs?.location,
         },
       });
-      if (error) throw error;
+      if (error) {
+        const details = (error as any)?.context?.text ? await (error as any).context.text() : error.message;
+        throw new Error(details || error.message);
+      }
+      if (data && (data as any).error) throw new Error((data as any).error);
       const sentAt = new Date().toISOString();
       await supabase.from("program_registrations").update({ tag_sent_at: sentAt } as any).eq("id", r.id);
       applyLocalUpdate(r.id, { tag_sent_at: sentAt });
-      toast({ title: "Tag sent", description: `Emailed to ${r.email}` });
+      toast({ title: "Tag sent", description: `Emailed to ${email}` });
     } catch (err: any) {
       toast({ title: "Could not send tag", description: err.message, variant: "destructive" });
     } finally {
@@ -437,6 +466,11 @@ const AdminParticipants = () => {
               {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
               Email tag
             </Button>
+            {r.tag_status === "approved" && (
+              <Button size="sm" variant="secondary" disabled={busyId === r.id} onClick={() => notifyParticipant(r)}>
+                <Bell className="mr-1 h-4 w-4" /> Notify
+              </Button>
+            )}
             {r.tag_status === "approved" && (
               <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => setDeleteTarget(r)}>
                 <Trash2 className="mr-1 h-4 w-4" /> Delete

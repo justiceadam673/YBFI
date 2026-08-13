@@ -25,6 +25,7 @@ import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import InstallPrompt from "./components/InstallPrompt";
+import TagNotice from "./components/TagNotice";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
@@ -59,6 +60,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
           <InstallPrompt />
+          <TagNotice />
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>
