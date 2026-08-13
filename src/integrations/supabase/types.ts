@@ -370,6 +370,8 @@ export type Database = {
           role: string
           special_request: string | null
           status: string
+          tag_notice_seen_at: string | null
+          tag_notified_at: string | null
           tag_sent_at: string | null
           tag_status: string
           user_id: string
@@ -389,6 +391,8 @@ export type Database = {
           role?: string
           special_request?: string | null
           status?: string
+          tag_notice_seen_at?: string | null
+          tag_notified_at?: string | null
           tag_sent_at?: string | null
           tag_status?: string
           user_id: string
@@ -408,6 +412,8 @@ export type Database = {
           role?: string
           special_request?: string | null
           status?: string
+          tag_notice_seen_at?: string | null
+          tag_notified_at?: string | null
           tag_sent_at?: string | null
           tag_status?: string
           user_id?: string
