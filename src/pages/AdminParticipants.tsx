@@ -467,6 +467,11 @@ const AdminParticipants = () => {
               Email tag
             </Button>
             {r.tag_status === "approved" && (
+              <Button size="sm" variant="secondary" disabled={busyId === r.id} onClick={() => notifyParticipant(r)}>
+                <Bell className="mr-1 h-4 w-4" /> Notify
+              </Button>
+            )}
+            {r.tag_status === "approved" && (
               <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => setDeleteTarget(r)}>
                 <Trash2 className="mr-1 h-4 w-4" /> Delete
               </Button>
