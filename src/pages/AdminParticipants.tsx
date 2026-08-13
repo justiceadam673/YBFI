@@ -44,6 +44,7 @@ interface ParticipantRecord {
   role: string | null;
   tag_status: string | null;
   tag_sent_at: string | null;
+  tag_notified_at?: string | null;
   created_at: string;
   program_id: string;
   programs?: { title: string; image_url: string | null; start_date: string; end_date: string; location: string | null } | null;
@@ -341,6 +342,7 @@ const AdminParticipants = () => {
     if (error) {
       toast({ title: "Could not notify", description: error.message, variant: "destructive" });
     } else {
+      applyLocalUpdate(r.id, { tag_notified_at: notifiedAt } as Partial<ParticipantRecord>);
       toast({ title: "Participant notified", description: `${r.name} will see their tag on their next visit.` });
     }
     setBusyId(null);
@@ -416,6 +418,9 @@ const AdminParticipants = () => {
             <p className="flex items-center gap-1.5"><Mail className="h-3 w-3" /> <span className="truncate">{r.email}</span></p>
             <p className="flex items-center gap-1.5"><Phone className="h-3 w-3" /> {r.phone}</p>
             <p className="flex items-center gap-1.5"><Calendar className="h-3 w-3" /> {format(new Date(r.created_at), "MMM d, yyyy")}</p>
+            {r.tag_notified_at && (
+              <p className="flex items-center gap-1.5 text-primary"><Bell className="h-3 w-3" /> Notified {format(new Date(r.tag_notified_at), "MMM d, yyyy")}</p>
+            )}
             {r.tag_sent_at && (
               <p className="flex items-center gap-1.5 text-emerald-600"><Send className="h-3 w-3" /> Tag emailed {format(new Date(r.tag_sent_at), "MMM d, yyyy")}</p>
             )}
@@ -466,16 +471,22 @@ const AdminParticipants = () => {
               {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
               Email tag
             </Button>
-            {r.tag_status === "approved" && (
-              <Button size="sm" variant="secondary" disabled={busyId === r.id} onClick={() => notifyParticipant(r)}>
-                <Bell className="mr-1 h-4 w-4" /> Notify
-              </Button>
-            )}
+            <Button
+              size="sm"
+              variant="default"
+              disabled={busyId === r.id || r.tag_status !== "approved"}
+              title={r.tag_status !== "approved" ? "Approve the tag first" : "Show the tag to the participant on their next visit"}
+              onClick={() => notifyParticipant(r)}
+            >
+              {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Bell className="mr-1 h-4 w-4" />}
+              Notify
+            </Button>
             {r.tag_status === "approved" && (
               <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => setDeleteTarget(r)}>
                 <Trash2 className="mr-1 h-4 w-4" /> Delete
               </Button>
             )}
+
           </div>
         </div>
       </CardContent>
