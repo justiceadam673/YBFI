@@ -466,16 +466,22 @@ const AdminParticipants = () => {
               {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
               Email tag
             </Button>
-            {r.tag_status === "approved" && (
-              <Button size="sm" variant="secondary" disabled={busyId === r.id} onClick={() => notifyParticipant(r)}>
-                <Bell className="mr-1 h-4 w-4" /> Notify
-              </Button>
-            )}
+            <Button
+              size="sm"
+              variant="default"
+              disabled={busyId === r.id || r.tag_status !== "approved"}
+              title={r.tag_status !== "approved" ? "Approve the tag first" : "Show the tag to the participant on their next visit"}
+              onClick={() => notifyParticipant(r)}
+            >
+              {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Bell className="mr-1 h-4 w-4" />}
+              Notify
+            </Button>
             {r.tag_status === "approved" && (
               <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => setDeleteTarget(r)}>
                 <Trash2 className="mr-1 h-4 w-4" /> Delete
               </Button>
             )}
+
           </div>
         </div>
       </CardContent>
