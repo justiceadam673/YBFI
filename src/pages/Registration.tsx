@@ -452,7 +452,8 @@ const Registration = () => {
     setSubmitting(false);
   };
 
-  const isDeadlinePassed = (deadline: string) => new Date(deadline) < new Date();
+  // The deadline is a date only, so registration stays open until that day ends.
+  const isDeadlinePassed = (deadline: string) => new Date(`${deadline}T23:59:59`) < new Date();
   const isFull = (program: Program) => program.max_participants ? (registrationCounts[program.id] || 0) >= program.max_participants : false;
 
   return (
