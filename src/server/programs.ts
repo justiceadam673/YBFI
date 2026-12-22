@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { isDeadlinePassed } from "@/lib/dates";
+import { formatMoment, isDeadlinePassed } from "@/lib/dates";
+import { opensLater } from "@/lib/programs";
 import { DESIGN_COUNT } from "@/lib/tagDesigns";
 import { nameOf, type CurrentUser } from "./auth";
 import { col, newId, now, toPublic, type Doc } from "./db";
@@ -18,11 +19,20 @@ export const programInput = z.object({
   start_date: day,
   end_date: day,
   registration_deadline: day,
+  registration_opens_at: z.iso.datetime({ error: "Please choose a date and time" }).nullish().transform((v) => (v ? new Date(v).toISOString() : null)),
   location: optional(300),
   max_participants: z.number().int().positive().max(1_000_000).nullish().transform((v) => v ?? null),
   is_active: z.boolean(),
   custom_fields: z.array(z.object({ id: text(60), label: text(200), required: z.boolean().default(false) })).max(30),
 });
+
+/** Refuses a programme whose registration would close before it opens. */
+export function checkOpening(program: { registration_opens_at?: string | null; registration_deadline?: string }) {
+  const { registration_opens_at: opens, registration_deadline: deadline } = program;
+  if (opens && deadline && isDeadlinePassed(deadline, Date.parse(opens))) {
+    throw new HttpError(400, "Registration must open before the last day to register.");
+  }
+}
 
 const person = {
   name: text(200),
@@ -106,6 +116,9 @@ const blank = { photo_url: null, tag_sent_at: null, tag_notified_at: null, tag_n
 export async function registerMember(user: CurrentUser, input: z.output<typeof registrationInput>) {
   const program = await (await col("programs")).findOne({ _id: input.program_id });
   if (!program || !program.is_active) throw new HttpError(404, "This program is not open.");
+  if (opensLater(program.registration_opens_at)) {
+    throw new HttpError(409, `Registration opens on ${formatMoment(program.registration_opens_at)}, Nigerian time.`);
+  }
   if (isDeadlinePassed(program.registration_deadline)) throw new HttpError(409, "Registration for this program has closed.");
   const customFields: { id: string; label: string; required: boolean }[] = program.custom_fields ?? [];
   const answers: Record<string, string> = {};

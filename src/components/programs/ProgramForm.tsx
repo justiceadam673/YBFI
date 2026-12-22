@@ -10,11 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { uploadFile } from "@/lib/api";
+import { fromMomentInput, isDeadlinePassed, nigeriaDay, toMomentInput } from "@/lib/dates";
 import type { CustomField, Program } from "@/lib/programs";
 
 export type ProgramValues = Pick<
   Program,
-  "title" | "description" | "image_url" | "start_date" | "end_date" | "registration_deadline" | "location" | "max_participants" | "is_active"
+  "title" | "description" | "image_url" | "start_date" | "end_date" | "registration_deadline" | "registration_opens_at" | "location" | "max_participants" | "is_active"
 > & { custom_fields: CustomField[] };
 
 interface ProgramFormProps {
@@ -36,6 +37,8 @@ export const ProgramForm = ({ program, saving, onSave }: ProgramFormProps) => {
     location: program?.location ?? "",
     max_participants: program?.max_participants?.toString() ?? "",
   });
+  const [opensLater, setOpensLater] = useState(Boolean(program?.registration_opens_at));
+  const [opensAt, setOpensAt] = useState(program?.registration_opens_at ? toMomentInput(program.registration_opens_at) : `${nigeriaDay(1)}T09:00`);
   const [visible, setVisible] = useState(program?.is_active ?? true);
   const [fields, setFields] = useState<CustomField[]>(program?.custom_fields ?? []);
   const [imageUrl, setImageUrl] = useState(program?.image_url ?? null);
@@ -55,6 +58,11 @@ export const ProgramForm = ({ program, saving, onSave }: ProgramFormProps) => {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const registration_opens_at = opensLater ? fromMomentInput(opensAt) : null;
+    if (registration_opens_at && isDeadlinePassed(values.registration_deadline, Date.parse(registration_opens_at))) {
+      toast.error("Registration must open before the last day to register.");
+      return;
+    }
     let image_url = imageUrl;
     if (image) {
       setUploading(true);
@@ -76,6 +84,7 @@ export const ProgramForm = ({ program, saving, onSave }: ProgramFormProps) => {
       location: values.location.trim() || null,
       max_participants: values.max_participants ? Number(values.max_participants) : null,
       image_url,
+      registration_opens_at,
       is_active: visible,
       custom_fields: fields.filter((field) => field.label.trim()).map((field) => ({ ...field, label: field.label.trim() })),
     });
@@ -102,6 +111,21 @@ export const ProgramForm = ({ program, saving, onSave }: ProgramFormProps) => {
         {field("end_date", "Ends", { type: "date", required: true, min: values.start_date })}
         {field("registration_deadline", "Last day to register", { type: "date", required: true, max: values.end_date })}
         {field("max_participants", "Places (optional)", { type: "number", min: 1, step: 1, placeholder: "No limit" })}
+      </div>
+      <div className="rounded-2xl bg-secondary p-4">
+        <label className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block font-semibold">Open registration later</span>
+            <span className="block text-sm text-muted-foreground">Until then, members see a countdown and can't register.</span>
+          </span>
+          <Switch checked={opensLater} onCheckedChange={setOpensLater} />
+        </label>
+        {opensLater && (
+          <div className="mt-4 space-y-2">
+            <Label htmlFor="program-opens">Registration opens (Nigerian time)</Label>
+            <Input id="program-opens" type="datetime-local" required value={opensAt} onChange={(event) => setOpensAt(event.target.value)} />
+          </div>
+        )}
       </div>
       {field("location", "Place", { maxLength: 300, placeholder: "Main Church Hall, Jos" })}
 
@@ -188,7 +212,7 @@ export const ProgramForm = ({ program, saving, onSave }: ProgramFormProps) => {
       <label className="flex items-center justify-between gap-4 rounded-2xl bg-secondary p-4">
         <span>
           <span className="block font-semibold">Show on the site</span>
-          <span className="block text-sm text-muted-foreground">Members can see it and register.</span>
+          <span className="block text-sm text-muted-foreground">Members can see it on the Registration page.</span>
         </span>
         <Switch checked={visible} onCheckedChange={setVisible} />
       </label>

@@ -1,7 +1,7 @@
 import { requireAdmin, requireUser } from "@/server/auth";
 import { col, newId, now, toPublic } from "@/server/db";
 import { readBody, route } from "@/server/http";
-import { programInput } from "@/server/programs";
+import { checkOpening, programInput } from "@/server/programs";
 
 /** Active programs, soonest first. ?all=1 gives admins every program, newest first. */
 export const GET = route(async (request) => {
@@ -17,6 +17,7 @@ export const GET = route(async (request) => {
 export const POST = route(async (request) => {
   const admin = await requireAdmin();
   const input = await readBody(request, programInput.partial({ is_active: true, custom_fields: true }));
+  checkOpening(input);
   const program = { _id: newId(), is_active: true, custom_fields: [], ...input, registration_count: 0, created_by: admin.id, created_at: now() };
   await (await col("programs")).insertOne(program);
   return toPublic(program, ["created_by"]);

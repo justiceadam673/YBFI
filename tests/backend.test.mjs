@@ -187,6 +187,24 @@ test("registration: tag, one per person, limit and deadline", async () => {
 
   const closed = await newProgram({ registration_deadline: inDays(-3) });
   await ada.json("POST", "registrations", form(closed), 409);
+
+  // A programme on the schedule can be seen, but nobody can register until it opens. Admins can still add walk-ins.
+  const at = (ms) => new Date(Date.now() + ms).toISOString();
+  const later = await newProgram({ registration_deadline: inDays(5), registration_opens_at: at(86_400_000) });
+  assert.equal((await ada.json("GET", "programs")).find((p) => p.id === later.id).registration_opens_at, later.registration_opens_at);
+  assert.match((await ada.json("POST", "registrations", form(later), 409)).error, /^Registration opens on .+ (am|pm), Nigerian time\.$/);
+  await admin.json("POST", "registrations", { walk_in: true, program_id: later.id, name: "Early", phone: "1", gender: "Male", email: "" });
+  await admin.json("PATCH", `programs/${later.id}`, { registration_deadline: inDays(-1) }, 400);
+  await admin.json("PATCH", `programs/${later.id}`, { registration_opens_at: at(9 * 86_400_000) }, 400);
+  await admin.json("PATCH", `programs/${later.id}`, { registration_opens_at: "tomorrow" }, 400);
+  await ada.json("PATCH", `programs/${later.id}`, { registration_opens_at: null }, 403);
+  await assert.rejects(newProgram({ registration_opens_at: at(5 * 86_400_000) }), /Registration must open before/);
+  // It opens by itself when the time comes.
+  await admin.json("PATCH", `programs/${later.id}`, { registration_opens_at: at(1200) });
+  await ada.json("POST", "registrations", form(later), 409);
+  await new Promise((done) => setTimeout(done, 1300));
+  await ada.json("POST", "registrations", form(later));
+
   const custom = await newProgram({ custom_fields: [{ id: "size", label: "Shirt size", required: true }] });
   await ada.json("POST", "registrations", form(custom), 400);
   assert.deepEqual((await ada.json("POST", "registrations", form(custom, { custom_field_values: { size: "M", extra: "x" } }))).custom_field_values, { size: "M" });

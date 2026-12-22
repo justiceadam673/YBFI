@@ -10,6 +10,7 @@ import Navbar from "@/components/Navbar";
 import ParticipantTag from "@/components/ParticipantTag";
 import { ProgramCover } from "@/components/programs/ProgramCover";
 import { RegisterForm, type RegisterValues } from "@/components/programs/RegisterForm";
+import { UpcomingProgram } from "@/components/programs/UpcomingProgram";
 import { PageHeading } from "@/components/site/PageHeading";
 import { TransitionLink } from "@/components/site/PageTransition";
 import { TagArtwork } from "@/components/TagArtwork";
@@ -18,11 +19,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
+import { useRenderAt } from "@/hooks/useNow";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import { formatDay, formatDayRange } from "@/lib/dates";
 import { DEFAULT_ROLE, isApproved, type Participant, toTagData } from "@/lib/participants";
-import { type Program, type ProgramStatus, programStatus } from "@/lib/programs";
+import { opensLater, type Program, type ProgramStatus, programStatus } from "@/lib/programs";
 import { FLAME, INK, WHITE } from "@/lib/tagArt";
 import { tagArtFor } from "@/lib/tagDesigns";
 import { cn } from "@/lib/utils";
@@ -31,6 +33,7 @@ const PROGRAMS_KEY = ["programs"];
 const MINE_KEY = ["my-registrations"];
 
 const closedText: Record<ProgramStatus, string> = {
+  upcoming: "Not open yet",
   open: "Register",
   full: "All places are taken",
   closed: "Registration has closed",
@@ -172,9 +175,62 @@ const Registration = () => {
     onError: (error) => toast.error(error.message),
   });
 
+  const all = programs.data ?? [];
+  useRenderAt(all.map((program) => program.registration_opens_at));
+  const isMine = (program: Program) => myRegistrations.some((person) => person.program_id === program.id);
+  // Someone who already has a tag sees the programme in the main list, where the tag is.
+  const isScheduled = (program: Program) => programStatus(program) === "upcoming" && !isMine(program);
+  const schedule = all
+    .flatMap((program) => (isScheduled(program) && opensLater(program.registration_opens_at) ? [{ program, opensAt: program.registration_opens_at }] : []))
+    .sort((a, b) => a.opensAt.localeCompare(b.opensAt));
   // Open programmes first. The server already sorts them by date.
-  const list = [...(programs.data ?? [])].sort(
+  const list = all.filter((program) => !isScheduled(program)).sort(
     (a, b) => Number(programStatus(b) === "open") - Number(programStatus(a) === "open")
+  );
+
+  const programmeList = (list.length > 0 || schedule.length === 0) && (
+    <section key="programmes">
+      <h2 className="text-4xl font-black tracking-tight md:text-6xl">Programmes</h2>
+      {programs.isPending ? (
+        <p className="py-12 text-lg text-muted-foreground">Loading programmes...</p>
+      ) : programs.isError ? (
+        <div className="py-12">
+          <p className="text-lg">We could not load the programmes.</p>
+          <Button className="mt-4" onClick={() => programs.refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : all.length === 0 ? (
+        <p className="py-12 text-xl">There is no programme to register for right now. The next one will show here.</p>
+      ) : (
+        <ul className="mt-8 space-y-6">
+          {list.map((program, index) => (
+            <ProgramPanel
+              key={program.id}
+              program={program}
+              flipped={index % 2 === 1}
+              mine={myRegistrations.find((person) => person.program_id === program.id)}
+              onRegister={() => setRegisteringFor(program)}
+              onViewTag={() => {
+                const person = myRegistrations.find((item) => item.program_id === program.id);
+                if (person) setOpenTag({ person, isNew: false });
+              }}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+
+  const scheduleList = schedule.length > 0 && (
+    <section key="schedule">
+      <h2 className="text-4xl font-black tracking-tight md:text-6xl">Opening soon</h2>
+      <ul className="mt-8 space-y-6">
+        {schedule.map((item) => (
+          <UpcomingProgram key={item.program.id} {...item} />
+        ))}
+      </ul>
+    </section>
   );
 
   return (
@@ -203,37 +259,8 @@ const Registration = () => {
             </section>
           )}
 
-          <section>
-            <h2 className="text-4xl font-black tracking-tight md:text-6xl">Programmes</h2>
-            {programs.isPending ? (
-              <p className="py-12 text-lg text-muted-foreground">Loading programmes...</p>
-            ) : programs.isError ? (
-              <div className="py-12">
-                <p className="text-lg">We could not load the programmes.</p>
-                <Button className="mt-4" onClick={() => programs.refetch()}>
-                  Try again
-                </Button>
-              </div>
-            ) : list.length === 0 ? (
-              <p className="py-12 text-xl">There is no programme to register for right now. The next one will show here.</p>
-            ) : (
-              <ul className="mt-8 space-y-6">
-                {list.map((program, index) => (
-                  <ProgramPanel
-                    key={program.id}
-                    program={program}
-                    flipped={index % 2 === 1}
-                    mine={myRegistrations.find((person) => person.program_id === program.id)}
-                    onRegister={() => setRegisteringFor(program)}
-                    onViewTag={() => {
-                      const person = myRegistrations.find((item) => item.program_id === program.id);
-                      if (person) setOpenTag({ person, isNew: false });
-                    }}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
+          {/* What people can register for now comes first. */}
+          {list.some((program) => programStatus(program) === "open") ? [programmeList, scheduleList] : [scheduleList, programmeList]}
         </div>
       </main>
       <Footer />
