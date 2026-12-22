@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Search, UserPlus } from "lucide-react";
+import { Check, ChevronRight, Search, UserPlus, X } from "lucide-react";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { CountFilters } from "@/components/site/AdminPage";
@@ -12,10 +13,11 @@ import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useCornerAccess } from "@/hooks/useCornerAccess";
 import { useToday } from "@/hooks/useToday";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
-import type { CornerMember, CornerOverview, CornerPerson, CornerRole } from "@/lib/corner";
+import type { CornerMember, CornerOverview, CornerPerson, CornerRequest, CornerRole } from "@/lib/corner";
 import { rankAt } from "@/lib/habits";
 
 const OVERVIEW_KEY = ["corner-members"];
@@ -75,7 +77,8 @@ const MemberCard = ({ member }: { member: CornerMember }) => {
   );
 };
 
-const AddAdmin = ({ admins, busy, onAdd }: { admins: CornerPerson[]; busy: boolean; onAdd: (id: string) => void }) => {
+/** Everyone with an account, except those already there. */
+const PickPerson = ({ leaveOut, busy, onPick }: { leaveOut: CornerPerson[]; busy: boolean; onPick: (id: string) => void }) => {
   const [search, setSearch] = useState("");
   const { data, isError } = useQuery({
     queryKey: ["admin-users"],
@@ -83,7 +86,7 @@ const AddAdmin = ({ admins, busy, onAdd }: { admins: CornerPerson[]; busy: boole
   });
   if (isError) return <p>We could not load the members. Close this and try again.</p>;
   if (!data) return <p className="text-muted-foreground">Loading members...</p>;
-  const found = data.filter((person) => !admins.some((admin) => admin.id === person.id) && matches(search.trim().toLowerCase(), person.display_name, person.email));
+  const found = data.filter((person) => !leaveOut.some((other) => other.id === person.id) && matches(search.trim().toLowerCase(), person.display_name, person.email));
   return (
     <div className="min-w-0 space-y-4">
       <SearchBox label="Search by name or email" value={search} onChange={setSearch} />
@@ -96,7 +99,7 @@ const AddAdmin = ({ admins, busy, onAdd }: { admins: CornerPerson[]; busy: boole
               <span className="block font-bold [overflow-wrap:anywhere]">{person.display_name || "No name yet"}</span>
               <span className="block truncate text-sm text-muted-foreground">{person.email || "No email yet"}</span>
             </span>
-            <Button size="sm" disabled={busy} aria-label={`Add ${person.display_name || person.email}`} onClick={() => onAdd(person.id)}>
+            <Button size="sm" disabled={busy} aria-label={`Add ${person.display_name || person.email}`} onClick={() => onPick(person.id)}>
               Add
             </Button>
           </li>
@@ -156,10 +159,75 @@ const Admins = ({ admins }: { admins: CornerPerson[] }) => {
             <DialogTitle className="text-3xl">Add an admin</DialogTitle>
             <DialogDescription>Choose who may follow the members of the Corner.</DialogDescription>
           </DialogHeader>
-          <AddAdmin admins={admins} busy={setAdmin.isPending} onAdd={(id) => setAdmin.mutate({ id, admin: true })} />
+          <PickPerson leaveOut={admins} busy={setAdmin.isPending} onPick={(id) => setAdmin.mutate({ id, admin: true })} />
         </DialogContent>
       </Dialog>
     </section>
+  );
+};
+
+/** People who asked to join. Nobody gets in before one of the leaders approves them. */
+const Requests = ({ requests }: { requests: CornerRequest[] }) => {
+  const access = useCornerAccess();
+  return (
+    <section aria-labelledby="corner-requests" className="mb-14 rounded-[2rem] bg-brand p-6 text-white sm:p-10">
+      <h2 id="corner-requests" className="text-3xl font-extrabold sm:text-4xl">
+        {requests.length} {requests.length === 1 ? "person wants" : "people want"} to join
+      </h2>
+      <ul className="mt-6 divide-y divide-white/25 border-y border-white/25">
+        {requests.map((person) => (
+          <li key={person.id} className="flex flex-wrap items-center gap-4 py-5">
+            <PersonPhoto name={person.name} photo={person.photo} className="bg-sky text-sky-foreground" />
+            <div className="min-w-0 flex-1 basis-52">
+              <p className="text-xl font-bold [overflow-wrap:anywhere]">{person.name}</p>
+              <p className="[overflow-wrap:anywhere]">
+                {person.email && `${person.email}, `}asked on {format(new Date(person.asked_at), "d MMMM")}
+              </p>
+              {person.note && <p className="mt-2 whitespace-pre-line text-lg [overflow-wrap:anywhere]">“{person.note}”</p>}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                className="bg-flame text-flame-foreground hover:bg-flame/85"
+                disabled={access.isPending}
+                aria-label={`Approve ${person.name}`}
+                onClick={() => access.mutate({ person, approved: true })}
+              >
+                <Check /> Approve
+              </Button>
+              <Button variant="secondary" disabled={access.isPending} aria-label={`Do not approve ${person.name}`} onClick={() => access.mutate({ person, approved: false })}>
+                <X /> Not now
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+/** Lets the super admin bring someone in who has not asked. */
+const AddMember = ({ members }: { members: CornerPerson[] }) => {
+  const access = useCornerAccess();
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
+      <Button size="lg" onClick={() => setAdding(true)}>
+        <UserPlus /> Add a member
+      </Button>
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-3xl">Add a member</DialogTitle>
+            <DialogDescription>They can open the Corner at once, without asking.</DialogDescription>
+          </DialogHeader>
+          <PickPerson
+            leaveOut={members}
+            busy={access.isPending}
+            onPick={(id) => access.mutate({ person: { id, name: "They" }, approved: true }, { onSuccess: () => setAdding(false) })}
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
@@ -198,6 +266,7 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
         <p className="text-lg text-muted-foreground">Loading members...</p>
       ) : (
         <>
+          {data.requests.length > 0 && <Requests requests={data.requests} />}
           <CountFilters
             label="Show members"
             value={filter}
@@ -209,10 +278,11 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
               { key: "unsigned", label: "Not signed", count: lists.unsigned.length },
             ]}
           />
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap gap-3 [&>:first-child]:min-w-60 [&>:first-child]:flex-1">
             <SearchBox label={role === "super" ? "Search by name or email" : "Search by name"} value={search} onChange={setSearch} />
+            {role === "super" && <AddMember members={data.members} />}
           </div>
-          {lists[filter].length === 0 && <p className="py-14 text-2xl font-bold">{data.members.length === 0 ? "Nobody has signed the commitment yet." : "Nobody is in this list."}</p>}
+          {lists[filter].length === 0 && <p className="py-14 text-2xl font-bold">{data.members.length === 0 ? "Nobody has been approved yet." : "Nobody is in this list."}</p>}
           <ul className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {lists[filter].map((member) => (
               <li key={member.id}>

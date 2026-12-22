@@ -14,6 +14,11 @@ const naira = (amount: number) => `NGN ${amount.toLocaleString("en-NG")}`;
 const describe: Record<string, (doc: Doc) => Parameters<typeof alertEmail>[0]> = {
   contact_submissions: (doc) => ({ title: `Message from ${doc.name}`, lines: [doc.email, doc.message], path: "/admin-inbox" }),
   questions: (doc) => ({ title: `Question from ${doc.name}`, lines: [doc.email, doc.question], path: "/admin-qa" }),
+  corner_requests: (doc) => ({
+    title: `${doc.name} asks to join Billionaire's Corner`,
+    lines: [doc.note ?? "", "They can't open it until you approve them."],
+    path: "/billionaires-corner/members",
+  }),
   donations: (doc) => ({
     title: `${doc.donor_name} says they sent ${naira(doc.amount)}`,
     lines: [doc.donor_phone, doc.donor_email, "Check that it reached the bank account, then confirm it."],

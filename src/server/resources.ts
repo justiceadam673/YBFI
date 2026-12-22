@@ -10,7 +10,7 @@ import { CREW, DRIVE_KIND, driveFolderId, FILE_KINDS, SERVICE_CHECKS, STAGES, TA
  * Each one says who may read and write it; the server checks this on every call.
  * Anything not listed here has its own route.
  */
-type Access = "anyone" | "member" | "owner" | "media" | "admin";
+type Access = "anyone" | "member" | "corner" | "owner" | "media" | "admin";
 
 export type Resource = {
   read: Access;
@@ -81,13 +81,13 @@ export const resources: Record<string, Resource> = {
     stamp: memberName("name"), hidden: ["user_id"], view: removable, filters: ["post_id"], sort: { created_at: 1 },
   },
   books: {
-    read: "anyone", create: "admin", update: "admin", remove: "admin",
+    read: "corner", create: "admin", update: "admin", remove: "admin",
     input: z.object({ title: text(300), author: text(200), description: optional(5000), cover_image_url: file, file_url: file }),
     files: ["cover_image_url", "file_url"],
     children: { collection: "book_reviews", field: "book_id" },
   },
   book_reviews: {
-    read: "anyone", create: "member", remove: "owner",
+    read: "corner", create: "corner", remove: "owner",
     input: z.object({ book_id: text(60), review: text(3000), rating: z.number().int().min(1).max(5) }),
     stamp: memberName("user_name"), hidden: ["user_id"], view: removable, filters: ["book_id"],
   },
@@ -154,13 +154,14 @@ export const resources: Record<string, Resource> = {
 };
 
 /** What someone is told when they may not do this. */
-export const refusal = (access: Access) => (access === "media" ? "Only the media team can do this." : "Only admins can do this.");
+export const refusal = (access: Access) => (access === "media" ? "Only the media team can do this." : access === "corner" ? "Billionaire's Corner is only open to approved members." : "Only admins can do this.");
 
 export function canChange(access: Access, doc: Doc | null, user: CurrentUser | null) {
   if (access === "anyone") return true;
   if (!user) return false;
   if (user.role === "admin" || access === "member") return true;
   if (access === "media") return user.is_media;
+  if (access === "corner") return user.in_corner;
   return access === "owner" && Boolean(doc?.user_id) && doc!.user_id === user.id;
 }
 

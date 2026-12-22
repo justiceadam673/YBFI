@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { Camera, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { ChangePassword } from "@/components/ChangePassword";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Button } from "@/components/ui/button";
@@ -127,9 +128,12 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
           </Button>
         </form>
         <ChangePassword email={email} />
-        <Button variant="outline" onClick={leave}>
-          <LogOut /> Sign out
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" onClick={leave}>
+            <LogOut /> Sign out
+          </Button>
+          <DeleteAccount />
+        </div>
       </div>
     </div>
   );

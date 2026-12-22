@@ -102,7 +102,8 @@ test("only admins publish", async () => {
     await visitor.json("POST", path, body, 401);
     await ada.json("POST", path, body, 403);
     const { id } = await admin.json("POST", path, body);
-    assert.ok((await visitor.json("GET", path)).some((item) => item.id === id));
+    // The library is part of Billionaire's Corner, so visitors can't list the books.
+    assert.ok((await (path === "books" ? admin : visitor).json("GET", path)).some((item) => item.id === id));
     await ada.json("DELETE", `${path}/${id}`, undefined, 403);
     await admin.json("DELETE", `${path}/${id}`);
   }
@@ -404,6 +405,52 @@ test("Daily Walk accepts only known steps on the current day", async () => {
 });
 
 const NOTE = "I learned to be faithful in small things.";
+const SUPER = process.env.SUPER_ADMIN_EMAIL ?? "super@example.com";
+const boss = person();
+
+test("Billionaire's Corner opens only to people its leaders approve", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  await boss.json("POST", "auth/signup", { email: SUPER, password: PASSWORD, display_name: "Super" });
+  const users = await boss.json("GET", "users");
+  const idOf = (name) => users.find((user) => user.email === email(name)).id;
+  const list = () => boss.json("GET", `corner/members?day=${day}`);
+  const closed = [
+    ["GET", "tracker"], ["POST", "tracker", { day, key: "prayer", count: 1 }], ["PUT", "tracker", {}], ["POST", "tracker/commitment", {}], ["POST", "tracker/review", {}],
+    ["GET", "reading_plans"], ["POST", "reading_plans", {}], ["PATCH", "reading_plans/x", {}], ["DELETE", "reading_plans/x"], ["GET", "reading_plans/x/notes"], ["POST", "reading_plans/x/progress", {}],
+    ["GET", "wealth"], ["POST", "wealth", {}], ["DELETE", "wealth/x"], ["GET", "manual"], ["GET", "manual/x"], ["PUT", "manual/x/report", {}], ["GET", "book_reviews"], ["POST", "book_reviews", {}],
+  ];
+  // Site admins need approval too. They only reach the library, where they add the books.
+  for (const [method, path, body] of closed) {
+    await visitor.json(method, path, body, 401);
+    await ben.json(method, path, body, 403);
+    if (!path.startsWith("book")) await admin.json(method, path, body, 403);
+  }
+  await ben.json("GET", "books", undefined, 403);
+  await admin.json("GET", "books");
+
+  await visitor.json("POST", "corner/access", { note: "" }, 401);
+  await ben.json("POST", "corner/access", { note: `Let me in ${run}` });
+  await ben.json("POST", "corner/access", { note: "Again" });
+  assert.deepEqual((await list()).requests.map(({ id, note }) => [id, note]), [[idOf("ben"), `Let me in ${run}`]]);
+  assert.ok(!JSON.stringify(await admin.json("GET", "users")).includes("Let me in"));
+  await ben.json("GET", "tracker", undefined, 403);
+  for (const who of [ben, admin]) await who.json("PUT", `corner/access/${idOf("ben")}`, { approved: true }, 403);
+
+  await boss.json("PUT", `corner/access/${idOf("ben")}`, { approved: false });
+  assert.deepEqual((await list()).requests, []);
+  await ben.json("GET", "tracker", undefined, 403);
+  await ben.json("POST", "corner/access", { note: "" });
+  for (const name of ["ada", "ben"]) await boss.json("PUT", `corner/access/${idOf(name)}`, { approved: true });
+  await ben.json("GET", "tracker");
+  await ben.json("GET", "books");
+  await ben.json("POST", "corner/access", { note: "" }, 409);
+  assert.deepEqual((await list()).members.filter((member) => !member.signed).map((member) => member.id).filter((id) => id === idOf("ben")), [idOf("ben")]);
+
+  await boss.json("PUT", `corner/access/${idOf("ben")}`, { approved: false });
+  await ben.json("GET", "tracker", undefined, 403);
+  await boss.json("GET", `corner/members/${idOf("ben")}`, undefined, 404);
+  await boss.json("PUT", `corner/access/${idOf("ben")}`, { approved: true });
+});
 
 test("reading plans are strict, belong to one member and count in the tracker", async () => {
   const day = new Date().toISOString().slice(0, 10);
@@ -504,8 +551,6 @@ test("the money record is private, in dollars, and counts giving and saving", as
 
 test("only the super admin sees reasons, and only the Corner's admins correct a member's record", async () => {
   const day = new Date().toISOString().slice(0, 10);
-  const boss = person();
-  await boss.json("POST", "auth/signup", { email: process.env.SUPER_ADMIN_EMAIL ?? "super@example.com", password: PASSWORD, display_name: "Super" });
   const me = await boss.json("GET", "me");
   assert.deepEqual([me.is_admin, me.corner_role], [true, "super"]);
   const users = await boss.json("GET", "users");
@@ -715,12 +760,69 @@ test("the learning manual opens in order, and drafts and reports stay where they
   assert.equal((await ada.json("GET", `manual/${two}`)).report, null, "a report belongs to one member");
 
   // Leaders of the Corner read it, and the chapter can't be deleted from under it.
-  const boss = person();
-  await boss.json("POST", "auth/signin", { email: process.env.SUPER_ADMIN_EMAIL ?? "super@example.com", password: PASSWORD });
   const benId = (await boss.json("GET", "users")).find((user) => user.email === email("ben")).id;
   assert.deepEqual((await boss.json("GET", `corner/members/${benId}`)).reports.map((item) => [item.title, item.learned]), [["Two", report.learned.trim()]]);
   await admin.json("DELETE", `manual/desk/${two}`, undefined, 400);
   await admin.json("PATCH", `manual/desk/${two}`, { published: false });
   await admin.json("DELETE", `manual/desk/${one}`);
   assert.deepEqual(await ben.json("GET", "manual"), []);
+});
+
+test("people delete their own account, admins delete others, and nothing of theirs stays", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const name = `Goner ${run}`;
+  const join = async (key) => {
+    const who = person();
+    await who.json("POST", "auth/signup", { email: email(key), password: PASSWORD, display_name: name });
+    return { who, id: (await who.json("GET", "me")).user.id };
+  };
+  const fill = async ({ who, id }) => {
+    await boss.json("PUT", `corner/access/${id}`, { approved: true });
+    await who.json("POST", "tracker/commitment", { name, why: NOTE, goal_usd: 1000, signed_day: day });
+    await who.json("POST", "wealth", { kind: "income", day, amount: 5, currency: "USD" });
+    const audio = await upload(who, "vision-audio", "audio/webm", Buffer.from("sound"));
+    await who.json("PATCH", "me", { avatar_url: await upload(who, "avatar", "image/png", Buffer.from("face")) });
+    await who.json("POST", "visions_dreams", { title: name, description: "D", category: "dream", status: "new", date_received: day, audio_url: audio });
+    await who.json("POST", "testimonies", { testimony: name });
+    await who.json("POST", "prayer_requests", { prayer: name, is_anonymous: false });
+    await who.json("POST", "donations", { donor_name: name, donor_email: email("gift"), donor_phone: "1", amount: 700, payment_method: "ussd" });
+    const program = await newProgram({ max_participants: 1 });
+    await who.json("POST", "registrations", form(program, { name }));
+    return { audio, program };
+  };
+  const gone = async ({ who }, { audio, program }, key) => {
+    assert.equal(await who.json("GET", "me"), null);
+    await who.json("POST", "auth/signin", { email: email(key), password: PASSWORD }, 401);
+    for (const path of ["users", "testimonies", "prayer_requests", "visions_dreams", "registrations"]) assert.ok(!JSON.stringify(await admin.json("GET", path)).includes(name), path);
+    assert.ok(JSON.stringify(await admin.json("GET", "donations")).includes(name), "gifts are the ministry's money record");
+    assert.equal((await fetch(BASE + audio)).status, 404);
+    // Their place in the programme is free again.
+    const reg = await ada.json("POST", "registrations", form(program));
+    await admin.json("DELETE", `registrations/${reg.id}`);
+  };
+
+  const self = await join("self");
+  const left = await fill(self);
+  await visitor.json("DELETE", "me", { password: PASSWORD }, 401);
+  await self.who.json("DELETE", "me", { password: "wrong" }, 400);
+  await self.who.json("DELETE", "me", { password: PASSWORD });
+  await gone(self, left, "self");
+
+  const other = await join("other");
+  const kept = await fill(other);
+  await ben.json("DELETE", `users/${other.id}`, undefined, 403);
+  await visitor.json("DELETE", `users/${other.id}`, undefined, 401);
+  await admin.json("DELETE", `users/${other.id}`);
+  await gone(other, kept, "other");
+  await admin.json("DELETE", `users/${other.id}`, undefined, 404);
+
+  // Admins can't delete each other or themselves by this way, and the super admin always stays.
+  const [adminId, bossId] = [(await admin.json("GET", "me")).user.id, (await boss.json("GET", "me")).user.id];
+  const helper = await join("helper");
+  await admin.json("PUT", `users/${helper.id}/role`, { role: "admin" });
+  await admin.json("DELETE", `users/${helper.id}`, undefined, 403);
+  await admin.json("DELETE", `users/${adminId}`, undefined, 400);
+  await admin.json("DELETE", `users/${bossId}`, undefined, 403);
+  await boss.json("DELETE", "me", { password: PASSWORD }, 403);
+  await boss.json("DELETE", `users/${helper.id}`);
 });

@@ -44,7 +44,7 @@ export default async function HomePage() {
     getDailyProgress(user.id),
     listPrayers(user),
     latestRecordings(1),
-    listPlans(user.id),
+    user.in_corner ? listPlans(user.id) : [],
   ]);
   const prayer = prayers.find((item) => item.status === "open" && !item.is_mine && !item.prayed_by_me) ?? null;
 

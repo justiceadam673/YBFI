@@ -7,6 +7,6 @@ import { HttpError, readBody, route } from "@/server/http";
 export const PUT = route<{ id: string }>(async (request, { id }) => {
   await requireSuperAdmin();
   const { admin } = await readBody(request, z.object({ admin: z.boolean() }));
-  const result = await (await col("users")).updateOne({ _id: id }, { $set: { corner_admin: admin, updated_at: now() } });
+  const result = await (await col("users")).updateOne({ _id: id }, { $set: { corner_admin: admin, updated_at: now(), ...(admin && { corner_access: "approved" }) } });
   if (!result.matchedCount) throw new HttpError(404, "Member not found");
 });

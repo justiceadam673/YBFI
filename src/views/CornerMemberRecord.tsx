@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, BookPlus, NotebookPen, Pencil, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, BookPlus, NotebookPen, Pencil, Plus, SlidersHorizontal, Trash2, UserMinus } from "lucide-react";
 import { toast } from "sonner";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { CorrectCommitment } from "@/components/corner/CorrectCommitment";
@@ -19,6 +20,7 @@ import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useCornerAccess } from "@/hooks/useCornerAccess";
 import { useToday } from "@/hooks/useToday";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
@@ -418,6 +420,30 @@ const MoneyLine = ({ entry, canEdit, onEdit, onDelete }: { entry: MoneyEntry; ca
   );
 };
 
+/** Takes someone out of the Corner. Their record stays, in case they come back. */
+const RemoveMember = ({ person }: { person: MemberRecord["person"] }) => {
+  const router = useRouter();
+  const access = useCornerAccess();
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="mt-16 border-t pt-8">
+      <Button variant="outline" onClick={() => setAsking(true)}>
+        <UserMinus /> Remove from the Corner
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        destructive
+        busy={access.isPending}
+        title={`Remove ${person.name} from the Corner?`}
+        description="They can no longer open it, but they can ask to join again. What they recorded is kept."
+        confirmLabel="Remove"
+        onConfirm={() => access.mutate({ person, approved: false }, { onSuccess: () => router.push("/billionaires-corner/members") })}
+        onClose={() => setAsking(false)}
+      />
+    </div>
+  );
+};
+
 const CornerMemberRecord = ({ serverDay, role, id }: { serverDay: string; role: CornerRole; id: string }) => {
   const today = useToday(serverDay);
   const { data, error, refetch } = useQuery({ queryKey: ["corner-member", id], queryFn: () => unwrap(api.get<MemberRecord>(`corner/members/${id}`)) });
@@ -434,7 +460,10 @@ const CornerMemberRecord = ({ serverDay, role, id }: { serverDay: string; role: 
           </Button>
         </div>
       ) : data ? (
-        <Record record={data} today={today} isSuper={role === "super"} />
+        <>
+          <Record record={data} today={today} isSuper={role === "super"} />
+          {data.can_remove && <RemoveMember person={data.person} />}
+        </>
       ) : (
         <p className="text-lg text-muted-foreground">Loading this member...</p>
       )}

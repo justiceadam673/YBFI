@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireUser } from "@/server/auth";
+import { requireCornerMember } from "@/server/auth";
 import { isCurrentDay } from "@/server/community";
 import { readBody, route } from "@/server/http";
 import { fields } from "@/server/resources";
@@ -13,7 +13,7 @@ const input = z.object({
 });
 
 export const POST = route(async (request) => {
-  const user = await requireUser();
+  const user = await requireCornerMember();
   const { day, review } = await readBody(request, input);
   await saveReview(user.id, day, review);
 });

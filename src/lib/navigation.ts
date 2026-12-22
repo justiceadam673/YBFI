@@ -8,6 +8,8 @@ export const WHATSAPP_GROUP = "https://chat.whatsapp.com/DzxsuHOQQpo6II0RK22VN0"
 /** Open to everyone, signed in or not. */
 export const visionLink: SiteLink = { name: "Our Vision", path: "/vision" };
 
+export const supportLink: SiteLink = { name: "Support", path: "/partner" };
+
 export const privacyLink: SiteLink = { name: "Privacy and terms", path: "/privacy" };
 
 export const mainLinks: SiteLink[] = [
@@ -43,7 +45,7 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
     title: "Take part",
     links: [
       { name: "Registration", path: "/registration" },
-      { name: "Support", path: "/partner" },
+      supportLink,
       { name: "Install App", path: "/install" },
       { name: "Profile", path: "/profile" },
     ],

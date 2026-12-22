@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { cornerRole, getAccount, isAdmin, isMedia, requireUser } from "@/server/auth";
+import { deleteAccount } from "@/server/accounts";
+import { checkPassword, cornerRole, endSession, getAccount, isAdmin, isMedia, requireUser } from "@/server/auth";
 import { col, now, type Doc } from "@/server/db";
 import { deleteFiles } from "@/server/files";
-import { HttpError, readBody, route } from "@/server/http";
+import { HttpError, rateLimit, readBody, route } from "@/server/http";
 import { fields } from "@/server/resources";
 
 const view = (account: Doc) => ({
@@ -46,4 +47,15 @@ export const PATCH = route(async (request) => {
   const account = await (await col("users")).findOneAndUpdate({ _id: user.id }, { $set: { ...changes, updated_at: now() } }, { returnDocument: "after" });
   if ("avatar_url" in changes && user.avatar_url !== changes.avatar_url) await deleteFiles(user.avatar_url);
   return view(account!);
+});
+
+/** Someone deletes their own account. The password shows that it is really them, and not someone holding their phone. */
+export const DELETE = route(async (request) => {
+  const account = await getAccount();
+  if (!account) throw new HttpError(401, "Please sign in first.");
+  await rateLimit("delete-account", account._id, 10, 900);
+  const { password } = await readBody(request, z.object({ password: z.string().min(1, "Please enter your password").max(200) }));
+  if (!(await checkPassword(password, account.password_hash))) throw new HttpError(400, "This password is not correct.");
+  await deleteAccount(account);
+  await endSession();
 });

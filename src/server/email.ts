@@ -138,6 +138,16 @@ export const answerEmail = (name: string, question: string, answer: string) => (
 <div style="background:#f1f5f9;border-left:4px solid #2459d6;padding:16px 16px 0;margin-bottom:24px;">${paragraphs(question)}</div>${paragraphs(answer)}`),
 });
 
+export const cornerEmail = (name: string) => ({
+  subject: "Welcome to Billionaire's Corner",
+  html: layout("You are approved", `<p>Hello ${esc(name)},</p><p>Your YBFI leaders have approved you for Billionaire's Corner. Open it to read the rules and sign your commitment for the year.</p>${button(`${siteUrl()}/billionaires-corner`, "Open Billionaire's Corner")}`),
+});
+
+export const accountDeletedEmail = (name: string) => ({
+  subject: "Your YBFI account was deleted",
+  html: layout("Account deleted", `<p>Hello ${esc(name)},</p><p>Your YBFI account and what you wrote and recorded with it are deleted. This can't be undone. You are welcome to join again at any time.</p>`),
+});
+
 /** An email an admin wrote to many people. `personId` makes the link that stops these emails. */
 export function mailingEmail(mailing: { subject: string; body: string }, name: string | null, personId: string | null) {
   const subject = personalise(mailing.subject, name).replace(/[\r\n]+/g, " ");

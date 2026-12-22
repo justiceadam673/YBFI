@@ -24,7 +24,7 @@ const privacy: { title: string; points: string[] }[] = [
       "Testimonies, comments and book reviews are public and show your name.",
       "Prayer requests and visions and dreams can be read by every signed-in member. If you hide your name on a prayer request, members don't see it.",
       "Our admins can see members' details, registrations, questions, messages and gifts.",
-      `Billionaire's Corner: ${WHO_CAN_SEE}`,
+      `Billionaire's Corner is only open to members our leaders approve. ${WHO_CAN_SEE}`,
     ],
   },
   {
@@ -47,7 +47,8 @@ const privacy: { title: string; points: string[] }[] = [
     points: [
       "You can change your details on your Profile page, and delete the prayer requests, testimonies, comments, reviews, visions and dreams you wrote.",
       "Every email we send to many people has a link that stops them.",
-      "To see, correct or delete everything we keep about you, write to us at the email address at the bottom of this page.",
+      "You can delete your account on your Profile page. That removes your details, your posts, your registrations and everything you recorded. We keep our list of gifts, because it is our money record, and messages you sent us through the contact form.",
+      "To see, correct or delete anything else we keep about you, write to us at the email address at the bottom of this page.",
     ],
   },
 ];
@@ -56,7 +57,7 @@ const terms = [
   "Use your real name and your own email address, and keep your password to yourself.",
   "Be kind. Don't post insults, lies, adverts or anything meant to hurt someone.",
   "Don't share another person's private story, number or photo unless they agreed.",
-  "Admins may remove posts, and close accounts that harm others.",
+  "Admins may remove posts, and delete accounts that harm others.",
   "GospelBuddy is a computer program and can be wrong. Check what it says in your Bible, and see a doctor or another professional for health, legal or money matters.",
   "Books, recordings and pictures belong to the people who made them. Use them for your own growth and don't sell them.",
   "Gifts are given freely. If you sent one by mistake, write to us soon.",
