@@ -1,251 +1,148 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
-import Navbar from "@/components/Navbar";
-import { PageHeading } from "@/components/site/PageHeading";
-import Footer from "@/components/Footer";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { format } from "date-fns";
+import { Camera, LogOut } from "lucide-react";
+import { toast } from "sonner";
+import { PageFrame } from "@/components/site/PageFrame";
+import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { toast } from "@/hooks/use-toast";
-import { User, Mail, Phone, MapPin, Calendar, Save, Loader2, Sparkles, Shield, LogOut } from "lucide-react";
-import { format } from "date-fns";
+import { Textarea } from "@/components/ui/textarea";
+import { type Profile as ProfileData, useAuth } from "@/hooks/useAuth";
+import { uploadFile } from "@/lib/api";
 
-const Profile = () => {
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: string }) => {
   const router = useRouter();
-  const { user, profile, isLoading: authLoading, updateProfile, signOut } = useAuth();
-  const [isEditing, setIsEditing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    display_name: "",
-    bio: "",
-    phone: "",
-    location: "",
+  const { isAdmin, updateProfile, signOut } = useAuth();
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [values, setValues] = useState({
+    display_name: profile.display_name ?? "",
+    phone: profile.phone ?? "",
+    location: profile.location ?? "",
+    bio: profile.bio ?? "",
   });
+  const changed = Object.entries(values).some(([key, value]) => value !== (profile[key as keyof typeof values] ?? ""));
+  const name = profile.display_name || "No name yet";
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/auth");
-    }
-  }, [user, authLoading, router]);
-
-  useEffect(() => {
-    if (profile) {
-      setFormData({
-        display_name: profile.display_name || "",
-        bio: profile.bio || "",
-        phone: profile.phone || "",
-        location: profile.location || "",
-      });
-    }
-  }, [profile]);
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    const { error } = await updateProfile(formData);
-    setIsSaving(false);
-
-    if (error) {
-      toast({
-        title: "Error",
-        description: "Failed to update profile. Please try again.",
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Profile Updated",
-        description: "Your profile has been updated successfully.",
-      });
-      setIsEditing(false);
-    }
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    const { error } = await updateProfile(values);
+    setSaving(false);
+    if (error) toast.error(error.message);
+    else toast.success("Your profile is saved.");
   };
 
-  const handleSignOut = async () => {
+  const savePhoto = async (file: File) => {
+    if (!PHOTO_TYPES.includes(file.type)) {
+      toast.error("Please choose a JPG, PNG or WEBP picture.");
+      return;
+    }
+    setUploading(true);
+    const { data: avatar_url, error: uploadError } = await uploadFile(file, "avatar");
+    const { error } = uploadError ? { error: uploadError } : await updateProfile({ avatar_url });
+    setUploading(false);
+    if (error) toast.error(error.message);
+    else toast.success("Your photo is saved.");
+  };
+
+  const leave = async () => {
     await signOut();
     router.push("/");
   };
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  const field = (key: "display_name" | "phone" | "location", label: string, extra: React.ComponentProps<typeof Input> = {}) => (
+    <div className="space-y-2">
+      <Label htmlFor={`profile-${key}`}>{label}</Label>
+      <Input
+        id={`profile-${key}`}
+        value={values[key]}
+        onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))}
+        {...extra}
+      />
+    </div>
+  );
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-
-      <main className="flex-1">
-        {/* Hero Section */}
-        <PageHeading
-          title="Profile"
-          intro="Manage your account and personal details."
-          className="bg-sky text-sky-foreground"
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <section className="rounded-[2rem] bg-brand p-6 text-white sm:p-10">
+        <PersonPhoto
+          name={name}
+          photo={profile.avatar_url}
+          className="aspect-square h-auto w-full max-w-xs rounded-[2rem] bg-flame text-8xl text-flame-foreground"
         />
+        <h2 className="mt-6 text-4xl font-black leading-none tracking-tight [overflow-wrap:anywhere] md:text-5xl">{name}</h2>
+        <p className="mt-4 [overflow-wrap:anywhere]">{email}</p>
+        <p>
+          {isAdmin ? "Admin" : "Member"} since {format(new Date(profile.created_at), "MMMM yyyy")}
+        </p>
+        <input
+          ref={photoInput}
+          type="file"
+          accept={PHOTO_TYPES.join(",")}
+          className="hidden"
+          aria-label="Profile photo"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) savePhoto(file);
+          }}
+        />
+        <Button
+          className="mt-6 bg-flame text-flame-foreground hover:bg-flame/85"
+          disabled={uploading}
+          onClick={() => photoInput.current?.click()}
+        >
+          <Camera /> {uploading ? "Uploading..." : profile.avatar_url ? "Change photo" : "Add a photo"}
+        </Button>
+      </section>
 
-        {/* Profile Content */}
-        <section className="py-12 container mx-auto px-4">
-          <div className="max-w-3xl mx-auto">
-            {/* Profile Card */}
-            <Card className="glass-card border-border/50 shadow-elegant overflow-hidden mb-8">
-              <CardHeader className="text-center pb-0">
-                <div className="flex flex-col items-center">
-                  <Avatar className="w-24 h-24 mb-4 border-4 border-primary/20">
-                    <AvatarImage src={profile?.avatar_url || undefined} />
-                    <AvatarFallback className="bg-primary/10 text-primary text-2xl">
-                      {profile?.display_name?.charAt(0)?.toUpperCase() || "U"}
-                    </AvatarFallback>
-                  </Avatar>
-                  <CardTitle className="text-2xl">{profile?.display_name || "User"}</CardTitle>
-                  <CardDescription className="flex items-center gap-2 mt-1">
-                    <Mail className="w-4 h-4" />
-                    {user?.email}
-                  </CardDescription>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-6">
-                <div className="flex justify-center gap-4 mb-6">
-                  <div className="text-center px-6 py-3 bg-muted/50 rounded-xl">
-                    <Calendar className="w-5 h-5 mx-auto mb-1 text-primary" />
-                    <p className="text-xs text-muted-foreground">Joined</p>
-                    <p className="font-semibold text-sm">
-                      {profile?.created_at ? format(new Date(profile.created_at), "MMM yyyy") : "N/A"}
-                    </p>
-                  </div>
-                  <div className="text-center px-6 py-3 bg-muted/50 rounded-xl">
-                    <Shield className="w-5 h-5 mx-auto mb-1 text-accent" />
-                    <p className="text-xs text-muted-foreground">Status</p>
-                    <p className="font-semibold text-sm">Active</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Edit Profile Form */}
-            <Card className="glass-card border-border/50 shadow-elegant overflow-hidden mb-8">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <User className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <CardTitle>Personal Information</CardTitle>
-                      <CardDescription>Update your profile details</CardDescription>
-                    </div>
-                  </div>
-                  {!isEditing ? (
-                    <Button variant="outline" onClick={() => setIsEditing(true)}>
-                      Edit Profile
-                    </Button>
-                  ) : (
-                    <Button variant="ghost" onClick={() => setIsEditing(false)}>
-                      Cancel
-                    </Button>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="display_name" className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-muted-foreground" />
-                      Display Name
-                    </Label>
-                    <Input
-                      id="display_name"
-                      value={formData.display_name}
-                      onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
-                      disabled={!isEditing}
-                      className="mt-1.5 border-border/50 focus:border-primary"
-                      placeholder="Your name"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="phone" className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-muted-foreground" />
-                      Phone Number
-                    </Label>
-                    <Input
-                      id="phone"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      disabled={!isEditing}
-                      className="mt-1.5 border-border/50 focus:border-primary"
-                      placeholder="Your phone number"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="location" className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                    Location
-                  </Label>
-                  <Input
-                    id="location"
-                    value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    disabled={!isEditing}
-                    className="mt-1.5 border-border/50 focus:border-primary"
-                    placeholder="Your city or country"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="bio" className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-muted-foreground" />
-                    Bio
-                  </Label>
-                  <Textarea
-                    id="bio"
-                    value={formData.bio}
-                    onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                    disabled={!isEditing}
-                    className="mt-1.5 border-border/50 focus:border-primary"
-                    placeholder="Tell us about yourself..."
-                    rows={4}
-                  />
-                </div>
-
-                {isEditing && (
-                  <Button onClick={handleSave} className="w-full gap-2 shadow-elegant hover:shadow-gold transition-all" disabled={isSaving}>
-                    {isSaving ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Save className="w-4 h-4" />
-                    )}
-                    {isSaving ? "Saving..." : "Save Changes"}
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Account Actions */}
-            <Card className="glass-card border-border/50 overflow-hidden">
-              <CardHeader>
-                <CardTitle className="text-lg">Account Actions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Button variant="destructive" onClick={handleSignOut} className="gap-2">
-                  <LogOut className="w-4 h-4" />
-                  Sign Out
-                </Button>
-              </CardContent>
-            </Card>
+      <div className="space-y-6">
+        <form onSubmit={save} className="space-y-5 rounded-[2rem] bg-card p-6 sm:p-10">
+          <h2 className="text-3xl font-extrabold">Your details</h2>
+          {field("display_name", "Name", { required: true, autoComplete: "name" })}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {field("phone", "Phone", { type: "tel", autoComplete: "tel" })}
+            {field("location", "Where you live")}
           </div>
-        </section>
-      </main>
-
-      <Footer />
+          <div className="space-y-2">
+            <Label htmlFor="profile-bio">About you</Label>
+            <Textarea
+              id="profile-bio"
+              rows={4}
+              value={values.bio}
+              onChange={(event) => setValues((current) => ({ ...current, bio: event.target.value }))}
+            />
+          </div>
+          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={saving || !changed}>
+            {saving ? "Saving..." : changed ? "Save changes" : "Everything is saved"}
+          </Button>
+        </form>
+        <Button variant="outline" onClick={leave}>
+          <LogOut /> Sign out
+        </Button>
+      </div>
     </div>
+  );
+};
+
+const Profile = () => {
+  const { user, profile } = useAuth();
+  return (
+    <PageFrame title="Profile" intro="Your photo and details." colour="bg-sky text-sky-foreground">
+      {user && profile ? (
+        <ProfileDetails key={user.id} profile={profile} email={user.email} />
+      ) : (
+        <p className="text-lg text-muted-foreground">Loading your profile...</p>
+      )}
+    </PageFrame>
   );
 };
 

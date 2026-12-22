@@ -10,7 +10,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, Mail, Lock, User, ArrowRight } from 'lucide-react';
@@ -190,22 +189,16 @@ const Auth = () => {
       {/* Right side - Auth form */}
       <div className="flex-1 flex items-center justify-center p-6 bg-background">
         <div className="w-full max-w-md">
-          <Card className="border-0 shadow-elevated glass-card">
-            <CardHeader className="text-center pb-2">
-              <CardTitle className="text-2xl font-display">
-                {activeTab === 'signin' ? 'Welcome Back' : 'Create Account'}
-              </CardTitle>
-              <CardDescription>
-                {activeTab === 'signin' 
-                  ? 'Sign in to access your account' 
-                  : 'Join our community of believers'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          <h2 className="text-4xl font-extrabold tracking-tight lg:text-5xl">
+            {activeTab === 'signin' ? 'Welcome back' : 'Create your account'}
+          </h2>
+          <p className="mb-8 mt-2 text-muted-foreground">
+            {activeTab === 'signin' ? 'Sign in to continue.' : 'Join the YBFI community.'}
+          </p>
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full grid-cols-2 mb-6">
-                  <TabsTrigger value="signin" className="transition-smooth">Sign In</TabsTrigger>
-                  <TabsTrigger value="signup" className="transition-smooth">Sign Up</TabsTrigger>
+                  <TabsTrigger value="signin">Sign In</TabsTrigger>
+                  <TabsTrigger value="signup">Sign Up</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="signin" className="space-y-4">
@@ -247,7 +240,7 @@ const Auth = () => {
                     </div>
                     <Button 
                       type="submit" 
-                      className="w-full group transition-smooth" 
+                      className="group w-full" 
                       size="lg"
                       disabled={isLoading}
                     >
@@ -327,7 +320,7 @@ const Auth = () => {
                     </div>
                     <Button 
                       type="submit" 
-                      className="w-full group transition-smooth" 
+                      className="group w-full" 
                       size="lg"
                       disabled={isLoading}
                     >
@@ -343,8 +336,6 @@ const Auth = () => {
                   </form>
                 </TabsContent>
               </Tabs>
-            </CardContent>
-          </Card>
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             By continuing, you agree to our Terms of Service and Privacy Policy.

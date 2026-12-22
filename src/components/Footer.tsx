@@ -10,7 +10,7 @@ const Footer = ({ signedIn: known }: { signedIn?: boolean }) => {
   const signedIn = useSignedIn(known);
 
   return (
-    <footer className={`overflow-hidden bg-[hsl(234_55%_9%)] text-white ${signedIn ? "pb-16 lg:pb-0" : ""}`}>
+    <footer className={`overflow-hidden bg-ink text-white ${signedIn ? "pb-16 lg:pb-0" : ""}`}>
       <div className="mx-auto max-w-7xl px-5 pt-16 sm:px-8">
         <div className="grid gap-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>

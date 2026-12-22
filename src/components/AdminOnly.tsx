@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Loader2, Lock } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { PageFrame } from "@/components/site/PageFrame";
+import { TransitionLink } from "@/components/site/PageTransition";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,13 +25,7 @@ export default function AdminOnly({ children }: { children: ReactNode }) {
   }, [isLoading, isAdmin]);
 
   if (isAdmin) return <>{children}</>;
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  if (isLoading) return <div className="min-h-svh bg-ink" />;
 
   const claim = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -48,35 +40,29 @@ export default function AdminOnly({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Navbar />
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <Lock className="h-6 w-6 text-primary" />
-            </div>
-            <CardTitle>{needsAdmin ? "Set up the first admin" : "Admins only"}</CardTitle>
-            <CardDescription>
-              {needsAdmin
-                ? "Enter the setup code to make your account the first admin."
-                : "Your account doesn't have admin access. Ask an admin to turn it on in Manage Users."}
-            </CardDescription>
-          </CardHeader>
-          {needsAdmin && (
-            <CardContent>
-              <form onSubmit={claim} className="space-y-3">
-                <Input type="password" aria-label="Setup code" placeholder="Setup code" value={code} onChange={(e) => setCode(e.target.value)} />
-                <Button className="w-full" disabled={saving || !code}>
-                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Become admin
-                </Button>
-              </form>
-            </CardContent>
-          )}
-        </Card>
-      </main>
-      <Footer />
-    </div>
+    <PageFrame
+      title={needsAdmin ? "First admin" : "Admins only"}
+      intro={
+        needsAdmin
+          ? "Enter the setup code to make your account the first admin."
+          : "Your account can't open this page. Ask an admin to add you in Manage users."
+      }
+      colour="bg-ink text-white"
+    >
+      {needsAdmin ? (
+        <form onSubmit={claim} className="max-w-md space-y-3">
+          <Input type="password" aria-label="Setup code" placeholder="Setup code" value={code} onChange={(event) => setCode(event.target.value)} />
+          <Button size="lg" className="w-full" disabled={saving || !code}>
+            {saving ? "Checking..." : "Become admin"}
+          </Button>
+        </form>
+      ) : (
+        <Button asChild size="lg">
+          <TransitionLink href="/" label="Home">
+            Go to the home page
+          </TransitionLink>
+        </Button>
+      )}
+    </PageFrame>
   );
 }

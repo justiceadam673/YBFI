@@ -1,23 +1,17 @@
 "use client";
 
-import { api } from "@/lib/api";
-import { useState } from "react";
-import { HelpCircle, Send, MessageCircle } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import { PageHeading } from "@/components/site/PageHeading";
-import Footer from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { type FormEvent, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Send } from "lucide-react";
+import { toast } from "sonner";
+import { PageFrame } from "@/components/site/PageFrame";
+import { PersonPhoto } from "@/components/site/PersonPhoto";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { toast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/api";
+import { unwrap } from "@/lib/community";
 
 const faqs = [
   {
@@ -42,190 +36,100 @@ const faqs = [
   },
 ];
 
+interface MyQuestion {
+  id: string;
+  question: string;
+  answer: string | null;
+}
+
+const MINE_KEY = ["my-questions"];
+
 const QA = () => {
+  const queryClient = useQueryClient();
   const { user, profile } = useAuth();
   const [question, setQuestion] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const name = profile?.display_name || user?.email?.split("@")[0] || "";
 
-  const getUserDisplayName = () => {
-    if (profile?.display_name) return profile.display_name;
-    if (user?.email) return user.email.split('@')[0];
-    return "";
-  };
+  const { data: mine = [] } = useQuery({
+    queryKey: MINE_KEY,
+    queryFn: () => unwrap(api.get<MyQuestion[]>("questions/mine")),
+    refetchInterval: 20_000,
+  });
 
-  // Generate initials from name
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  // Generate consistent color based on name
-  const getAvatarColor = (name: string) => {
-    const colors = [
-      'from-primary to-primary/70',
-      'from-accent to-accent/70',
-      'from-blue-500 to-blue-400',
-      'from-purple-500 to-purple-400',
-      'from-pink-500 to-pink-400',
-      'from-indigo-500 to-indigo-400',
-      'from-teal-500 to-teal-400',
-      'from-orange-500 to-orange-400',
-    ];
-    const index = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return colors[index % colors.length];
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const submitterName = user ? getUserDisplayName() : name.trim();
-    const submitterEmail = user?.email || email.trim();
-    
-    if (!submitterName || !submitterEmail || !question.trim()) {
-      toast({
-        title: "Please fill in all fields",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
-    const { error } = await api.post('questions', {
-      name: submitterName,
-      email: submitterEmail,
-      question: question.trim(),
-    });
-
-    setIsSubmitting(false);
-
-    if (error) {
-      toast({
-        title: "Error",
-        description: "Failed to submit your question. Please try again.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    toast({
-      title: "Question Submitted!",
-      description: "Thank you for your question. We'll respond soon.",
-    });
-    setName("");
-    setEmail("");
-    setQuestion("");
+  const ask = useMutation({
+    mutationFn: () => unwrap(api.post("questions", { name, email: user?.email, question: question.trim() })),
+    onSuccess: () => {
+      toast.success("Your question is with the team. The answer will show on this page.");
+      setQuestion("");
+      return queryClient.invalidateQueries({ queryKey: MINE_KEY });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    ask.mutate();
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      
-      <main className="flex-1">
-        {/* Hero Section */}
-        <PageHeading
-          title="Q&A"
-          intro="Answers to common questions about Young Builders Foundation."
-          className="bg-sky text-sky-foreground"
-        />
-
-        {/* Content */}
-        <section className="py-12 container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            {/* FAQs */}
-            <div className="mb-16">
-              <div className="flex items-center gap-3 mb-8">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <HelpCircle className="w-6 h-6 text-primary" />
-                </div>
-                <h2 className="text-2xl md:text-3xl font-bold">Frequently Asked Questions</h2>
-              </div>
-              
-              <Accordion type="single" collapsible className="space-y-4">
-                {faqs.map((faq, index) => (
-                  <AccordionItem 
-                    key={index} 
-                    value={`item-${index}`} 
-                    className="glass-card border-border/50 rounded-xl px-6 overflow-hidden animate-fade-in"
-                    style={{ animationDelay: `${index * 0.1}s` }}
-                  >
-                    <AccordionTrigger className="text-left font-semibold hover:text-primary transition-colors py-5">
-                      {faq.question}
-                    </AccordionTrigger>
-                    <AccordionContent className="text-muted-foreground leading-relaxed pb-5">
-                      {faq.answer}
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </div>
-
-            {/* Submit Question */}
-            <Card className="glass-card border-border/50 overflow-hidden">
-              <CardContent className="pt-8 pb-8 px-6 md:px-8">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
-                    <MessageCircle className="w-6 h-6 text-accent" />
-                  </div>
-                  <div>
-                    <h2 className="text-2xl font-bold">Submit Your Question</h2>
-                    <p className="text-muted-foreground text-sm">Can't find your answer? Ask us directly!</p>
-                  </div>
-                </div>
-                
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {user ? (
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-primary/5 border border-primary/20">
-                      {profile?.avatar_url ? (
-                        <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
-                      ) : (
-                        <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${getAvatarColor(getUserDisplayName())} flex items-center justify-center shadow-sm`}>
-                          <span className="text-white font-semibold text-xs">{getInitials(getUserDisplayName())}</span>
-                        </div>
-                      )}
-                      <span className="text-sm">Asking as <strong>{getUserDisplayName()}</strong> ({user.email})</span>
-                    </div>
+    <PageFrame
+      title="Q&A"
+      intro="Answers to common questions about Young Builders Foundation."
+      colour="bg-sky text-sky-foreground"
+      className="grid items-start gap-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
+    >
+      <div>
+        {mine.length > 0 && (
+          <section className="mb-14">
+            <h2 className="text-4xl font-black tracking-tight md:text-5xl">Your questions</h2>
+            <ul className="mt-6 space-y-4">
+              {mine.map((item) => (
+                <li key={item.id} className="rounded-3xl bg-card p-6 [overflow-wrap:anywhere]">
+                  <h3 className="text-xl font-bold leading-snug">{item.question}</h3>
+                  {item.answer ? (
+                    <p className="mt-3 whitespace-pre-wrap text-lg">{item.answer}</p>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Input
-                        placeholder="Your Name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="border-border/50 focus:border-primary"
-                      />
-                      <Input
-                        type="email"
-                        placeholder="Your Email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="border-border/50 focus:border-primary"
-                      />
-                    </div>
+                    <p className="mt-3 text-muted-foreground">Waiting for an answer.</p>
                   )}
-                  <Textarea
-                    placeholder="Your Question"
-                    rows={4}
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                    className="border-border/50 focus:border-primary"
-                  />
-                  <Button type="submit" className="w-full gap-2 shadow-elegant hover:shadow-gold transition-all" disabled={isSubmitting}>
-                    <Send className="w-4 h-4" />
-                    {isSubmitting ? "Submitting..." : "Submit Question"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-      </main>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <Accordion type="single" collapsible defaultValue="0">
+          {faqs.map((faq, index) => (
+            <AccordionItem key={faq.question} value={String(index)} className="border-b-2 border-foreground">
+              <AccordionTrigger className="gap-6 py-6 text-left text-2xl font-extrabold leading-tight hover:text-primary hover:no-underline md:text-3xl [&>svg]:h-7 [&>svg]:w-7">
+                {faq.question}
+              </AccordionTrigger>
+              <AccordionContent className="max-w-2xl pb-8 text-lg leading-relaxed">{faq.answer}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
 
-      <Footer />
-    </div>
+      <form onSubmit={submit} className="rounded-[2rem] bg-brand p-6 text-white sm:p-8 lg:sticky lg:top-24">
+        <h2 className="text-4xl font-black leading-none tracking-tight">Ask your own question</h2>
+        <div className="mt-6 flex items-center gap-4">
+          <PersonPhoto name={name || "You"} photo={profile?.avatar_url} className="bg-flame text-flame-foreground" />
+          <p className="min-w-0 [overflow-wrap:anywhere]">
+            <span className="block font-bold">{name}</span>
+            <span className="block text-sm">{user?.email}</span>
+          </p>
+        </div>
+        <Textarea
+          required
+          rows={5}
+          aria-label="Your question"
+          placeholder="What would you like to know?"
+          className="mt-5 text-foreground"
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+        />
+        <Button type="submit" size="lg" className="mt-4 w-full bg-flame text-flame-foreground hover:bg-flame/85" disabled={ask.isPending}>
+          <Send /> {ask.isPending ? "Sending..." : "Send my question"}
+        </Button>
+      </form>
+    </PageFrame>
   );
 };
 

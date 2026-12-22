@@ -1,19 +1,17 @@
 "use client";
 
-import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-import { api } from "@/lib/api";
-import { useState, useEffect } from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "@/hooks/use-toast";
+import { type FormEvent, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Sparkles, MessageCircle, CheckCircle, Clock, Send, Edit } from "lucide-react";
+import { Pencil, Send } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
+import { AdminPage, CountFilters } from "@/components/site/AdminPage";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useCalmMotion } from "@/hooks/useCalmMotion";
+import { api } from "@/lib/api";
+import { unwrap } from "@/lib/community";
 
 interface Question {
   id: string;
@@ -25,220 +23,148 @@ interface Question {
   answered_at: string | null;
 }
 
+type Filter = "waiting" | "answered";
+
+const QUERY_KEY = ["admin-questions"];
+
+interface AnswerFormProps {
+  question: Question;
+  saving: boolean;
+  onSave: (answer: string) => void;
+  onCancel: () => void;
+}
+
+const AnswerForm = ({ question, saving, onSave, onCancel }: AnswerFormProps) => {
+  const [answer, setAnswer] = useState(question.answer ?? "");
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onSave(answer.trim());
+  };
+  return (
+    <form onSubmit={submit} className="mt-5 space-y-3">
+      <Textarea
+        autoFocus
+        rows={6}
+        aria-label={`Answer to ${question.name}`}
+        placeholder="Write your answer. The person who asked will see it on their Q&A page."
+        value={answer}
+        onChange={(event) => setAnswer(event.target.value)}
+      />
+      <div className="flex gap-2">
+        <Button type="submit" disabled={saving || !answer.trim()}>
+          <Send /> {saving ? "Saving..." : question.answer ? "Save changes" : "Send answer"}
+        </Button>
+        <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+};
+
 const AdminQA = () => {
-  const [unansweredQuestions, setUnansweredQuestions] = useState<Question[]>([]);
-  const [answeredQuestions, setAnsweredQuestions] = useState<Question[]>([]);
-  const [selectedQuestion, setSelectedQuestion] = useState<Question | null>(null);
-  const [answerText, setAnswerText] = useState("");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const queryClient = useQueryClient();
+  const reducedMotion = useCalmMotion();
+  const [filter, setFilter] = useState<Filter>("waiting");
+  const [openId, setOpenId] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchQuestions();
-  }, []);
+  const { data = [], isPending, isError, refetch } = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: () => unwrap(api.get<Question[]>("questions")),
+    refetchInterval: 20_000,
+  });
 
-  useLiveRefresh(() => fetchQuestions());
+  const save = useMutation({
+    mutationFn: ({ id, answer }: { id: string; answer: string }) => unwrap(api.patch(`questions/${id}`, { answer })),
+    onSuccess: () => {
+      toast.success("Your answer is sent.");
+      setOpenId(null);
+      return queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error) => toast.error(error.message),
+  });
 
-  const fetchQuestions = async () => {
-    const { data } = await api.get<Question[]>('questions');
-    if (!data) return;
-    setUnansweredQuestions(data.filter((q) => !q.answer));
-    setAnsweredQuestions(
-      data.filter((q) => q.answer).sort((a, b) => (b.answered_at ?? '').localeCompare(a.answered_at ?? ''))
-    );
-  };
-
-  const handleAnswerQuestion = async () => {
-    if (!selectedQuestion || !answerText) {
-      toast({ title: "Please enter an answer", variant: "destructive" });
-      return;
-    }
-
-    setIsSubmitting(true);
-    const { error } = await api.patch(`questions/${selectedQuestion.id}`, { answer: answerText });
-
-    setIsSubmitting(false);
-
-    if (error) {
-      toast({ title: "Error submitting answer", variant: "destructive" });
-    } else {
-      toast({ title: "Answer submitted successfully" });
-      setAnswerText("");
-      setSelectedQuestion(null);
-      setIsDialogOpen(false);
-      fetchQuestions();
-    }
-  };
-
-  const openAnswerDialog = (question: Question) => {
-    setSelectedQuestion(question);
-    setAnswerText(question.answer || "");
-    setIsDialogOpen(true);
-  };
+  const waiting = data.filter((question) => !question.answer);
+  const answered = data
+    .filter((question) => question.answer)
+    .sort((a, b) => (b.answered_at ?? "").localeCompare(a.answered_at ?? ""));
+  const shown = filter === "waiting" ? waiting : answered;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section className="relative py-16 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-accent/5 to-secondary/10" />
-          <div className="absolute top-10 left-20 w-72 h-72 bg-accent/10 rounded-full blur-3xl animate-float" />
-          
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6 animate-fade-in">
-                <Sparkles className="w-4 h-4" />
-                Admin Panel
-              </div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-4 animate-fade-in">
-                Q&A <span className="text-gradient">Administration</span>
-              </h1>
-              <p className="text-lg text-muted-foreground animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                Answer user questions and manage Q&A content
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Content */}
-        <section className="py-12 container mx-auto px-4">
-          <div className="max-w-5xl mx-auto">
-            {/* Pending Questions */}
-            <div className="mb-12">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                  <Clock className="w-6 h-6 text-amber-500" />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold">Pending Questions</h2>
-                  <p className="text-muted-foreground">{unansweredQuestions.length} questions awaiting answers</p>
-                </div>
-              </div>
-              
-              {unansweredQuestions.length === 0 ? (
-                <Card className="glass-card border-border/50 text-center py-12">
-                  <CheckCircle className="w-12 h-12 text-green-500/50 mx-auto mb-4" />
-                  <p className="text-muted-foreground">All questions have been answered!</p>
-                </Card>
-              ) : (
-                <div className="space-y-4">
-                  {unansweredQuestions.map((q, index) => (
-                    <Card 
-                      key={q.id} 
-                      className="glass-card border-border/50 hover:shadow-elegant transition-all animate-fade-in"
-                      style={{ animationDelay: `${index * 0.1}s` }}
-                    >
-                      <CardHeader className="pb-2">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1">
-                            <CardTitle className="text-lg leading-relaxed">{q.question}</CardTitle>
-                            <p className="text-sm text-muted-foreground mt-2">
-                              Asked by <span className="font-medium">{q.name}</span> ({q.email}) on {format(new Date(q.created_at), 'PPP')}
-                            </p>
-                          </div>
-                          <Badge variant="secondary" className="bg-amber-500/10 text-amber-600">
-                            Pending
-                          </Badge>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <Button onClick={() => openAnswerDialog(q)} className="gap-2">
-                          <Send className="w-4 h-4" />
-                          Answer Question
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Answered Questions */}
-            <div>
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center">
-                  <CheckCircle className="w-6 h-6 text-green-500" />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold">Answered Questions</h2>
-                  <p className="text-muted-foreground">{answeredQuestions.length} questions answered</p>
-                </div>
-              </div>
-              
-              <div className="space-y-4">
-                {answeredQuestions.map((q, index) => (
-                  <Card 
-                    key={q.id} 
-                    className="glass-card border-border/50 hover:shadow-elegant transition-all animate-fade-in"
-                    style={{ animationDelay: `${index * 0.05}s` }}
-                  >
-                    <CardHeader className="pb-2">
-                      <div className="flex items-start justify-between gap-4">
-                        <CardTitle className="text-lg leading-relaxed">{q.question}</CardTitle>
-                        <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
-                          Answered
-                        </Badge>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Asked by {q.name} on {format(new Date(q.created_at), 'PPP')}
-                      </p>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="bg-muted/50 rounded-lg p-4 mb-4">
-                        <p className="font-semibold text-sm text-primary mb-2">Answer:</p>
-                        <p className="whitespace-pre-wrap text-foreground/80">{q.answer}</p>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs text-muted-foreground">
-                          Answered on {q.answered_at ? format(new Date(q.answered_at), 'PPP') : 'N/A'}
-                        </p>
-                        <Button variant="outline" size="sm" onClick={() => openAnswerDialog(q)} className="gap-2">
-                          <Edit className="w-3 h-3" />
-                          Edit Answer
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="glass-card border-border/50 max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="text-xl flex items-center gap-2">
-                <MessageCircle className="w-5 h-5 text-primary" />
-                Answer Question
-              </DialogTitle>
-            </DialogHeader>
-            {selectedQuestion && (
-              <div className="space-y-4">
-                <div className="bg-muted/50 rounded-lg p-4">
-                  <p className="font-semibold text-sm mb-2">Question:</p>
-                  <p className="text-foreground/80">{selectedQuestion.question}</p>
-                </div>
-                <Textarea
-                  placeholder="Your answer"
-                  value={answerText}
-                  onChange={(e) => setAnswerText(e.target.value)}
-                  rows={6}
-                  className="border-border/50 focus:border-primary"
-                />
-                <Button onClick={handleAnswerQuestion} className="w-full gap-2" disabled={isSubmitting}>
-                  <Send className="w-4 h-4" />
-                  {isSubmitting ? "Submitting..." : "Submit Answer"}
-                </Button>
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
-      </main>
-      <Footer />
-    </div>
+    <AdminPage title="Questions" intro="Answer what people are asking. Each person sees the answer on their own Q&A page.">
+      {isPending ? (
+        <p className="py-20 text-lg text-muted-foreground">Loading questions...</p>
+      ) : isError ? (
+        <div className="py-20">
+          <p className="text-lg">We could not load the questions.</p>
+          <Button className="mt-4" onClick={() => refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <>
+          <CountFilters
+            label="Show questions"
+            value={filter}
+            onChange={(next) => {
+              setFilter(next);
+              setOpenId(null);
+            }}
+            items={[
+              { key: "waiting", label: "Waiting for an answer", count: waiting.length },
+              { key: "answered", label: "Answered", count: answered.length },
+            ]}
+          />
+          {shown.length === 0 && (
+            <p className="py-16 text-2xl font-bold">
+              {filter === "waiting" ? "Every question has an answer." : "No answers yet."}
+            </p>
+          )}
+          <ul className="mt-6 space-y-4 overflow-x-clip">
+            <AnimatePresence initial={false} mode="popLayout">
+              {shown.map((question) => (
+                <motion.li
+                  key={question.id}
+                  layout={reducedMotion ? false : "position"}
+                  initial={reducedMotion ? false : { opacity: 0, y: 40 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 120 }}
+                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                  className="rounded-3xl bg-card p-6 sm:p-8"
+                >
+                  <h3 className="max-w-3xl text-2xl font-bold leading-tight [overflow-wrap:anywhere] md:text-3xl">{question.question}</h3>
+                  <p className="mt-3 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                    {question.name} · {question.email} · {format(new Date(question.created_at), "d MMM yyyy")}
+                  </p>
+                  {openId === question.id ? (
+                    <AnswerForm
+                      question={question}
+                      saving={save.isPending}
+                      onSave={(answer) => save.mutate({ id: question.id, answer })}
+                      onCancel={() => setOpenId(null)}
+                    />
+                  ) : (
+                    <>
+                      {question.answer && (
+                        <p className="mt-5 max-w-3xl whitespace-pre-wrap text-lg [overflow-wrap:anywhere]">{question.answer}</p>
+                      )}
+                      <Button
+                        className="mt-5"
+                        variant={question.answer ? "secondary" : "default"}
+                        onClick={() => setOpenId(question.id)}
+                      >
+                        {question.answer ? <Pencil /> : <Send />}
+                        {question.answer ? "Edit answer" : "Answer"}
+                      </Button>
+                    </>
+                  )}
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        </>
+      )}
+    </AdminPage>
   );
 };
 
