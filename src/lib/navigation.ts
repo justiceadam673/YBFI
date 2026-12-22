@@ -52,5 +52,6 @@ export const adminLinks: SiteLink[] = [
   { name: "Participants", path: "/admin-participants" },
   { name: "Answer Q&A", path: "/admin-qa" },
   { name: "Announcements", path: "/admin-announcements" },
+  { name: "Email and WhatsApp", path: "/admin-outreach" },
   { name: "Manage users", path: "/admin-users" },
 ];

@@ -13,7 +13,7 @@ const PUBLIC_PATHS = ["/", "/auth", "/reset-password"];
 export const useSignedIn = (known?: boolean) => {
   const { user, isLoading } = useAuth();
   const pathname = usePathname();
-  if (isLoading) return known ?? !PUBLIC_PATHS.includes(pathname);
+  if (isLoading) return known ?? !(PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/unsubscribe/"));
   return Boolean(user);
 };
 
