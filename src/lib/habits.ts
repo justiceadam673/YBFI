@@ -18,21 +18,45 @@ export interface Habit {
   every: "day" | "week";
 }
 
-export const DEFAULT_HABITS: Habit[] = [
-  { key: "bible", name: "Bible reading", unit: "chapters", goal: 1, every: "day" },
+/**
+ * Every member keeps these. They can be raised but not removed, and never go
+ * below these goals.
+ */
+export const CORE_HABITS: Habit[] = [
+  { key: "bible", name: "Bible reading", unit: "chapters", goal: 3, every: "day" },
+  { key: "prayer", name: "Prayer", unit: "minutes", goal: 30, every: "day" },
+  { key: "confession", name: "Confession", unit: "times", goal: 2, every: "day" },
   { key: "books", name: "Book reading", unit: "pages", goal: 10, every: "day" },
-  { key: "prayer", name: "Prayer", unit: "times", goal: 1, every: "day" },
-  { key: "confession", name: "Confession", unit: "times", goal: 1, every: "day" },
+  { key: "building", name: "Building wealth", unit: "minutes", goal: 60, every: "day" },
+  { key: "giving", name: "Giving", unit: "times", goal: 1, every: "week" },
+  { key: "saving", name: "Saving and investing", unit: "times", goal: 1, every: "week" },
 ];
 
 export const MORE_HABITS: Habit[] = [
-  { key: "tongues", name: "Praying in tongues", unit: "minutes", goal: 15, every: "day" },
   { key: "soul-winning", name: "Soul winning", unit: "people", goal: 1, every: "week" },
+  { key: "tongues", name: "Praying in tongues", unit: "minutes", goal: 15, every: "day" },
+  { key: "exercise", name: "Exercise", unit: "minutes", goal: 20, every: "day" },
   { key: "fasting", name: "Fasting", unit: "times", goal: 1, every: "week" },
-  { key: "giving", name: "Giving", unit: "times", goal: 1, every: "week" },
-  { key: "saving", name: "Saving money", unit: "times", goal: 1, every: "week" },
   { key: "fellowship", name: "Fellowship", unit: "times", goal: 1, every: "week" },
 ];
+
+export const isCore = (key: string) => CORE_HABITS.some((habit) => habit.key === key);
+
+/** The member's habits with every core habit in place, at its lowest goal or above. */
+export const withCore = (habits: Habit[]): Habit[] => [
+  ...CORE_HABITS.map((core) => ({ ...core, goal: Math.max(core.goal, habits.find((habit) => habit.key === core.key && habit.unit === core.unit)?.goal ?? 0) })),
+  ...habits.filter((habit) => !isCore(habit.key)),
+];
+
+/** Days a member waits between two changes that make the habits easier. */
+export const EASIER_AFTER_DAYS = 30;
+
+/** True when a change lowers a goal, or removes or loosens a habit. */
+export const isEasier = (before: Habit[], after: Habit[]) =>
+  before.some((old) => {
+    const next = after.find((habit) => habit.key === old.key);
+    return !next || next.unit !== old.unit || next.goal < old.goal || (old.every === "day" && next.every === "week");
+  });
 
 export const HABIT_LIMITS = { habits: 16, name: 40, goal: 1000, count: 5000 } as const;
 
@@ -43,25 +67,43 @@ export const PLAN_HABITS = {
 } as const;
 
 /** What the Daily Walk fills in by itself, for habits counted in times. */
-const WALK_HABITS: Record<string, DailyStep | undefined> = { prayer: "pray", confession: "confess" };
+const WALK_HABITS: Record<string, DailyStep | undefined> = { confession: "confess" };
 
 export interface TrackerDay {
   /** What the member entered. */
   counts: Record<string, number>;
-  /** What each reading plan added. */
-  plans: Record<string, { habit: string; count: number }>;
+  /** What each reading plan added, and whether the day's part of the plan was finished. */
+  plans: Record<string, { habit: string; count: number; done?: boolean }>;
   /** Steps finished in the Daily Walk. */
   walk: DailyStep[];
+  /** Gifts and savings written in the money record. */
+  money: Record<string, number>;
+  /** What the member wrote about this day after missing part of it. */
+  review: string | null;
   /** The goals as they were on that day, so that a new goal does not change the past. */
   goals: Record<string, Pick<Habit, "unit" | "goal">>;
 }
 
+/** What a member signs before they start. It lasts a year. */
+export interface Commitment {
+  name: string;
+  why: string;
+  /** What they want to be worth, in dollars, a year after signing. */
+  goal_usd: number;
+  signed_day: string;
+}
+
+export const COMMITMENT_DAYS = 365;
+
 export interface Tracker {
+  commitment: Commitment | null;
   habits: Habit[];
+  /** From this day the habits may be made easier. */
+  easier_from: string | null;
   days: Record<string, TrackerDay>;
 }
 
-/** What a day already has from reading plans and the Daily Walk. */
+/** What a day already has from reading plans, the Daily Walk and the money record. */
 export const autoCount = (day: TrackerDay | undefined, habit: Habit) => {
   if (!day) return 0;
   const planUnit = Object.values(PLAN_HABITS).find((item) => item.key === habit.key)?.unit;
@@ -70,7 +112,8 @@ export const autoCount = (day: TrackerDay | undefined, habit: Habit) => {
       ? Object.values(day.plans).reduce((sum, plan) => sum + (plan.habit === habit.key ? plan.count : 0), 0)
       : 0;
   const step = WALK_HABITS[habit.key];
-  return fromPlans + (step && habit.unit === "times" && day.walk.includes(step) ? 1 : 0);
+  if (habit.unit !== "times") return fromPlans;
+  return fromPlans + (step && day.walk.includes(step) ? 1 : 0) + (day.money[habit.key] ?? 0);
 };
 
 /** The habit with the goal it had on that day. */
@@ -89,7 +132,12 @@ export const periodCount = (tracker: Tracker, habit: Habit, day: string) =>
     ? dayCount(tracker, habit, day)
     : weekDays(day).reduce((sum, item) => sum + dayCount(tracker, habit, item), 0);
 
+/** A finished day of a reading plan is enough, even when its chapters are few and long. */
+const isPlanDone = (tracker: Tracker, habit: Habit, day: string) =>
+  habit.every === "day" && Object.values(tracker.days[day]?.plans ?? {}).some((plan) => plan.habit === habit.key && plan.done);
+
 export const isHabitDone = (tracker: Tracker, habit: Habit, day: string) =>
+  isPlanDone(tracker, habit, day) ||
   periodCount(tracker, habit, day) >= (habit.every === "day" ? habitOn(tracker, habit, day).goal : habit.goal);
 
 /** Days or weeks in a row, ending now, or one before if this one is not finished yet. */
@@ -110,5 +158,43 @@ export const dayShare = (tracker: Tracker, day: string) => {
   if (daily.length === 0) return 0;
   return daily.filter((habit) => isHabitDone(tracker, habit, day)).length / daily.length;
 };
+
+const isFullDay = (tracker: Tracker, day: string) => dayShare(tracker, day) === 1;
+
+/** Days in a row with every daily habit finished. One missed day takes it back to nothing. */
+export const fullDays = (tracker: Tracker, today: string) => {
+  let day = isFullDay(tracker, today) ? today : addDays(today, -1);
+  let count = 0;
+  while (isFullDay(tracker, day)) {
+    count += 1;
+    day = addDays(day, -1);
+  }
+  return count;
+};
+
+export const RANKS = [
+  { days: 0, name: "Starter" },
+  { days: 7, name: "Faithful" },
+  { days: 21, name: "Disciplined" },
+  { days: 40, name: "Tested" },
+  { days: 90, name: "Builder" },
+  { days: 180, name: "Pillar" },
+  { days: 365, name: "Billionaire for Christ" },
+] as const;
+
+export const rankAt = (days: number) => {
+  const index = RANKS.findLastIndex((rank) => days >= rank.days);
+  return { rank: RANKS[index], next: RANKS[index + 1] ?? null };
+};
+
+/** Yesterday, when it was missed and the member has not yet written why. Today opens after that. */
+export const dayToAnswerFor = (tracker: Tracker, today: string) => {
+  const yesterday = addDays(today, -1);
+  const isOwed = tracker.commitment && yesterday >= tracker.commitment.signed_day && !isFullDay(tracker, yesterday) && !tracker.days[yesterday]?.review;
+  return isOwed ? yesterday : null;
+};
+
+export const isCommitted = (tracker: Tracker, today: string) =>
+  tracker.commitment !== null && addDays(tracker.commitment.signed_day, COMMITMENT_DAYS) > today;
 
 export const describeCount = (count: number, unit: HabitUnit) => `${count} ${count === 1 ? HABIT_UNITS[unit].one : HABIT_UNITS[unit].many}`;

@@ -70,6 +70,8 @@ async function ensureIndexes(db: Db) {
     db.collection("prayer_encouragements").createIndex({ prayer_id: 1, created_at: 1 }),
     db.collection("daily_walk").createIndex({ user_id: 1, day: 1 }, { unique: true }),
     db.collection("tracker_days").createIndex({ user_id: 1, day: 1 }, { unique: true }),
+    db.collection("reading_notes").createIndex({ user_id: 1, plan_id: 1, created_at: -1 }),
+    db.collection("money_entries").createIndex({ user_id: 1, day: -1 }),
     db.collection("reading_plans").createIndex({ user_id: 1, created_at: 1 }),
     ...byDate.map((name) => db.collection(name).createIndex({ created_at: -1 })),
   ]);

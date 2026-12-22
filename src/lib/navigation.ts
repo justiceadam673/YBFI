@@ -5,6 +5,9 @@ export interface SiteLink {
 
 export const WHATSAPP_GROUP = "https://chat.whatsapp.com/DzxsuHOQQpo6II0RK22VN0";
 
+/** Open to everyone, signed in or not. */
+export const visionLink: SiteLink = { name: "Our Vision", path: "/vision" };
+
 export const mainLinks: SiteLink[] = [
   { name: "Home", path: "/" },
   { name: "Daily Walk", path: "/daily" },
@@ -17,10 +20,8 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
     title: "Grow",
     links: [
       { name: "Daily Walk", path: "/daily" },
-      { name: "Reading plans", path: "/plans" },
       { name: "Billionaire's Corner", path: "/billionaires-corner" },
       { name: "Messages", path: "/messages" },
-      { name: "Books", path: "/books" },
       { name: "Blog", path: "/blog" },
       { name: "GospelBuddy", path: "/gospel-buddy" },
     ],
@@ -28,6 +29,7 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
   {
     title: "Together",
     links: [
+      visionLink,
       { name: "Prayer", path: "/prayer-requests" },
       { name: "Testimonies", path: "/testimonies" },
       { name: "Visions & Dreams", path: "/visions-dreams" },
@@ -44,6 +46,15 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
       { name: "Profile", path: "/profile" },
     ],
   },
+];
+
+/** The parts of Billionaire's Corner. All reading and tracking lives here. */
+export const cornerLinks: SiteLink[] = [
+  { name: "Today", path: "/billionaires-corner" },
+  { name: "Reading plans", path: "/billionaires-corner/reading" },
+  { name: "Wealth", path: "/billionaires-corner/wealth" },
+  { name: "Book of the day", path: "/billionaires-corner/book-of-the-day" },
+  { name: "Library", path: "/books" },
 ];
 
 /** Only shown to the media team and admins. */

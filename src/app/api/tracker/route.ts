@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { requireUser } from "@/server/auth";
+import { isCurrentDay } from "@/server/community";
 import { readBody, route } from "@/server/http";
 import { fields } from "@/server/resources";
 import { getTracker, saveHabits, setCount } from "@/server/tracker";
-import { isTodayOrYesterday } from "@/lib/dates";
 import { HABIT_LIMITS, HABIT_UNITS, type HabitUnit } from "@/lib/habits";
 
-const day = z.string().refine(isTodayOrYesterday, "You can fill in today and yesterday only.");
+const day = z.string().refine(isCurrentDay, "Only today can be filled in.");
 // The key becomes part of a field name in the database.
 const key = z.string().regex(/^[a-z0-9-]{1,40}$/);
 

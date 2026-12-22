@@ -16,15 +16,16 @@ export const useRefreshPlans = () => {
   return () => queryClient.invalidateQueries({ queryKey: PLANS_KEY });
 };
 
-/** Saves how far the member has read. The page shows it at once and puts it back if saving fails. */
+/** Saves how far the member has read, with a note when that finishes today's reading. The page shows it at once and puts it back if saving fails. */
 export const useSaveProgress = (plan: ReadingPlan, today: string) => {
   const queryClient = useQueryClient();
   const refresh = useRefreshPlans();
   return useMutation({
     // One at a time and in order, so that the last tap is the one that stays.
     scope: { id: `progress-${plan.id}` },
-    mutationFn: (position: number) => unwrap(api.post<ReadingPlan>(`reading_plans/${plan.id}/progress`, { day: today, position })),
-    onMutate: async (position) => {
+    mutationFn: (progress: { position: number; note?: string }) =>
+      unwrap(api.post<ReadingPlan>(`reading_plans/${plan.id}/progress`, { day: today, ...progress })),
+    onMutate: async ({ position }) => {
       await queryClient.cancelQueries({ queryKey: PLANS_KEY });
       queryClient.setQueryData<ReadingPlan[]>(PLANS_KEY, (plans) =>
         plans?.map((item) =>

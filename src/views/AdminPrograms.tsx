@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { CalendarCheck, Eye, EyeOff, MoreHorizontal, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { ProgramCover } from "@/components/programs/ProgramCover";
@@ -14,12 +14,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
+import { useRenderAt } from "@/hooks/useNow";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
-import { formatDay, formatDayRange } from "@/lib/dates";
-import { type Program, programStatus, statusLabel } from "@/lib/programs";
+import { formatDay, formatDayRange, formatMoment } from "@/lib/dates";
+import { opensLater, type Program, programStatus, statusLabel } from "@/lib/programs";
 
-type Filter = "all" | "open" | "ended" | "hidden";
+type Filter = "all" | "open" | "upcoming" | "ended" | "hidden";
 type OpenDialog = { kind: "create" } | { kind: "edit" | "people" | "remove"; program: Program };
 
 const QUERY_KEY = ["admin-programs"];
@@ -30,10 +31,11 @@ interface ProgramCardProps {
   onPeople: () => void;
   onEdit: () => void;
   onToggle: () => void;
+  onOpenNow: () => void;
   onRemove: () => void;
 }
 
-const ProgramCard = ({ program, busy, onPeople, onEdit, onToggle, onRemove }: ProgramCardProps) => {
+const ProgramCard = ({ program, busy, onPeople, onEdit, onToggle, onOpenNow, onRemove }: ProgramCardProps) => {
   const reducedMotion = useCalmMotion();
   const status = programStatus(program);
   const { registration_count: count, max_participants: places } = program;
@@ -54,7 +56,9 @@ const ProgramCard = ({ program, busy, onPeople, onEdit, onToggle, onRemove }: Pr
             className={
               status === "open"
                 ? "shrink-0 rounded-full bg-flame px-3 py-1 text-sm font-semibold text-flame-foreground"
-                : "shrink-0 rounded-full bg-secondary px-3 py-1 text-sm font-semibold"
+                : status === "upcoming"
+                  ? "shrink-0 rounded-full bg-sky px-3 py-1 text-sm font-semibold text-sky-foreground"
+                  : "shrink-0 rounded-full bg-secondary px-3 py-1 text-sm font-semibold"
             }
           >
             {statusLabel[status]}
@@ -63,6 +67,9 @@ const ProgramCard = ({ program, busy, onPeople, onEdit, onToggle, onRemove }: Pr
         <p className="mt-2 text-muted-foreground">
           {[formatDayRange(program.start_date, program.end_date), program.location].filter(Boolean).join(" · ")}
         </p>
+        {opensLater(program.registration_opens_at) && (
+          <p className="mt-1 font-semibold">Registration opens {formatMoment(program.registration_opens_at)}, Nigerian time</p>
+        )}
         <p className="mt-1 text-muted-foreground">Last day to register: {formatDay(program.registration_deadline)}</p>
 
         <div className="mt-6">
@@ -96,6 +103,11 @@ const ProgramCard = ({ program, busy, onPeople, onEdit, onToggle, onRemove }: Pr
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-52">
+              {opensLater(program.registration_opens_at) && (
+                <DropdownMenuItem onSelect={onOpenNow}>
+                  <CalendarCheck className="h-4 w-4" /> Open registration now
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={onToggle}>
                 {program.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 {program.is_active ? "Hide from the site" : "Show on the site"}
@@ -123,13 +135,20 @@ const AdminPrograms = () => {
     queryFn: () => unwrap(api.get<Program[]>("programs?all=1")),
     refetchInterval: 20_000,
   });
+  useRenderAt(data.map((program) => program.registration_opens_at));
   const refresh = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });
   const showError = (error: Error) => toast.error(error.message);
 
   const create = useMutation({
     mutationFn: (values: ProgramValues) => unwrap(api.post<Program>("programs", values)),
     onSuccess: (program) => {
-      toast.success(program.is_active ? `${program.title} is open for registration.` : `${program.title} is saved and hidden.`);
+      toast.success(
+        !program.is_active
+          ? `${program.title} is saved and hidden.`
+          : opensLater(program.registration_opens_at)
+            ? `${program.title} is on the schedule. Registration opens ${formatMoment(program.registration_opens_at)}.`
+            : `${program.title} is open for registration.`
+      );
       setFilter("all");
       close();
       return refresh();
@@ -163,6 +182,7 @@ const AdminPrograms = () => {
   const lists: Record<Filter, Program[]> = {
     all: data,
     open: withStatus("open"),
+    upcoming: withStatus("upcoming"),
     ended: withStatus("closed", "full"),
     hidden: withStatus("hidden"),
   };
@@ -197,6 +217,7 @@ const AdminPrograms = () => {
             items={[
               { key: "all", label: "All", count: lists.all.length },
               { key: "open", label: "Open", count: lists.open.length },
+              { key: "upcoming", label: "Opening soon", count: lists.upcoming.length },
               { key: "ended", label: "Closed or full", count: lists.ended.length },
               { key: "hidden", label: "Hidden", count: lists.hidden.length },
             ]}
@@ -218,6 +239,13 @@ const AdminPrograms = () => {
                       program,
                       changes: { is_active: !program.is_active },
                       done: program.is_active ? `${program.title} is hidden.` : `${program.title} is on the site.`,
+                    })
+                  }
+                  onOpenNow={() =>
+                    update.mutate({
+                      program,
+                      changes: { registration_opens_at: null },
+                      done: program.is_active ? `${program.title} is open for registration.` : `${program.title} has no opening date now, but it is still hidden.`,
                     })
                   }
                   onRemove={() => setDialog({ kind: "remove", program })}

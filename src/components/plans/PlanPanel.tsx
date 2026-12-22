@@ -2,9 +2,8 @@
 
 import { type FormEvent, useState } from "react";
 import { motion } from "motion/react";
-import { Check, CalendarDays, SlidersHorizontal } from "lucide-react";
+import { Check, CalendarDays, NotebookPen, SlidersHorizontal } from "lucide-react";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
-import { useSaveProgress } from "@/hooks/useReadingPlans";
 import { daysBetween, formatDay } from "@/lib/dates";
 import { describeReading, planChapters, planDays, planStatus, type ReadingPlan } from "@/lib/readingPlans";
 import { cn } from "@/lib/utils";
@@ -16,6 +15,9 @@ interface PlanPanelProps {
   plan: ReadingPlan;
   today: string;
   onRead: (index: number) => void;
+  /** The page a book has been read to. */
+  onPage: (page: number) => void;
+  onNotes: () => void;
   onSchedule: () => void;
   onChange: () => void;
 }
@@ -52,9 +54,8 @@ const PageForm = ({ plan, onSave }: { plan: ReadingPlan; onSave: (page: number) 
 };
 
 /** One plan: today's reading, how far it is, and its settings. */
-export const PlanPanel = ({ plan, today, onRead, onSchedule, onChange }: PlanPanelProps) => {
+export const PlanPanel = ({ plan, today, onRead, onPage, onNotes, onSchedule, onChange }: PlanPanelProps) => {
   const reducedMotion = useCalmMotion();
-  const save = useSaveProgress(plan, today);
   const days = planDays(plan, today);
   const reading = days[0];
   const status = planStatus(plan, today, reading);
@@ -83,7 +84,7 @@ export const PlanPanel = ({ plan, today, onRead, onSchedule, onChange }: PlanPan
           </h2>
           <p className="mt-6 font-semibold">{status === "reading" || status === "late" ? "Today" : " "}</p>
           <p className="text-[clamp(2rem,5vw,4.25rem)] font-extrabold leading-[1.02] tracking-tight [font-stretch:115%]">{headline}</p>
-          {status === "late" && <p className="mt-4 max-w-lg text-lg">The finish date has passed. Carry on, or give the plan more time.</p>}
+          {status === "late" && <p className="mt-4 max-w-lg text-lg">The finish date has passed. Finish it now, without another day of delay.</p>}
           {upcoming && (
             <p className="mt-4 text-lg">
               {status === "waiting" ? "First" : "Next"}: {describeReading(plan, Math.max(upcoming.from, plan.position), upcoming.to)}
@@ -99,25 +100,19 @@ export const PlanPanel = ({ plan, today, onRead, onSchedule, onChange }: PlanPan
                   const done = index < plan.position;
                   const name = `${book.name} ${chapter}`;
                   return (
-                    <li key={index} className={cn("flex items-center rounded-full transition-colors duration-500", done ? "bg-flame text-flame-foreground" : "bg-white text-brand")}>
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={done}
-                        aria-label={`I have read ${name}`}
-                        onClick={() => save.mutate(done ? index : index + 1)}
-                        className="flex h-12 w-12 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
-                      >
-                        <span className={cn("flex h-6 w-6 items-center justify-center rounded-full border-2 border-current", done && "bg-flame-foreground text-flame")}>
-                          {done && <Check className="h-4 w-4" strokeWidth={3} />}
-                        </span>
-                      </button>
+                    <li key={index}>
                       <button
                         type="button"
                         onClick={() => onRead(index)}
-                        aria-label={`Open ${name}`}
-                        className="h-12 rounded-full pr-5 font-bold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
+                        // Chapters are read in order.
+                        disabled={index > plan.position}
+                        aria-label={`Open ${name}${done ? ", already read" : ""}`}
+                        className={cn(
+                          "flex h-12 items-center gap-2 rounded-full px-5 font-bold transition-colors duration-500 disabled:opacity-60 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white",
+                          done ? "bg-flame text-flame-foreground" : "bg-white text-brand"
+                        )}
                       >
+                        {done && <Check className="h-5 w-5" strokeWidth={3} />}
                         {name}
                       </button>
                     </li>
@@ -138,11 +133,11 @@ export const PlanPanel = ({ plan, today, onRead, onSchedule, onChange }: PlanPan
               </button>
             )}
             {!bible && (status === "reading" || status === "late") && (
-              <button type="button" className={action} disabled={save.isPending} onClick={() => save.mutate(reading.to)}>
+              <button type="button" className={action} onClick={() => onPage(reading.to)}>
                 <Check className="h-5 w-5" /> I have read to page {reading.to}
               </button>
             )}
-            {!bible && status !== "waiting" && status !== "finished" && <PageForm plan={plan} onSave={(page) => save.mutate(page)} />}
+            {!bible && status !== "waiting" && status !== "finished" && <PageForm plan={plan} onSave={onPage} />}
           </div>
         </div>
 
@@ -158,6 +153,7 @@ export const PlanPanel = ({ plan, today, onRead, onSchedule, onChange }: PlanPan
                 {daysLeft > 0 && status !== "waiting" && `, ${daysLeft === 1 ? "today" : `${daysLeft} days left`}`}
               </p>
             )}
+            {status !== "finished" && plan.read_at && <p className="mt-1">You promised to read at {plan.read_at} every day.</p>}
           </div>
           <div className="-ml-3 flex flex-wrap gap-1">
             {status !== "finished" && (
@@ -165,9 +161,14 @@ export const PlanPanel = ({ plan, today, onRead, onSchedule, onChange }: PlanPan
                 <CalendarDays className="h-5 w-5" /> See every day
               </button>
             )}
-            <button type="button" onClick={onChange} className={cn(button, "px-3 underline underline-offset-4")}>
-              <SlidersHorizontal className="h-5 w-5" /> Change plan
+            <button type="button" onClick={onNotes} className={cn(button, "px-3 underline underline-offset-4")}>
+              <NotebookPen className="h-5 w-5" /> My notes
             </button>
+            {status !== "finished" && (
+              <button type="button" onClick={onChange} className={cn(button, "px-3 underline underline-offset-4")}>
+                <SlidersHorizontal className="h-5 w-5" /> Change plan
+              </button>
+            )}
           </div>
         </div>
       </div>

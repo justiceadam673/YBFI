@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,11 +27,20 @@ export const ChapterReader = ({ plan, index, onOpen, onRead }: ChapterReaderProp
   const page = useRef<HTMLDivElement>(null);
   const { data, isError, refetch } = useQuery({ queryKey: ["bible", book.id], queryFn: () => loadBook(book.id), staleTime: Infinity });
   const alreadyRead = index < plan.position;
+  const [endReached, setEndReached] = useState<number | null>(null);
+  const isAtEnd = endReached === index;
+
+  const checkEnd = useCallback(() => {
+    const element = page.current;
+    if (data && element && element.scrollTop + element.clientHeight >= element.scrollHeight - 40) setEndReached(index);
+  }, [data, index]);
 
   useEffect(() => {
     page.current?.scrollTo({ top: 0 });
     page.current?.focus({ preventScroll: true });
-  }, [index]);
+    // A short chapter can fit without scrolling.
+    checkEnd();
+  }, [checkEnd]);
 
   return (
     <>
@@ -43,6 +52,7 @@ export const ChapterReader = ({ plan, index, onOpen, onRead }: ChapterReaderProp
       </DialogHeader>
       <div
         ref={page}
+        onScroll={checkEnd}
         tabIndex={0}
         role="region"
         aria-label={`${book.name} ${chapter}`}
@@ -72,8 +82,8 @@ export const ChapterReader = ({ plan, index, onOpen, onRead }: ChapterReaderProp
         <Button variant="secondary" size="lg" className="px-5" disabled={index === 0} onClick={() => onOpen(index - 1)}>
           <ChevronLeft /> Back
         </Button>
-        <Button size="lg" className="min-w-0 flex-1 sm:flex-none" disabled={!data} onClick={() => (alreadyRead ? onOpen(index + 1) : onRead(index))}>
-          {alreadyRead ? (index + 1 < plan.total ? "Next chapter" : "Close") : <><Check /> I have read it</>}
+        <Button size="lg" className="min-w-0 flex-1 sm:flex-none" disabled={!data || (!alreadyRead && !isAtEnd)} onClick={() => (alreadyRead ? onOpen(index + 1) : onRead(index))}>
+          {alreadyRead ? (index + 1 < plan.total ? "Next chapter" : "Close") : isAtEnd ? <><Check /> I have read it</> : "Read to the end"}
         </Button>
       </div>
     </>

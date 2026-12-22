@@ -16,7 +16,18 @@ export const BIBLE_SCOPES = [
 ] as const;
 export type BibleScope = (typeof BIBLE_SCOPES)[number]["key"];
 
-export const MAX_PLAN_DAYS = 1100;
+/** The least a plan asks for on an average day: the same as the core habits in Billionaire's Corner. */
+export const LEAST_A_DAY: Record<PlanKind, number> = { bible: 3, book: 10 };
+
+/** The longest a plan may take for what is left to read. */
+export const longestPlan = (kind: PlanKind, left: number) => Math.max(1, Math.floor(left / LEAST_A_DAY[kind]));
+
+/** The shortest answer that counts as a note or a reason. */
+export const LEAST_WORDS = { note: 20, reason: 20 } as const;
+export const MOST_WORDS = 1000;
+
+/** A plan made by mistake can be deleted for this long. After that it can only be finished or stopped. */
+export const MISTAKE_HOURS = 24;
 
 export interface ReadingPlan {
   id: string;
@@ -37,7 +48,20 @@ export interface ReadingPlan {
   /** Where the member stood when they first read on their latest reading day. */
   day_start: { day: string; position: number } | null;
   finished_at: string | null;
+  /** The time of day the member promised to read, as 05:00. */
+  read_at: string | null;
+  /** The finish date was moved back once. It can't move back again. */
+  extended: boolean;
+  stopped_at: string | null;
+  stop_reason: string | null;
   created_at: string;
+}
+
+/** What the member wrote on finishing a day's reading. */
+export interface ReadingNote {
+  id: string;
+  day: string;
+  text: string;
 }
 
 export interface Chapter {
@@ -152,6 +176,14 @@ export const planDays = (plan: ReadingPlan, today: string): PlanDay[] => {
   const ends = spread(weights, plan.anchor.position, passed + left);
   const expected = passed > 0 ? ends[passed - 1] : plan.anchor.position;
   return list(start < expected ? spread(weights, start, left) : ends.slice(passed));
+};
+
+export const isActive = (plan: ReadingPlan) => plan.position < plan.total && !plan.stopped_at;
+
+/** True when reaching this position finishes today's reading, which asks for a note. */
+export const finishesToday = (plan: ReadingPlan, today: string, position: number) => {
+  const { from, to } = planDays(plan, today)[0];
+  return to > from && plan.position < to && position >= to;
 };
 
 export type PlanStatus = "waiting" | "reading" | "rest" | "done-today" | "late" | "finished";

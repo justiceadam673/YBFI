@@ -2,35 +2,45 @@ import "server-only";
 import { col, newId, now, toPublic, type Doc } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { setPlanCount } from "@/server/tracker";
-import { addDays, daysBetween } from "@/lib/dates";
+import { daysBetween } from "@/lib/dates";
 import { PLAN_HABITS } from "@/lib/habits";
-import { BIBLE_SCOPES, MAX_PLAN_DAYS, planChapters, startOfDay, type BibleScope, type ReadingPlan } from "@/lib/readingPlans";
+import {
+  BIBLE_SCOPES, finishesToday, isActive, LEAST_A_DAY, LEAST_WORDS, longestPlan, MISTAKE_HOURS, planChapters, planDays, startOfDay,
+  type BibleScope, type PlanKind, type ReadingNote, type ReadingPlan,
+} from "@/lib/readingPlans";
 
 type PlanDoc = Omit<ReadingPlan, "id"> & Doc & { user_id: string };
 
-const MAX_PLANS = 60;
+const MAX_PLANS = 300;
 
 const plans = () => col<PlanDoc>("reading_plans");
-const toPlan = (doc: PlanDoc) => toPublic(doc, ["user_id"]) as ReadingPlan;
+const toPlan = (doc: PlanDoc) =>
+  ({ read_at: null, extended: false, stopped_at: null, stop_reason: null, ...toPublic(doc, ["user_id"]) }) as ReadingPlan;
 
 export const listPlans = async (userId: string): Promise<ReadingPlan[]> =>
   (await (await plans()).find({ user_id: userId }).sort({ created_at: 1 }).toArray()).map(toPlan);
 
-const checkLength = (start: string, end: string) => {
+const checkLength = (kind: PlanKind, left: number, start: string, end: string) => {
   const days = daysBetween(start, end) + 1;
   if (days < 1) throw new HttpError(400, "The finish date is before the start.");
-  if (days > MAX_PLAN_DAYS) throw new HttpError(400, "A plan can last three years at most.");
+  const longest = longestPlan(kind, left);
+  if (days > longest) {
+    const pace = `${LEAST_A_DAY[kind]} ${kind === "bible" ? "chapters" : "pages"}`;
+    throw new HttpError(400, `Read at least ${pace} a day. This can take ${longest} ${longest === 1 ? "day" : "days"} at most.`);
+  }
 };
 
 export type NewPlan =
-  | { kind: "bible"; scope: BibleScope; books: string[]; start_day: string; end_day: string }
-  | { kind: "book"; title: string; author: string | null; total: number; start_day: string; end_day: string };
+  | { kind: "bible"; scope: BibleScope; books: string[]; read_at: string; start_day: string; end_day: string }
+  | { kind: "book"; title: string; author: string | null; total: number; read_at: string; start_day: string; end_day: string };
 
 export const addPlan = async (userId: string, input: NewPlan) => {
-  checkLength(input.start_day, input.end_day);
   const collection = await plans();
+  if ((await collection.find({ user_id: userId, kind: input.kind }).toArray()).some((doc) => isActive(toPlan(doc)))) {
+    throw new HttpError(400, `Finish your ${input.kind === "bible" ? "Bible" : "book"} plan first. You follow one at a time.`);
+  }
   if ((await collection.countDocuments({ user_id: userId })) >= MAX_PLANS) {
-    throw new HttpError(400, "You have many plans already. Please remove one you no longer need.");
+    throw new HttpError(400, "You have reached the most plans one member can have.");
   }
 
   let details: Pick<ReadingPlan, "title" | "author" | "scope" | "books" | "total">;
@@ -50,6 +60,8 @@ export const addPlan = async (userId: string, input: NewPlan) => {
     details = { title: input.title, author: input.author, scope: null, books: [], total: input.total };
   }
 
+  checkLength(input.kind, details.total, input.start_day, input.end_day);
+
   const doc: PlanDoc = {
     _id: newId(),
     user_id: userId,
@@ -61,6 +73,10 @@ export const addPlan = async (userId: string, input: NewPlan) => {
     anchor: { day: input.start_day, position: 0 },
     day_start: null,
     finished_at: null,
+    read_at: input.read_at,
+    extended: false,
+    stopped_at: null,
+    stop_reason: null,
     created_at: now(),
   };
   await collection.insertOne(doc);
@@ -79,42 +95,72 @@ const change = async (userId: string, id: string, set: Partial<PlanDoc>) => {
   return toPlan(doc);
 };
 
-/** Gives the plan a new finish date and shares what is left over the days until then. */
-export const changeLength = async (userId: string, id: string, today: string, endDay: string) => {
-  const plan = await findPlan(userId, id);
-  const from = plan.start_day > today ? plan.start_day : today;
-  checkLength(from, endDay);
-  return change(userId, id, { end_day: endDay, anchor: { day: from, position: startOfDay(toPlan(plan), today) } });
+/** An active plan, or an error that says why it can't change. */
+const findActive = async (userId: string, id: string) => {
+  const plan = toPlan(await findPlan(userId, id));
+  if (!isActive(plan)) throw new HttpError(400, "This plan has ended.");
+  return plan;
 };
 
-/** Starts the plan again from the first page, with the same number of days. */
-export const restartPlan = async (userId: string, id: string, today: string) => {
-  const plan = await findPlan(userId, id);
+/** A plan can always finish sooner. It can finish later once, with a reason. */
+export const changeLength = async (userId: string, id: string, today: string, endDay: string, reason: string) => {
+  const plan = await findActive(userId, id);
+  const from = plan.start_day > today ? plan.start_day : today;
+  const position = startOfDay(plan, today);
+  checkLength(plan.kind, plan.total - position, from, endDay);
+  const later = endDay > plan.end_day;
+  if (later && plan.extended) throw new HttpError(400, "You already gave this plan more time once. You can only finish it sooner.");
+  if (later && reason.length < LEAST_WORDS.reason) throw new HttpError(400, "Please write why this plan needs more time.");
   return change(userId, id, {
-    position: 0,
-    day_start: null,
-    finished_at: null,
-    start_day: today,
-    end_day: addDays(today, daysBetween(plan.start_day, plan.end_day)),
-    anchor: { day: today, position: 0 },
+    end_day: endDay,
+    anchor: { day: from, position },
+    ...(later ? { extended: true, extend_reason: reason } : {}),
   });
 };
 
-/** Saves how far the member has read, and counts today's part in Billionaire's Corner. */
-export const saveProgress = async (userId: string, id: string, day: string, position: number) => {
-  const plan = await findPlan(userId, id);
+/** The plan stays in the member's record as one they did not finish. */
+export const stopPlan = async (userId: string, id: string, reason: string) => {
+  await findActive(userId, id);
+  return change(userId, id, { stopped_at: now(), stop_reason: reason });
+};
+
+/** Saves how far the member has read, and counts today's part in the habit tracker. */
+export const saveProgress = async (userId: string, id: string, day: string, position: number, note: string) => {
+  const plan = await findActive(userId, id);
   if (position > plan.total) throw new HttpError(400, `This plan ends at ${plan.total}.`);
-  const start = startOfDay(toPlan(plan), day);
+  if (plan.anchor.day > day) throw new HttpError(400, "This plan has not started yet.");
+  if (finishesToday(plan, day, position)) {
+    if (note.length < LEAST_WORDS.note) throw new HttpError(400, "Please write what you learned and what you will do about it.");
+    await (await notes()).insertOne({ _id: newId(), user_id: userId, plan_id: id, day, text: note, created_at: now() });
+  }
+  const start = startOfDay(plan, day);
+  const today = planDays(plan, day)[0];
   const saved = await change(userId, id, {
     position,
     day_start: { day, position: start },
-    finished_at: position === plan.total ? (plan.finished_at ?? now()) : null,
+    finished_at: position === plan.total ? now() : null,
   });
-  await setPlanCount(userId, day, id, PLAN_HABITS[plan.kind].key, Math.max(0, position - start));
+  await setPlanCount(userId, day, id, {
+    habit: PLAN_HABITS[plan.kind].key,
+    count: Math.max(0, position - start),
+    done: today.to > today.from && position >= today.to,
+  });
   return saved;
 };
 
-/** What was read stays in Billionaire's Corner. */
+type NoteDoc = Doc & { user_id: string; plan_id: string; day: string; text: string; created_at: string };
+const notes = () => col<NoteDoc>("reading_notes");
+
+export const listNotes = async (userId: string, planId: string): Promise<ReadingNote[]> => {
+  const docs = await (await notes()).find({ user_id: userId, plan_id: planId }).sort({ created_at: -1 }).limit(1000).toArray();
+  return docs.map(({ _id, day, text }) => ({ id: _id, day, text }));
+};
+
+/** Only for a plan made by mistake. */
 export const removePlan = async (userId: string, id: string) => {
-  await (await plans()).deleteOne({ _id: id, user_id: userId });
+  const plan = await findPlan(userId, id);
+  if (Date.now() - Date.parse(plan.created_at) > MISTAKE_HOURS * 3_600_000) {
+    throw new HttpError(400, "Only a plan made in the last 24 hours can be deleted. You can finish it or stop it.");
+  }
+  await (await plans()).deleteOne({ _id: id });
 };

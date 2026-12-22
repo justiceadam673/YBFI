@@ -11,7 +11,7 @@ const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-
 
 const title = "YBFI - Young Builders Foundation International | Youth Empowerment & Faith Ministry";
 const description =
-  "YBFI (Young Builders Foundation International) empowers youth through faith, mentorship, and community engagement. Join our ministry to build your future with purpose and faith.";
+  "YBFI (Young Builders Foundation International) is building believers through the Word of Faith and the release of the supernatural. Our vision is the Gospel, Growth, Gold and Generations.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

@@ -11,7 +11,7 @@ interface HabitTileProps {
   habit: Habit;
   /** The count on the chosen day. */
   count: number;
-  /** The part of it that came from a reading plan or the Daily Walk. */
+  /** The part of it that came from a reading plan, the Daily Walk or the money record. */
   auto: number;
   /** The count that is held against the goal: the day's, or the whole week's. */
   total: number;
@@ -45,7 +45,7 @@ export const HabitTile = ({ habit, count, auto, total, done, streak, link, onCou
         aria-hidden="true"
         className="absolute inset-0 -z-10 origin-bottom bg-flame"
         initial={reducedMotion ? false : { scaleY: 0 }}
-        animate={{ scaleY: Math.min(total / habit.goal, 1) }}
+        animate={{ scaleY: done ? 1 : Math.min(total / habit.goal, 1) }}
         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
       />
       <h3 className="text-xl font-extrabold leading-tight [overflow-wrap:anywhere]">{habit.name}</h3>

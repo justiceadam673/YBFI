@@ -7,12 +7,17 @@ import { unwrap } from "@/lib/community";
 import type { Habit, Tracker, TrackerDay } from "@/lib/habits";
 
 const TRACKER_KEY = ["tracker"];
-const EMPTY_DAY: TrackerDay = { counts: {}, plans: {}, walk: [], goals: {} };
+const EMPTY_DAY: TrackerDay = { counts: {}, plans: {}, walk: [], money: {}, review: null, goals: {} };
+
+export const useRefreshTracker = () => {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: TRACKER_KEY });
+};
 
 export const useTracker = (initialData: Tracker) => {
   const queryClient = useQueryClient();
+  const refresh = useRefreshTracker();
   const { data: tracker } = useQuery({ queryKey: TRACKER_KEY, queryFn: () => unwrap(api.get<Tracker>("tracker")), initialData });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: TRACKER_KEY });
 
   const setCount = useMutation({
     // One at a time and in order, so that quick taps can't overtake each other.

@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DEFAULT_HABITS, HABIT_LIMITS, HABIT_UNITS, MORE_HABITS, type Habit, type HabitUnit } from "@/lib/habits";
+import { CORE_HABITS, describeCount, HABIT_LIMITS, HABIT_UNITS, isCore, MORE_HABITS, type Habit, type HabitUnit } from "@/lib/habits";
 
 interface EditHabitsProps {
   habits: Habit[];
@@ -19,7 +19,7 @@ const newKey = () => `own-${Math.random().toString(36).slice(2, 10)}`;
 export const EditHabits = ({ habits, saving, onSave }: EditHabitsProps) => {
   const [list, setList] = useState(habits);
   const change = (key: string, values: Partial<Habit>) => setList(list.map((habit) => (habit.key === key ? { ...habit, ...values } : habit)));
-  const suggestions = [...DEFAULT_HABITS, ...MORE_HABITS].filter((habit) => !list.some((item) => item.key === habit.key));
+  const suggestions = MORE_HABITS.filter((habit) => !list.some((item) => item.key === habit.key));
   const isFull = list.length >= HABIT_LIMITS.habits;
 
   const submit = (event: FormEvent) => {
@@ -30,7 +30,31 @@ export const EditHabits = ({ habits, saving, onSave }: EditHabitsProps) => {
   return (
     <form onSubmit={submit} className="min-w-0 space-y-6">
       <ul className="space-y-3">
-        {list.map((habit) => (
+        {list.filter((habit) => isCore(habit.key)).map((habit) => {
+          const least = CORE_HABITS.find((core) => core.key === habit.key)!.goal;
+          return (
+            <li key={habit.key} className="flex items-center gap-3 rounded-2xl bg-card p-4">
+              <label htmlFor={`goal-${habit.key}`} className="min-w-0 flex-1">
+                <span className="block font-bold">{habit.name}</span>
+                <span className="text-sm text-muted-foreground">
+                  At least {describeCount(least, habit.unit)} a {habit.every}
+                </span>
+              </label>
+              <Input
+                id={`goal-${habit.key}`}
+                type="number"
+                inputMode="numeric"
+                required
+                min={least}
+                max={HABIT_LIMITS.goal}
+                className="w-24"
+                value={habit.goal || ""}
+                onChange={(event) => change(habit.key, { goal: Number(event.target.value) })}
+              />
+            </li>
+          );
+        })}
+        {list.filter((habit) => !isCore(habit.key)).map((habit) => (
           <li key={habit.key} className="space-y-2 rounded-2xl bg-card p-4">
             <div className="flex gap-2">
               <Input
@@ -48,7 +72,6 @@ export const EditHabits = ({ habits, saving, onSave }: EditHabitsProps) => {
                 size="icon"
                 className="h-12 w-12 shrink-0"
                 aria-label={`Remove ${habit.name || "this habit"}`}
-                disabled={list.length === 1}
                 onClick={() => setList(list.filter((item) => item.key !== habit.key))}
               >
                 <Trash2 />

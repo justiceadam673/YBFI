@@ -8,7 +8,11 @@ import { isDay } from "@/lib/dates";
 import { BIBLE_SCOPES, type BibleScope } from "@/lib/readingPlans";
 
 const day = z.string().refine(isDay, "Please choose a date");
-const dates = { start_day: day, end_day: day };
+const dates = {
+  start_day: day,
+  end_day: day,
+  read_at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Please choose the time you will read"),
+};
 
 const input = z.discriminatedUnion("kind", [
   z.object({

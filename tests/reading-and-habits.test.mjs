@@ -6,9 +6,9 @@ import { test } from "node:test";
 registerHooks({
   resolve: (name, context, next) => next(name.startsWith("@/") ? new URL(`../src/${name.slice(2)}.ts`, import.meta.url).href : name, context),
 });
-const { describeReading, finishDay, planChapters, planDays, planStatus } = await import("../src/lib/readingPlans.ts");
+const { describeReading, finishDay, finishesToday, longestPlan, planChapters, planDays, planStatus } = await import("../src/lib/readingPlans.ts");
 const { addDays, daysBetween, weekStart } = await import("../src/lib/dates.ts");
-const { autoCount, DEFAULT_HABITS, dayShare, habitStreak, isHabitDone, MORE_HABITS } = await import("../src/lib/habits.ts");
+const { autoCount, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isEasier, isHabitDone, MORE_HABITS, rankAt, withCore } = await import("../src/lib/habits.ts");
 
 const START = "2027-01-01";
 const bible = (scope, end, extra = {}) => ({
@@ -84,8 +84,9 @@ test("readings are described by book", () => {
   assert.equal(planChapters("old").length + planChapters("new").length, 1189);
 });
 
-const day = (counts = {}, extra = {}) => ({ counts, plans: {}, walk: [], goals: {}, ...extra });
-const [bibleHabit, , prayer, confession] = DEFAULT_HABITS;
+const day = (counts = {}, extra = {}) => ({ counts, plans: {}, walk: [], money: {}, review: null, goals: {}, ...extra });
+const [bibleHabit, prayer, confession] = CORE_HABITS;
+const giving = CORE_HABITS.find((habit) => habit.key === "giving");
 
 test("reading plans and the Daily Walk count without being entered again", () => {
   const today = day({ bible: 1 }, { plans: { a: { habit: "bible", count: 3 }, b: { habit: "books", count: 12 } }, walk: ["confess"] });
@@ -93,7 +94,9 @@ test("reading plans and the Daily Walk count without being entered again", () =>
   assert.equal(autoCount(today, confession), 1);
   assert.equal(autoCount(today, prayer), 0);
   assert.equal(autoCount(today, { ...confession, unit: "minutes" }), 0);
-  assert.equal(dayShare({ habits: DEFAULT_HABITS, days: { [START]: today } }, START), 0.75);
+  assert.equal(autoCount(day({}, { money: { giving: 2 } }), giving), 2);
+  // Bible and book reading are done; prayer, confession and building are not.
+  assert.equal(dayShare({ habits: CORE_HABITS, days: { [START]: today } }, START), 0.4);
 });
 
 test("a new goal does not break an old streak", () => {
@@ -109,4 +112,40 @@ test("weekly habits count over the whole week", () => {
   assert.equal(habitStreak(tracker, fasting, "2026-12-22"), 1);
   tracker.days["2026-12-22"] = day({ fasting: 1 });
   assert.equal(habitStreak(tracker, fasting, "2026-12-22"), 2);
+});
+
+test("core habits stay, and only easier changes count as easier", () => {
+  const start = withCore([]);
+  assert.deepEqual(withCore([{ ...prayer, goal: 5 }]), start);
+  assert.equal(withCore([{ ...prayer, goal: 90 }])[1].goal, 90);
+  const extra = MORE_HABITS[0];
+  assert.equal(isEasier(start, [...start, extra]), false);
+  assert.equal(isEasier([...start, extra], start), true);
+  assert.equal(isEasier(start, start.map((habit) => ({ ...habit, goal: habit.goal + 1 }))), false);
+  assert.equal(isEasier(start.map((habit) => ({ ...habit, goal: habit.goal + 1 })), start), true);
+});
+
+test("one missed day takes the count back to zero and must be answered for", () => {
+  const full = () => day({ bible: 3, prayer: 30, confession: 2, books: 10, building: 60 });
+  const tracker = { commitment: { signed_day: "2026-12-29" }, habits: CORE_HABITS, days: { "2026-12-29": full(), "2026-12-30": full(), "2026-12-31": full() } };
+  assert.equal(fullDays(tracker, START), 3);
+  assert.equal(dayToAnswerFor(tracker, START), null);
+  tracker.days["2026-12-31"].counts.prayer = 10;
+  assert.equal(fullDays(tracker, START), 0);
+  assert.equal(dayToAnswerFor(tracker, START), "2026-12-31");
+  tracker.days["2026-12-31"].review = "I slept too late";
+  assert.equal(dayToAnswerFor(tracker, START), null);
+  assert.equal(dayToAnswerFor({ ...tracker, commitment: { signed_day: START } }, START), null);
+  assert.deepEqual([rankAt(20).rank.name, rankAt(21).rank.name, rankAt(400).next], ["Faithful", "Disciplined", null]);
+});
+
+test("a finished plan day is enough, and finishing it asks for a note", () => {
+  const plan = bible("whole", "2027-12-31");
+  const { to } = planDays(plan, START)[0];
+  assert.equal(finishesToday(plan, START, to), true);
+  assert.equal(finishesToday(plan, START, to - 1), false);
+  assert.equal(finishesToday({ ...plan, position: to, day_start: { day: START, position: 0 } }, START, to + 1), false);
+  const tracker = { habits: CORE_HABITS, days: { [START]: day({}, { plans: { a: { habit: "bible", count: 2, done: true } } }) } };
+  assert.equal(isHabitDone(tracker, bibleHabit, START), true);
+  assert.deepEqual([longestPlan("bible", 1189), longestPlan("bible", 2), longestPlan("book", 160)], [396, 1, 16]);
 });

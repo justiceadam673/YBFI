@@ -5,6 +5,8 @@ import { format } from "date-fns";
 import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
+import { formatMoment } from "@/lib/dates";
+import { opensLater } from "@/lib/programs";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { ContactSection } from "@/components/site/ContactSection";
@@ -15,8 +17,9 @@ import { useSessionSync } from "@/hooks/useSignedIn";
 import type { PrayerRequest } from "@/lib/community";
 import { DAILY_STEPS, dayKey, type DailyProgress } from "@/lib/dailyWalk";
 import type { HomeUpdates } from "@/lib/home";
-import { describeReading, planDays, planStatus, type ReadingPlan } from "@/lib/readingPlans";
+import { describeReading, isActive, planDays, planStatus, type ReadingPlan } from "@/lib/readingPlans";
 import { isNewRecording, type TelegramRecording } from "@/lib/telegram";
+import { visionStatement } from "@/lib/vision";
 
 const greetingFor = (hour: number) => {
   if (hour < 12) return "Good morning";
@@ -89,7 +92,7 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording
   useEffect(() => setGreeting(greetingFor(new Date().getHours())), []);
 
   const { announcements, message, program } = updates;
-  const readings = plans.flatMap((plan) => {
+  const readings = plans.filter(isActive).flatMap((plan) => {
     const reading = planDays(plan, dayKey(today))[0];
     const status = planStatus(plan, dayKey(today), reading);
     return status === "reading" || status === "late" ? [{ plan, text: describeReading(plan, plan.position, reading.to) }] : [];
@@ -144,7 +147,7 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording
             </h2>
             <ul className="mt-6 divide-y border-y">
               {readings.map(({ plan, text }) => (
-                <UpdateRow key={plan.id} href="/plans" label="Reading plans" kind="Today's reading" title={text} detail={plan.title} />
+                <UpdateRow key={plan.id} href="/billionaires-corner/reading" label="Reading plans" kind="Today's reading" title={text} detail={plan.title} />
               ))}
               {program && (
                 <UpdateRow
@@ -152,7 +155,11 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording
                   label="Registration"
                   kind={format(new Date(program.start_date), "d MMMM")}
                   title={program.title}
-                  detail={program.location}
+                  detail={
+                    opensLater(program.registration_opens_at)
+                      ? `Registration opens ${formatMoment(program.registration_opens_at)}`
+                      : program.location
+                  }
                 />
               )}
               {recording && (
@@ -197,6 +204,24 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording
             )}
           </section>
         )}
+
+        <section className="bg-flame text-flame-foreground" aria-labelledby="vision-heading">
+          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 md:py-24">
+            <h2 id="vision-heading" className="text-xl font-bold">
+              Our vision
+            </h2>
+            <p className="mt-4 max-w-5xl text-[clamp(1.7rem,4vw,3.6rem)] font-bold leading-[1.08] tracking-tight">
+              {visionStatement.purpose}
+            </p>
+            <TransitionLink
+              href="/vision"
+              label="Our Vision"
+              className="mt-8 inline-block rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-transform duration-300 hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-current"
+            >
+              See the vision and values
+            </TransitionLink>
+          </div>
+        </section>
 
         <ContactSection />
       </main>
