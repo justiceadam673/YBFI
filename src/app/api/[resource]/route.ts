@@ -28,6 +28,8 @@ export const POST = route<Params>(async (request, { resource: name }) => {
   if (!canChange(resource.create, null, user)) throw new HttpError(user ? 403 : 401, user ? refusal(resource.create) : "Please sign in first.");
   if (user?.role !== "admin") await rateLimit(`create:${name}`, user?.id ?? clientIp(request), 10, 600);
   const input = await readBody(request, resource.input);
+  const problem = resource.check?.(input);
+  if (problem) throw new HttpError(400, problem);
   if (name === "blog_comments" || name === "book_reviews") {
     const [parent, key] = name === "blog_comments" ? ["blog_posts", "post_id"] : ["books", "book_id"];
     if (!(await (await col(parent)).findOne({ _id: input[key] as string }, { projection: { _id: 1 } }))) throw new HttpError(404, "Not found");

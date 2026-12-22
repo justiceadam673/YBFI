@@ -28,6 +28,8 @@ export const PATCH = route<Params>(async (request: NextRequest, params) => {
   // Keep only what was sent, so defaults never overwrite fields the caller left out.
   const sent = Object.fromEntries(Object.entries(parsed).filter(([key]) => key in raw));
   if (params.resource === "questions" && sent.answer) sent.answered_at = now();
+  const problem = resource.check?.({ ...doc, ...sent });
+  if (problem) throw new HttpError(400, problem);
   if (!Object.keys(sent).length) throw new HttpError(400, "Nothing to change");
   const updated = await collection.findOneAndUpdate({ _id: params.id }, { $set: { ...sent, updated_at: now() } }, { returnDocument: "after" });
   await deleteFiles(...(resource.files ?? []).filter((key) => key in sent && sent[key] !== doc[key]).map((key) => doc[key]));

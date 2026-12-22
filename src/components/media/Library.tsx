@@ -3,12 +3,13 @@
 import { type FormEvent, useState } from "react";
 import { ArrowUpRight, Download, Plus, Trash2 } from "lucide-react";
 import { copyText } from "@/components/media/Captions";
+import { DriveFolders } from "@/components/media/DriveFolders";
 import { LoadState, Pick, Pills, useTeamList } from "@/components/media/shared";
 import { ConfirmDialog } from "@/components/site/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FILE_KINDS, type FileKind, labelOf, type MediaFile } from "@/lib/media";
+import { DRIVE_KIND, FILE_KINDS, type FileKind, labelOf, type MediaFile } from "@/lib/media";
 import { MINISTRY_LOGO } from "@/lib/ministry";
 
 const COLOURS = [
@@ -61,7 +62,8 @@ export const Library = () => {
   const [url, setUrl] = useState("");
   const [kind, setKind] = useState<FileKind>("photos");
   const [removing, setRemoving] = useState<MediaFile | null>(null);
-  const shown = items.filter((file) => filter === "all" || file.kind === filter);
+  const files = items.filter((file) => file.kind !== DRIVE_KIND);
+  const shown = files.filter((file) => filter === "all" || file.kind === filter);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -70,6 +72,15 @@ export const Library = () => {
 
   return (
     <div className="space-y-16">
+      {!isPending && !isError && (
+        <DriveFolders
+          folders={items.filter((file) => file.kind === DRIVE_KIND)}
+          busy={add.isPending}
+          onAdd={(folder, done) => add.mutate({ ...folder, kind: DRIVE_KIND }, { onSuccess: done })}
+          onRemove={setRemoving}
+        />
+      )}
+
       <section aria-labelledby="files-heading">
         <h3 id="files-heading" className="text-3xl font-black tracking-tight md:text-5xl">Shared files</h3>
         <form onSubmit={submit} className="mt-6 grid gap-4 rounded-3xl bg-secondary p-5 sm:p-6 md:grid-cols-[1fr_1fr_10rem_auto] md:items-end">
@@ -92,8 +103,8 @@ export const Library = () => {
 
         {isPending || isError ? (
           <LoadState isError={isError} onRetry={reload} />
-        ) : items.length === 0 ? (
-          <p className="py-10 text-xl font-bold">No files yet. Add links to your Drive folders so that everyone can find them.</p>
+        ) : files.length === 0 ? (
+          <p className="py-10 text-xl font-bold">No single files yet. Add the ones the team looks for often.</p>
         ) : (
           <>
             <div className="mt-6">

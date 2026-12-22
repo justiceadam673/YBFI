@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { nameOf, type CurrentUser } from "./auth";
 import type { Doc } from "./db";
-import { CREW, FILE_KINDS, SERVICE_CHECKS, STAGES, TASK_KINDS } from "@/lib/media";
+import { CREW, DRIVE_KIND, driveFolderId, FILE_KINDS, SERVICE_CHECKS, STAGES, TASK_KINDS } from "@/lib/media";
 
 /**
  * The simple collections, served by src/app/api/[resource].
@@ -19,6 +19,8 @@ export type Resource = {
   remove?: Access;
   /** What a create call may contain. Unknown fields are dropped. */
   input: z.ZodObject;
+  /** Says what is wrong with a whole item, when its fields are fine one by one. */
+  check?: (item: any) => string | null;
   /** What an update may contain, when that differs from `input`. */
   patch?: z.ZodObject;
   /** Fields the server fills in on create. They win over what was sent. */
@@ -140,7 +142,8 @@ export const resources: Record<string, Resource> = {
   },
   media_files: {
     read: "media", create: "media", update: "media", remove: "media",
-    input: z.object({ title: text(200), url: link, kind: z.enum(keysOf(FILE_KINDS)) }),
+    input: z.object({ title: text(200), url: link, kind: z.enum([DRIVE_KIND, ...keysOf(FILE_KINDS)]) }),
+    check: (item) => (item.kind === DRIVE_KIND && !driveFolderId(item.url) ? "Please paste the link of a Google Drive folder" : null),
     stamp: (user) => ({ added_by: nameOf(user!) }),
   },
 };

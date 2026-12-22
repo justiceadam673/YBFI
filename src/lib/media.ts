@@ -44,6 +44,17 @@ export const FILE_KINDS = [
   { key: "other", label: "Other" },
 ] as const;
 
+/** Whole Drive folders, which the page shows apart from the single files. */
+export const DRIVE_KIND = "drive";
+
+/** The folder a Google Drive link points to, or null when it is not a folder link. */
+export function driveFolderId(link: string) {
+  if (!URL.canParse(link)) return null;
+  const url = new URL(link);
+  if (url.protocol !== "https:" || url.hostname !== "drive.google.com") return null;
+  return url.pathname.match(/\/folders\/([\w-]{10,})\/?$/)?.[1] ?? null;
+}
+
 export const PLATFORMS = ["WhatsApp", "Instagram", "Facebook", "Telegram", "TikTok", "YouTube"] as const;
 export const TONES = ["Warm", "Exciting", "Short and simple", "Reverent"] as const;
 
@@ -76,7 +87,7 @@ export interface MediaFile {
   id: string;
   title: string;
   url: string;
-  kind: FileKind;
+  kind: FileKind | typeof DRIVE_KIND;
   added_by: string;
   created_at: string;
 }

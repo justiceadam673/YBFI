@@ -363,6 +363,9 @@ test("the media workspace is only for its team", async () => {
   for (const [path, body] of Object.entries(items)) made[path] = await ben.json("POST", path, body);
   assert.equal(made.media_tasks.stage, "idea");
   await ben.json("POST", "media_files", { ...items.media_files, url: "javascript:alert(1)" }, 400);
+  const folder = { title: "Drive", kind: "drive", url: "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMn?usp=sharing" };
+  await ben.json("POST", "media_files", { ...folder, url: "https://elsewhere.example/drive/folders/1AbCdEfGhIjKlMn" }, 400);
+  await ben.json("DELETE", `media_files/${(await ben.json("POST", "media_files", folder)).id}`);
   await ben.json("PATCH", `media_tasks/${made.media_tasks.id}`, { stage: "elsewhere" }, 400);
   assert.equal((await ben.json("PATCH", `media_tasks/${made.media_tasks.id}`, { stage: "doing" })).due, "2026-12-27");
 
