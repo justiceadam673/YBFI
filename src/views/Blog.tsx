@@ -1,6 +1,7 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { type FormEvent, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ArrowLeft, PenLine, Send } from "lucide-react";
@@ -209,6 +210,13 @@ const Blog = () => {
     queryKey: POSTS_KEY,
     queryFn: () => unwrap(api.get<BlogPost[]>("blog_posts")),
   });
+  // A link to one article: /blog?post=<id>
+  const linkedId = useSearchParams().get("post");
+  useEffect(() => {
+    const linked = data.find((post) => post.id === linkedId);
+    if (linked) setOpen(linked);
+    // Only when the articles first arrive, so that a later refresh does not reopen it.
+  }, [isPending, linkedId]);
   const show = (post: BlogPost | null) => {
     setOpen(post);
     window.scrollTo({ top: 0, behavior: "instant" });

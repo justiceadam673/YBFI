@@ -12,6 +12,8 @@ import { motion } from "motion/react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
+import { TeachingSources } from "@/components/TeachingSources";
+import { SOURCE_MARK, withSources, type TeachingSource } from "@/lib/teachings";
 import {
   Send,
   Loader2,
@@ -56,6 +58,7 @@ type Message = {
   content: string;
   timestamp: Date;
   mode?: string;
+  sources?: TeachingSource[];
 };
 
 type Conversation = {
@@ -72,6 +75,7 @@ type Favorite = {
   mode: string;
   savedAt: Date;
   query?: string;
+  sources?: TeachingSource[];
 };
 
 type AIMode = "scriptures" | "confessions" | "questions" | "problems" | "sermons";
@@ -300,6 +304,7 @@ const GospelBuddy = () => {
 
     // Clean text for speech (remove markdown)
     const cleanText = text
+      .replace(new RegExp(`\\s?${SOURCE_MARK.source}`, "g"), "")
       .replace(/\*\*(.*?)\*\*/g, "$1")
       .replace(/\*(.*?)\*/g, "$1")
       .replace(/#{1,6}\s/g, "")
@@ -442,7 +447,7 @@ const GospelBuddy = () => {
     setIsLoading(true);
 
     try {
-      const { data, error } = await api.post<{ response: string }>("gospel-buddy", {
+      const { data, error } = await api.post<{ response: string; sources: TeachingSource[] }>("gospel-buddy", {
         message: currentInput,
         mode: activeMode,
         history: messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
@@ -454,6 +459,7 @@ const GospelBuddy = () => {
         id: generateId(),
         role: "assistant",
         content: data.response,
+        sources: data.sources,
         timestamp: new Date(),
         mode: activeMode,
       };
@@ -470,6 +476,9 @@ const GospelBuddy = () => {
       setIsLoading(false);
     }
   };
+
+  const shareable = ({ content, sources }: { content: string; sources?: TeachingSource[] }) =>
+    withSources(content, sources, window.location.origin);
 
   const copyToClipboard = async (text: string, id: string) => {
     await navigator.clipboard.writeText(text);
@@ -510,6 +519,7 @@ const GospelBuddy = () => {
       mode: message.mode || activeMode,
       savedAt: new Date(),
       query,
+      sources: message.sources,
     };
     setFavorites((prev) => [newFavorite, ...prev]);
     toast({
@@ -632,7 +642,7 @@ const GospelBuddy = () => {
         {/* Hero Section */}
         <PageHeading
           title="GospelBuddy"
-          intro="Your AI companion for scripture, confessions and questions about faith."
+          intro="Your AI companion for scripture, confessions and questions about faith, drawing on the messages taught at YBFI."
           className="bg-brand text-white"
         >
               {/* Action Buttons */}
@@ -757,14 +767,15 @@ const GospelBuddy = () => {
                                 </p>
                               )}
                               <div className="text-sm max-h-40 overflow-y-auto">
-                                <MarkdownRenderer content={fav.content.substring(0, 500) + (fav.content.length > 500 ? "..." : "")} />
+                                <MarkdownRenderer content={fav.content.substring(0, 500) + (fav.content.length > 500 ? "..." : "")} sources={fav.sources} />
                               </div>
+                              <TeachingSources sources={fav.sources} />
                               <div className="flex items-center gap-2 mt-3 pt-2 border-t border-border/50">
                                 <Button
                                   variant="ghost"
                                   size="sm"
                                   className="h-10 px-3"
-                                  onClick={() => copyToClipboard(fav.content, fav.id)}
+                                  onClick={() => copyToClipboard(shareable(fav), fav.id)}
                                 >
                                   <Copy className="h-3 w-3 mr-1" />
                                   Copy
@@ -782,7 +793,7 @@ const GospelBuddy = () => {
                                   variant="ghost"
                                   size="sm"
                                   className="h-10 px-3"
-                                  onClick={() => shareToWhatsApp(fav.content)}
+                                  onClick={() => shareToWhatsApp(shareable(fav))}
                                 >
                                   <MessageCircle className="h-3 w-3 mr-1" />
                                   Share
@@ -858,7 +869,10 @@ const GospelBuddy = () => {
                         }`}
                       >
                       {message.role === "assistant" ? (
-                        <MarkdownRenderer content={message.content} />
+                        <>
+                          <MarkdownRenderer content={message.content} sources={message.sources} />
+                          <TeachingSources sources={message.sources} />
+                        </>
                       ) : (
                         <div className="whitespace-pre-wrap leading-relaxed">
                           {message.content}
@@ -870,7 +884,7 @@ const GospelBuddy = () => {
                             variant="ghost"
                             size="sm"
                             className="h-10 px-3"
-                            onClick={() => copyToClipboard(message.content, message.id)}
+                            onClick={() => copyToClipboard(shareable(message), message.id)}
                           >
                             {copiedId === message.id ? (
                               <Check className="h-3 w-3 mr-1" />
@@ -923,7 +937,7 @@ const GospelBuddy = () => {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start">
-                              <DropdownMenuItem onClick={() => shareToWhatsApp(message.content)}>
+                              <DropdownMenuItem onClick={() => shareToWhatsApp(shareable(message))}>
                                 <MessageCircle className="h-4 w-4 mr-2" />
                                 WhatsApp
                               </DropdownMenuItem>
@@ -951,7 +965,7 @@ const GospelBuddy = () => {
                       <div className="rounded-3xl rounded-bl-lg bg-card px-5 py-4">
                         <div className="flex items-center gap-2">
                           <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span className="text-sm text-muted-foreground">Searching the scriptures...</span>
+                          <span className="text-sm text-muted-foreground">Searching the scriptures and our messages...</span>
                         </div>
                       </div>
                     </div>
