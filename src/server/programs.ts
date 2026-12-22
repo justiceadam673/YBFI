@@ -43,9 +43,9 @@ export const registrationInput = z.object({
 export const walkInInput = z.object({ program_id: text(60), email: email.or(z.literal("")).nullish(), ...person });
 
 /** What an admin may change on a registration. */
-export const adminPatch = z.object({ email, ...person, tag_status: z.enum(["pending", "approved"]), notify: z.literal(true) });
+export const adminPatch = z.object({ email, ...person, tag_status: z.enum(["pending", "approved"]), is_coordinator: z.boolean(), notify: z.literal(true) });
 
-/** What members may change on their own registration. Never the role or the approval. */
+/** What members may change on their own registration. Never the role, the approval or being a coordinator. */
 export const ownerPatch = z.object({
   photo_url: file,
   tag_design: z.number().int().min(1).max(DESIGN_COUNT).nullable(),

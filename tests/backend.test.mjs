@@ -199,6 +199,12 @@ test("members can't approve themselves; admins can approve, notify and remove", 
   await ada.json("PATCH", `registrations/${mine.id}`, { role: "Pastor" }, 403);
   await ben.json("PATCH", `registrations/${mine.id}`, { notice_seen: true }, 403);
   await ben.json("PATCH", `registrations/${mine.id}`, { tag_design: 5 }, 403);
+  await ada.json("PATCH", `registrations/${mine.id}`, { is_coordinator: true }, 403);
+  await ada.json("PATCH", `registrations/${mine.id}`, { tag_design: 5, is_coordinator: true });
+  assert.ok(!(await ada.json("GET", "registrations?mine=1")).find((r) => r.id === mine.id).is_coordinator);
+  const eager = await ben.json("POST", "registrations", { ...form(program), role: "Coordinator", is_coordinator: true });
+  assert.ok(!eager.is_coordinator);
+  assert.equal((await admin.json("PATCH", `registrations/${mine.id}`, { is_coordinator: true })).is_coordinator, true);
   for (const wrong of [0, 1001, 2.5, "7"]) await ada.json("PATCH", `registrations/${mine.id}`, { tag_design: wrong }, 400);
   assert.equal((await ada.json("PATCH", `registrations/${mine.id}`, { tag_design: 1000 })).tag_design, 1000);
   assert.equal((await ada.json("PATCH", `registrations/${mine.id}`, { tag_design: null })).tag_design, null);

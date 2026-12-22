@@ -19,7 +19,7 @@ import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import { isApproved, type Participant, toTagData } from "@/lib/participants";
 
-type Filter = "waiting" | "approved" | "all";
+type Filter = "waiting" | "approved" | "coordinators" | "all";
 type OpenDialog = { kind: "walk-in" } | { kind: "edit" | "tag" | "remove"; person: Participant };
 
 const QUERY_KEY = ["admin-participants"];
@@ -28,6 +28,7 @@ const ALL_PROGRAMS = "all";
 const emptyText: Record<Filter, string> = {
   waiting: "Nobody is waiting for approval.",
   approved: "No approved participants yet.",
+  coordinators: "No coordinators yet. Open the menu beside a person to make them one.",
   all: "No registrations yet.",
 };
 
@@ -108,11 +109,12 @@ const AdminParticipants = () => {
   );
   const waiting = found.filter((person) => !isApproved(person));
   const approved = found.filter(isApproved);
+  const coordinators = found.filter((person) => person.is_coordinator);
   // Open on whoever needs a decision, and stay there while they are being approved.
   const [startFilter, setStartFilter] = useState<Filter | null>(null);
   if (!isPending && !startFilter) setStartFilter(waiting.length ? "waiting" : "all");
   const filter = chosenFilter ?? startFilter ?? "waiting";
-  const shown = { waiting, approved, all: found }[filter];
+  const shown = { waiting, approved, coordinators, all: found }[filter];
 
   const busyId = update.isPending ? update.variables.person.id : emailTag.isPending ? emailTag.variables.id : null;
   const removing = dialog?.kind === "remove" ? dialog.person : null;
@@ -145,6 +147,7 @@ const AdminParticipants = () => {
             items={[
               { key: "waiting", label: "Waiting", count: waiting.length },
               { key: "approved", label: "Approved", count: approved.length },
+              { key: "coordinators", label: "Coordinators", count: coordinators.length },
               { key: "all", label: "Everyone", count: found.length },
             ]}
           />
@@ -194,6 +197,13 @@ const AdminParticipants = () => {
                   }
                   onEmailTag={() => emailTag.mutate(person)}
                   onViewTag={() => setDialog({ kind: "tag", person })}
+                  onToggleCoordinator={() =>
+                    update.mutate({
+                      person,
+                      changes: { is_coordinator: !person.is_coordinator },
+                      done: person.is_coordinator ? `${person.name} is no longer a coordinator.` : `${person.name} is now a coordinator.`,
+                    })
+                  }
                   onEdit={() => setDialog({ kind: "edit", person })}
                   onRemove={() => setDialog({ kind: "remove", person })}
                 />

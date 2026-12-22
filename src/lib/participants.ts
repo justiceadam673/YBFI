@@ -13,6 +13,7 @@ export interface Participant {
   role: string | null;
   tag_status: string | null;
   tag_design?: number | null;
+  is_coordinator?: boolean;
   tag_sent_at: string | null;
   tag_notified_at?: string | null;
   created_at: string;
@@ -53,4 +54,5 @@ export const toTagData = (person: Participant): ParticipantTagData => ({
   role: person.role,
   tagStatus: person.tag_status,
   tagDesign: person.tag_design,
+  isCoordinator: Boolean(person.is_coordinator),
 });

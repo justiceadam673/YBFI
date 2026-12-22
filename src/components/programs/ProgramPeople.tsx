@@ -24,12 +24,13 @@ export const ProgramPeople = ({ program }: { program: Program }) => {
   const copy = async () => {
     const cell = (value?: string | null) => (value || "-").replace(/[\t\r\n]+/g, " ");
     const rows = [
-      ["Name", "Email", "Phone", "Gender", "Role", "Denomination", "Special request", ...questions.map((item) => item.label), "Registered"],
+      ["Name", "Email", "Phone", "Gender", "Coordinator", "Role", "Denomination", "Special request", ...questions.map((item) => item.label), "Registered"],
       ...data.map((person) => [
         person.name,
         realEmail(person),
         person.phone,
         person.gender,
+        person.is_coordinator ? "Yes" : "No",
         person.role,
         person.denomination,
         person.special_request,
@@ -79,7 +80,7 @@ export const ProgramPeople = ({ program }: { program: Program }) => {
                 <div className="min-w-0 [overflow-wrap:anywhere]">
                   <p className="font-bold">{person.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {[person.role || DEFAULT_ROLE, person.gender, person.phone, realEmail(person)].filter(Boolean).join(" · ")}
+                    {[person.is_coordinator && "Coordinator", person.role || DEFAULT_ROLE, person.gender, person.phone, realEmail(person)].filter(Boolean).join(" · ")}
                   </p>
                 </div>
               </div>
