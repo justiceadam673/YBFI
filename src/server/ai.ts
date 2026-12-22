@@ -1,18 +1,25 @@
 import "server-only";
 import { HttpError } from "./http";
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
+/** `image` is a JPEG picture in base64, sent along with the text. */
+type ChatMessage = { role: "user" | "assistant"; content: string; image?: string };
+/** `schema` is a JSON Schema: with it, the answer is JSON of that shape. */
+type AskOptions = { maxTokens: number; temperature?: number; schema?: object };
 
 const MODELS = [...new Set([process.env.GEMINI_MODEL || "gemini-flash-lite-latest", "gemini-flash-latest"])];
 
 /** Calls Google's Gemini API directly. The key stays on the server. A busy or failing model hands over to the next one. */
-export async function askAi(system: string, messages: ChatMessage[], options: { maxTokens: number; temperature?: number }) {
+export async function askAi(system: string, messages: ChatMessage[], options: AskOptions) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new HttpError(503, "The AI helper is not set up yet. Please try again later.");
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
-    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-    generationConfig: { maxOutputTokens: options.maxTokens, temperature: options.temperature },
+    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }, ...(m.image ? [{ inlineData: { mimeType: "image/jpeg", data: m.image } }] : [])] })),
+    generationConfig: {
+      maxOutputTokens: options.maxTokens,
+      temperature: options.temperature,
+      responseFormat: options.schema && { text: { mimeType: "APPLICATION_JSON", schema: options.schema } },
+    },
   });
   let busy = false;
   for (const model of MODELS) {
@@ -37,7 +44,7 @@ export async function askAi(system: string, messages: ChatMessage[], options: { 
       busy = true;
     }
   }
-  if (busy) throw new HttpError(503, "GospelBuddy is busy. Please try again in a moment.");
+  if (busy) throw new HttpError(503, "The AI helper is busy. Please try again in a moment.");
   throw new HttpError(502, "The AI helper could not answer. Please try again.");
 }
 

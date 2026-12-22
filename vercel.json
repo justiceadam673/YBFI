@@ -5,6 +5,26 @@
     {
       "path": "/api/cron/reminders",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/mailings",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/mailings",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/mailings",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/mailings",
+      "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/cron/mailings",
+      "schedule": "0 20 * * *"
     }
   ],
   "regions": [

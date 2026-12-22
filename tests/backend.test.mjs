@@ -454,6 +454,18 @@ test("the money record is private, in dollars, and counts giving and saving", as
   assert.equal((await ben.json("GET", "tracker")).days[day]?.money.giving, undefined);
 });
 
+test("letters are only for admins, and the letterhead keeps what was saved", async () => {
+  const details = { motto: "M", phone: "1", email: "a@example.com", address: "Jos", website: "https://example.com", telegram: "", whatsapp: "", signatory: "Ada", role: "Lead" };
+  const calls = [["GET", "letters/letterhead"], ["PUT", "letters/letterhead", details], ["POST", "letters/edit", { text: "Dear Sir, we are glad to write.", level: "correct" }], ["POST", "letters/read", { image: "AAAA" }]];
+  for (const [method, path, body] of calls) {
+    await visitor.json(method, path, body, 401);
+    await ada.json(method, path, body, 403);
+  }
+  await admin.json("PUT", "letters/letterhead", { ...details, website: "javascript:alert(1)" }, 400);
+  await admin.json("PUT", "letters/letterhead", details);
+  assert.deepEqual(await admin.json("GET", "letters/letterhead"), details);
+});
+
 test("the media workspace is only for its team", async () => {
   const items = {
     media_tasks: { title: "Flyer", kind: "flyer", due: "2026-12-27", link: "https://drive.google.com/x" },
@@ -495,4 +507,29 @@ test("the media workspace is only for its team", async () => {
   for (const path of Object.keys(items)) await ben.json("DELETE", `${path}/${made[path].id}`);
   await admin.json("PUT", `users/${benId}/media-team`, { member: false });
   await ben.json("GET", "media_tasks", undefined, 403);
+});
+
+test("only admins message many people, and an opt-out is always kept", async () => {
+  const message = { channel: "whatsapp", body: "Hello {name}", audience: "Test", people: [
+    { name: "Ada", to: "2348031234567" }, { name: null, to: "+234 803 123 4567" }, { name: "Ben", to: "2348051234567" }, { name: "Bad", to: "12" },
+  ] };
+  for (const [method, path, body] of [["GET", "mailings"], ["POST", "mailings", message], ["GET", "opt-outs"], ["POST", "opt-outs", { channel: "email", to: "a@example.com" }], ["POST", "mailings/test", { subject: "S", body: "B" }]]) {
+    await visitor.json(method, path, body, 401);
+    await ada.json(method, path, body, 403);
+  }
+  await admin.json("POST", "opt-outs", { channel: "whatsapp", to: "0805 123 4567" });
+  const mailing = await admin.json("POST", "mailings", message);
+  assert.deepEqual(mailing.counts, { waiting: 1, opted_out: 1 });
+  await ada.json("GET", `mailings/${mailing.id}/people`, undefined, 403);
+  const [first] = (await admin.json("GET", `mailings/${mailing.id}/people`)).filter((person) => person.status === "waiting");
+  assert.deepEqual([first.name, first.to], ["Ada", "2348031234567"]);
+  await ada.json("PATCH", `mailings/${mailing.id}/people/${first.id}`, { status: "sent" }, 403);
+  await admin.json("PATCH", `mailings/${mailing.id}/people/${first.id}`, { status: "sent" });
+  await admin.json("POST", `mailings/${mailing.id}/send`, {}, 400);
+  const listed = (await admin.json("GET", "mailings")).mailings.find((item) => item.id === mailing.id);
+  assert.deepEqual(listed.counts, { sent: 1, opted_out: 1 });
+  await admin.json("DELETE", "opt-outs?channel=whatsapp&to=2348051234567");
+  // A WhatsApp record's id must not work as an email link, and guesses get nothing.
+  await visitor.json("POST", `unsubscribe/${first.id}`, {}, 404);
+  await visitor.json("GET", "cron/mailings", undefined, 401);
 });
