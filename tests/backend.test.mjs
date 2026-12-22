@@ -409,3 +409,28 @@ test("the media workspace is only for its team", async () => {
   await admin.json("PUT", `users/${benId}/media-team`, { member: false });
   await ben.json("GET", "media_tasks", undefined, 403);
 });
+
+test("only admins message many people, and an opt-out is always kept", async () => {
+  const message = { channel: "whatsapp", body: "Hello {name}", audience: "Test", people: [
+    { name: "Ada", to: "2348031234567" }, { name: null, to: "+234 803 123 4567" }, { name: "Ben", to: "2348051234567" }, { name: "Bad", to: "12" },
+  ] };
+  for (const [method, path, body] of [["GET", "mailings"], ["POST", "mailings", message], ["GET", "opt-outs"], ["POST", "opt-outs", { channel: "email", to: "a@example.com" }], ["POST", "mailings/test", { subject: "S", body: "B" }]]) {
+    await visitor.json(method, path, body, 401);
+    await ada.json(method, path, body, 403);
+  }
+  await admin.json("POST", "opt-outs", { channel: "whatsapp", to: "0805 123 4567" });
+  const mailing = await admin.json("POST", "mailings", message);
+  assert.deepEqual(mailing.counts, { waiting: 1, opted_out: 1 });
+  await ada.json("GET", `mailings/${mailing.id}/people`, undefined, 403);
+  const [first] = (await admin.json("GET", `mailings/${mailing.id}/people`)).filter((person) => person.status === "waiting");
+  assert.deepEqual([first.name, first.to], ["Ada", "2348031234567"]);
+  await ada.json("PATCH", `mailings/${mailing.id}/people/${first.id}`, { status: "sent" }, 403);
+  await admin.json("PATCH", `mailings/${mailing.id}/people/${first.id}`, { status: "sent" });
+  await admin.json("POST", `mailings/${mailing.id}/send`, {}, 400);
+  const listed = (await admin.json("GET", "mailings")).mailings.find((item) => item.id === mailing.id);
+  assert.deepEqual(listed.counts, { sent: 1, opted_out: 1 });
+  await admin.json("DELETE", "opt-outs?channel=whatsapp&to=2348051234567");
+  // A WhatsApp record's id must not work as an email link, and guesses get nothing.
+  await visitor.json("POST", `unsubscribe/${first.id}`, {}, 404);
+  await visitor.json("GET", "cron/mailings", undefined, 401);
+});

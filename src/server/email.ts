@@ -2,6 +2,7 @@ import "server-only";
 import { createTransport } from "nodemailer";
 import { formatDayRange } from "@/lib/dates";
 import { MINISTRY_LOGO, MINISTRY_NAME, ministryLinks } from "@/lib/ministry";
+import { personalise } from "@/lib/outreach";
 import { FLAME, INK, WHITE } from "@/lib/tagArt";
 import { tagArtFor } from "@/lib/tagDesigns";
 
@@ -24,6 +25,23 @@ const gmail = () => {
 };
 
 export const emailConfigured = () => Boolean(gmail() || process.env.RESEND_API_KEY);
+
+export const gmailConfigured = () => Boolean(gmail());
+
+/** One open connection to Gmail for sending many emails in a row. Errors are passed on as Gmail gave them. */
+export function openGmail() {
+  const account = gmail();
+  if (!account) throw new Error("Email is not set up yet.");
+  const transport = createTransport({
+    host: "smtp.gmail.com", port: 465, secure: true, auth: account, pool: true, maxConnections: 1,
+    connectionTimeout: 10_000, socketTimeout: 20_000,
+  });
+  return {
+    send: (to: string, message: { subject: string; html: string; text: string; headers?: Record<string, string> }) =>
+      transport.sendMail({ from: { name: "YBFI", address: account.user }, to: { name: "", address: to }, ...message }),
+    close: () => transport.close(),
+  };
+}
 
 export async function sendEmail(to: string, message: { subject: string; html: string }) {
   const subject = message.subject.replace(/[\r\n]+/g, " ");
@@ -53,12 +71,12 @@ export async function sendEmail(to: string, message: { subject: string; html: st
 const button = (href: string, label: string) =>
   `<p style="margin:24px 0;"><a href="${esc(href)}" style="display:inline-block;background:#2459d6;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:600;">${esc(label)}</a></p>`;
 
-function layout(title: string, body: string, width = 600) {
+function layout(title: string, body: string, width = 600, footer = "") {
   return `<!DOCTYPE html><html><body style="margin:0;padding:32px 16px;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;color:#475569;line-height:1.6;">
 <div style="max-width:${width}px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;">
 <div style="background:#0f172a;padding:28px 32px;"><div style="color:#fcd34d;font-size:12px;letter-spacing:3px;font-weight:700;">YBFI</div><h1 style="margin:8px 0 0;color:#fff;font-size:24px;">${esc(title)}</h1></div>
 <div style="padding:32px;">${body}</div>
-<div style="padding:20px 32px;background:#f8fafc;color:#94a3b8;font-size:12px;text-align:center;">Young Builders Foundation International</div>
+<div style="padding:20px 32px;background:#f8fafc;color:#94a3b8;font-size:12px;text-align:center;">Young Builders Foundation International${footer}</div>
 </div></body></html>`;
 }
 
@@ -96,6 +114,31 @@ export function registrationReportEmail(title: string, rows: any[]) {
   return {
     subject: `Registration report: ${title}`,
     html: layout(`${title}: ${rows.length} registered`, `<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr>${head.map((h) => `<th ${cell}>${h}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="7" ${cell}>No registrations yet.</td></tr>`}</tbody></table>`, 840),
+  };
+}
+
+/** Text typed by an admin as safe HTML: blank lines make paragraphs and web addresses become links. */
+const paragraphs = (text: string) =>
+  text.trim().split(/\n\s*\n/).map((part) => {
+    const html = part.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)])/)
+      .map((piece, index) => (index % 2 ? `<a href="${esc(piece)}" style="color:#1023d5;">${esc(piece)}</a>` : esc(piece)))
+      .join("");
+    return `<p style="margin:0 0 16px;overflow-wrap:anywhere;">${html.replace(/\n/g, "<br>")}</p>`;
+  }).join("");
+
+/** An email an admin wrote to many people. `personId` makes the link that stops these emails. */
+export function mailingEmail(mailing: { subject: string; body: string }, name: string | null, personId: string | null) {
+  const subject = personalise(mailing.subject, name).replace(/[\r\n]+/g, " ");
+  const body = personalise(mailing.body, name);
+  const stop = `${siteUrl()}/unsubscribe/${personId ?? "test"}`;
+  const headers: Record<string, string> = personId
+    ? { "List-Unsubscribe": `<${siteUrl()}/api/unsubscribe/${personId}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+    : {};
+  return {
+    subject,
+    html: layout(subject, paragraphs(body), 600, `<br>Don't want these emails? <a href="${esc(stop)}" style="color:#475569;">Stop them here</a>.`),
+    text: `${body.trim()}\n\nYoung Builders Foundation International\nStop these emails: ${stop}`,
+    headers,
   };
 }
 
