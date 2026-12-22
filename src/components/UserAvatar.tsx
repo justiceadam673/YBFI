@@ -1,6 +1,9 @@
+"use client";
+
+import { uploadFile } from "@/lib/api";
 import { useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from '@/hooks/useAuth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -33,7 +36,7 @@ import {
 } from 'lucide-react';
 
 const UserAvatar = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user, profile, isAdmin, signOut, updateProfile, isLoading } = useAuth();
   const [showProfileDialog, setShowProfileDialog] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -54,7 +57,7 @@ const UserAvatar = () => {
 
   if (!user) {
     return (
-      <Link to="/auth">
+      <Link href="/auth">
         <Button variant="outline" size="sm" className="transition-smooth">
           Sign In
         </Button>
@@ -69,7 +72,7 @@ const UserAvatar = () => {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/');
+    router.push('/');
     toast({ title: 'Signed out successfully' });
   };
 
@@ -101,32 +104,10 @@ const UserAvatar = () => {
     setIsUploading(true);
 
     try {
-      // Generate unique filename
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`;
-
-      // Delete old avatar if exists
-      if (profile?.avatar_url) {
-        const oldPath = profile.avatar_url.split('/avatars/')[1];
-        if (oldPath) {
-          await supabase.storage.from('avatars').remove([oldPath]);
-        }
-      }
-
-      // Upload new avatar
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, file, { upsert: true });
-
+      const { data: url, error: uploadError } = await uploadFile(file, 'avatar');
       if (uploadError) throw uploadError;
 
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(fileName);
-
-      // Update profile
-      const { error: updateError } = await updateProfile({ avatar_url: publicUrl });
+      const { error: updateError } = await updateProfile({ avatar_url: url });
       if (updateError) throw updateError;
 
       toast({ title: 'Avatar updated successfully!' });
@@ -205,7 +186,7 @@ const UserAvatar = () => {
             Edit Profile
           </DropdownMenuItem>
           {isAdmin && (
-            <DropdownMenuItem onClick={() => navigate('/admin-users')}>
+            <DropdownMenuItem onClick={() => router.push('/admin-users')}>
               <Shield className="mr-2 h-4 w-4" />
               Manage Users
             </DropdownMenuItem>

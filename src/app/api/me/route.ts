@@ -1,0 +1,47 @@
+import { z } from "zod";
+import { getAccount, requireUser } from "@/server/auth";
+import { col, now, type Doc } from "@/server/db";
+import { deleteFiles } from "@/server/files";
+import { HttpError, readBody, route } from "@/server/http";
+import { fields } from "@/server/resources";
+
+const view = (account: Doc) => ({
+  user: { id: account._id, email: account.email ?? "" },
+  is_admin: account.role === "admin",
+  profile: {
+    id: account._id,
+    user_id: account._id,
+    display_name: account.display_name ?? null,
+    avatar_url: account.avatar_url ?? null,
+    bio: account.bio ?? null,
+    phone: account.phone ?? null,
+    location: account.location ?? null,
+    created_at: account.created_at,
+    updated_at: account.updated_at,
+  },
+});
+
+/** Who is signed in, or null. */
+export const GET = route(async () => {
+  const account = await getAccount();
+  return Response.json(account ? view(account) : null);
+});
+
+const schema = z.object({
+  display_name: fields.text(50),
+  bio: fields.optional(1000),
+  phone: fields.optional(40),
+  location: fields.optional(200),
+  avatar_url: fields.optionalFile,
+});
+
+export const PATCH = route(async (request) => {
+  const user = await requireUser();
+  const raw = await readBody(request, z.record(z.string(), z.unknown()));
+  const parsed = schema.partial().parse(raw);
+  const changes = Object.fromEntries(Object.entries(parsed).filter(([key]) => key in raw));
+  if (!Object.keys(changes).length) throw new HttpError(400, "Nothing to change");
+  const account = await (await col("users")).findOneAndUpdate({ _id: user.id }, { $set: { ...changes, updated_at: now() } }, { returnDocument: "after" });
+  if ("avatar_url" in changes && user.avatar_url !== changes.avatar_url) await deleteFiles(user.avatar_url);
+  return view(account!);
+});

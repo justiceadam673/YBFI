@@ -1,13 +1,16 @@
+"use client";
+
+import { api } from "@/lib/api";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { Send, Heart, MapPin, Phone, Mail, ExternalLink, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import logo from "@/assets/ybf-logo.jpeg";
+
+const logo = "/images/ybf-logo.jpeg";
 
 const Footer = () => {
   const { user, profile } = useAuth();
@@ -60,15 +63,7 @@ const Footer = () => {
 
     setIsSubmitting(true);
     
-    const { error } = await supabase
-      .from('testimonies')
-      .insert([
-        {
-          name: submitterName,
-          testimony: testimony.trim(),
-          approved: true,
-        }
-      ]);
+    const { error } = await api.post('testimonies', { testimony: testimony.trim() });
 
     setIsSubmitting(false);
 
@@ -116,7 +111,7 @@ const Footer = () => {
         <div className="grid lg:grid-cols-4 md:grid-cols-2 gap-12 mb-12">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <Link to="/" className="flex items-center gap-3 mb-6">
+            <Link href="/" className="flex items-center gap-3 mb-6">
               <img src={logo} alt="YBFI Logo" className="h-12 w-12 rounded-xl shadow-lg" />
               <span className="font-display font-bold text-xl">YBFI</span>
             </Link>
@@ -142,7 +137,7 @@ const Footer = () => {
               {quickLinks.map((link) => (
                 <li key={link.path}>
                   <Link 
-                    to={link.path} 
+                    href={link.path} 
                     className="text-background/70 hover:text-accent transition-colors text-sm"
                   >
                     {link.name}
@@ -159,7 +154,7 @@ const Footer = () => {
               {resources.map((link) => (
                 <li key={link.path}>
                   <Link 
-                    to={link.path} 
+                    href={link.path} 
                     className="text-background/70 hover:text-accent transition-colors text-sm"
                   >
                     {link.name}
