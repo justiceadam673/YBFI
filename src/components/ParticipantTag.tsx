@@ -5,9 +5,11 @@ import { toPng } from "html-to-image";
 import { BadgeCheck, Camera, Download, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { TagArtwork } from "@/components/TagArtwork";
+import { TagQrCode } from "@/components/TagQrCode";
 import { Button } from "@/components/ui/button";
 import { api, uploadFile } from "@/lib/api";
 import { formatDayRange } from "@/lib/dates";
+import { MINISTRY_LOGO, MINISTRY_NAME, ministryLinks } from "@/lib/ministry";
 import { makeTagArt } from "@/lib/tagArt";
 
 /** Shrinks text until it fits within maxHeight, so long names and roles stay fully visible. */
@@ -18,6 +20,8 @@ function useAutoFitText<Element extends HTMLElement>(text: string, maxPx: number
     const fit = () => {
       const element = ref.current;
       if (!element) return;
+      // Reduced-motion styles give everything a tiny transition, which would make each measurement one step old.
+      element.style.transition = "none";
       let size = maxPx;
       element.style.fontSize = `${size}px`;
       while (size > minPx && (element.scrollHeight > maxHeight || element.scrollWidth > element.clientWidth)) {
@@ -83,16 +87,12 @@ const ParticipantTag = ({ data, allowUpload = true, allowDownload, onPhotoSaved 
   const art = useMemo(() => makeTagArt(data.participantCode), [data.participantCode]);
   const { base, onBase, accent, onAccent } = art.palette;
 
-  const roleRef = useAutoFitText<HTMLParagraphElement>(role, 22, 11, 52);
-  const codeRef = useAutoFitText<HTMLParagraphElement>(data.participantCode, 25, 14, 40);
-  const nameRef = useAutoFitText<HTMLHeadingElement>(data.name, 42, 17, 84);
+  const roleRef = useAutoFitText<HTMLParagraphElement>(role, 17, 11, 44);
+  const codeRef = useAutoFitText<HTMLParagraphElement>(data.participantCode, 23, 12, 36);
+  const nameRef = useAutoFitText<HTMLHeadingElement>(data.name, 40, 17, 82);
+  const titleRef = useAutoFitText<HTMLParagraphElement>(data.programTitle, 27, 14, 66);
 
-  const details = [
-    data.startDate && { label: "Date", value: formatDayRange(data.startDate, data.endDate) },
-    data.location && { label: "Place", value: data.location },
-    data.phone && { label: "Phone", value: data.phone },
-    data.denomination && { label: "Church", value: data.denomination },
-  ].filter((item): item is { label: string; value: string } => Boolean(item));
+  const dates = data.startDate ? formatDayRange(data.startDate, data.endDate) : null;
 
   const savePhoto = async (file: File) => {
     if (!PHOTO_TYPES.includes(file.type)) {
@@ -138,57 +138,72 @@ const ParticipantTag = ({ data, allowUpload = true, allowDownload, onPhotoSaved 
         className="relative w-[350px] max-w-full overflow-hidden rounded-[28px]"
         style={{ backgroundColor: base, color: onBase }}
       >
-        <div className="relative flex h-[290px] items-end justify-center overflow-hidden">
+        {/* The slot for a lanyard */}
+        <div className="mx-auto mt-4 h-3 w-16 rounded-full bg-white shadow-[inset_0_0_0_2px_rgb(10_13_36/0.15)]" />
+        <div className="flex items-center gap-3 px-6 pb-4 pt-4">
+          <img src={MINISTRY_LOGO} alt="" className="h-12 w-12 shrink-0 rounded-xl" />
+          <p className="text-[15px] font-extrabold leading-tight [font-stretch:110%]">{MINISTRY_NAME}</p>
+        </div>
+
+        <div className="relative flex h-[236px] items-center justify-center overflow-hidden">
           <TagArtwork art={art} />
-          {/* The slot for a lanyard */}
-          <div className="absolute left-1/2 top-4 h-3 w-16 -translate-x-1/2 rounded-full bg-white" />
           <div
-            className="relative mb-6 flex h-[196px] w-[196px] items-center justify-center overflow-hidden rounded-[44px]"
+            className="relative flex h-[192px] w-[192px] items-center justify-center overflow-hidden rounded-[44px]"
             style={{ backgroundColor: accent, color: onAccent, border: `8px solid ${base}` }}
           >
             {photo ? (
               <img src={photo} alt={data.name} crossOrigin="anonymous" className="h-full w-full object-cover" />
             ) : (
-              <span aria-hidden="true" className="type-massive text-[84px]">
+              <span aria-hidden="true" className="type-massive text-[72px]">
                 {initials(data.name)}
               </span>
             )}
           </div>
         </div>
 
-        <div className="relative px-6 py-3 text-center" style={{ backgroundColor: accent, color: onAccent }}>
-          <p ref={roleRef} className="font-extrabold leading-tight [overflow-wrap:anywhere]">
+        <div className="px-6 pb-5 pt-5">
+          <h3 ref={nameRef} className="font-black leading-none tracking-tight [font-stretch:110%] [overflow-wrap:break-word]">
+            {data.name}
+          </h3>
+          <p ref={roleRef} className="mt-2 font-bold leading-tight [overflow-wrap:anywhere]">
             {role}
           </p>
         </div>
 
-        <div className="relative px-6 pb-6 pt-5">
-          <h3 ref={nameRef} className="font-black leading-none tracking-tight [font-stretch:110%] [overflow-wrap:break-word]">
-            {data.name}
-          </h3>
-          <p className="mt-3 text-[15px] font-bold leading-snug [overflow-wrap:anywhere]">{data.programTitle}</p>
+        <div className="px-6 py-4" style={{ backgroundColor: accent, color: onAccent }}>
+          <p ref={titleRef} className="font-black leading-[1.1] tracking-tight [font-stretch:110%] [overflow-wrap:break-word]">
+            {data.programTitle}
+          </p>
+          {(dates || data.location) && (
+            <p className="mt-2 text-[13px] font-semibold leading-snug [overflow-wrap:anywhere]">
+              {[dates, data.location].filter(Boolean).join(" · ")}
+            </p>
+          )}
+        </div>
 
-          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[13px] leading-snug">
-            {details.map((item) => (
-              <div key={item.label} className="min-w-0">
-                <dt>{item.label}</dt>
-                <dd className="font-bold [overflow-wrap:anywhere]">{item.value}</dd>
+        <div className="px-6 pb-6 pt-5">
+          <div className="flex items-center gap-4 rounded-2xl bg-white p-3 text-[#0a0d24]">
+            <TagQrCode code={data.participantCode} className="h-[76px] w-[76px] shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold">Participant ID</p>
+              <p ref={codeRef} className="whitespace-nowrap font-black leading-tight tabular-nums">
+                {data.participantCode}
+              </p>
+              {approved && (
+                <p className="mt-1 flex items-center gap-1 text-[11px] font-bold">
+                  <BadgeCheck className="h-4 w-4" /> Approved
+                </p>
+              )}
+            </div>
+          </div>
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px] leading-snug">
+            {ministryLinks.map((link) => (
+              <div key={link.label} className="contents">
+                <dt>{link.label}</dt>
+                <dd className="font-bold [overflow-wrap:anywhere]">{link.handle}</dd>
               </div>
             ))}
           </dl>
-
-          <div className="mt-5 rounded-2xl bg-white px-4 py-3 text-[#0a0d24]">
-            <p className="text-[11px] font-semibold">Participant ID</p>
-            <p ref={codeRef} className="whitespace-nowrap font-black leading-tight tabular-nums tracking-wide">{data.participantCode}</p>
-          </div>
-          <div className="mt-4 flex items-center justify-between gap-3 text-[11px] font-bold">
-            <span>Young Builders Foundation Intl.</span>
-            {approved && (
-              <span className="flex shrink-0 items-center gap-1">
-                <BadgeCheck className="h-4 w-4" /> Approved
-              </span>
-            )}
-          </div>
         </div>
       </div>
 

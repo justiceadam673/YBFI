@@ -166,7 +166,7 @@ test("anonymous prayers never show who asked, and count each member once", async
 test("registration: tag, one per person, limit and deadline", async () => {
   const program = await newProgram({ max_participants: 2 });
   const mine = await ada.json("POST", "registrations", form(program, { tag_status: "approved", photo_url: "/images/x.png" }));
-  assert.match(mine.participant_code, /^EMER-FAO/);
+  assert.match(mine.participant_code, /^YBFI-[A-Z]{1,4}\d\d-\d{3,}$/);
   assert.equal(mine.tag_status, "pending");
   assert.equal(mine.photo_url, null);
   assert.equal(mine.programs.title, program.title);
@@ -177,6 +177,12 @@ test("registration: tag, one per person, limit and deadline", async () => {
   await cara.json("POST", "auth/signup", { email: email("cara"), password: PASSWORD, display_name: "cara" });
   const race = await Promise.all([ben, cara].map((who) => who.send("POST", "registrations", form(program))));
   assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+
+  // Many people at once, in two programmes with the same name: every ID is different.
+  const twins = [await newProgram(), await newProgram()];
+  const walkIn = (n) => ({ walk_in: true, program_id: twins[n % 2].id, name: `W ${n}`, phone: "1", gender: "Male", email: "" });
+  const codes = (await Promise.all(Array.from({ length: 12 }, (_, n) => admin.json("POST", "registrations", walkIn(n))))).map((r) => r.participant_code);
+  assert.equal(new Set(codes).size, 12);
   assert.equal((await ada.json("GET", "programs")).find((p) => p.id === program.id).registration_count, 2);
 
   const closed = await newProgram({ registration_deadline: inDays(-3) });

@@ -5,7 +5,7 @@ import { nameOf, type CurrentUser } from "./auth";
 import { col, newId, now, toPublic, type Doc } from "./db";
 import { deleteFiles } from "./files";
 import { HttpError } from "./http";
-import { generateParticipantCode } from "./participantCode";
+import { nextParticipantCode } from "./participantCode";
 import { fields } from "./resources";
 
 const { text, optional, email, day, file } = fields;
@@ -75,12 +75,12 @@ async function takePlace(programId: string) {
 const releasePlace = async (programId: string) =>
   (await col("programs")).updateOne({ _id: programId, registration_count: { $gt: 0 } }, { $inc: { registration_count: -1 } });
 
-async function insert(programId: string, build: (code: string) => Doc, name: string, gender: string) {
-  await takePlace(programId);
+async function insert(program: Doc, build: (code: string) => Doc) {
+  await takePlace(program._id);
   const registrations = await col("program_registrations");
   try {
     for (let attempt = 0; ; attempt += 1) {
-      const doc = build(generateParticipantCode(name, gender));
+      const doc = build(await nextParticipantCode({ title: program.title, start_date: program.start_date }));
       try {
         await registrations.insertOne(doc);
         return doc;
@@ -91,7 +91,7 @@ async function insert(programId: string, build: (code: string) => Doc, name: str
       }
     }
   } catch (error) {
-    await releasePlace(programId);
+    await releasePlace(program._id);
     throw error;
   }
 }
@@ -109,7 +109,7 @@ export async function registerMember(user: CurrentUser, input: z.output<typeof r
     if (answer) answers[field.id] = answer;
     else if (field.required) throw new HttpError(400, `Please fill in "${field.label}".`);
   }
-  return insert(program._id, (code) => ({
+  return insert(program, (code) => ({
     _id: newId(), ...input, ...blank,
     custom_field_values: answers,
     user_id: user.id,
@@ -117,12 +117,13 @@ export async function registerMember(user: CurrentUser, input: z.output<typeof r
     participant_code: code,
     tag_status: "pending",
     created_at: now(),
-  }), input.name, input.gender);
+  }));
 }
 
 export async function registerWalkIn(admin: CurrentUser, input: z.output<typeof walkInInput>) {
-  if (!(await (await col("programs")).findOne({ _id: input.program_id }))) throw new HttpError(404, "Program not found");
-  return insert(input.program_id, (code) => ({
+  const program = await (await col("programs")).findOne({ _id: input.program_id });
+  if (!program) throw new HttpError(404, "Program not found");
+  return insert(program, (code) => ({
     _id: newId(), ...input, ...blank,
     email: input.email || `${code.toLowerCase()}@walkin.ybfi`,
     custom_field_values: {},
@@ -132,7 +133,7 @@ export async function registerWalkIn(admin: CurrentUser, input: z.output<typeof 
     participant_code: code,
     tag_status: "approved",
     created_at: now(),
-  }), input.name, input.gender);
+  }));
 }
 
 export async function removeRegistration(registration: Doc) {
