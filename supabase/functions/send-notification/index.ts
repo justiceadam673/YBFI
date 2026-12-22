@@ -74,7 +74,7 @@ const handler = async (req: Request): Promise<Response> => {
               <h2>Hello ${data.userName || "Beloved"}! 🙏</h2>
               <p>We're thrilled to have you join our community of believers. At YBFI, we're committed to building believers through the Word of Faith and the Release of the Supernatural.</p>
               <p>Explore our platform to access messages, books, prayer requests, and our AI-powered GospelBuddy to help you grow in faith!</p>
-              <a href="https://youngbuilders.lovable.app" class="button">Visit YBFI</a>
+              <a href="https://ybfi.vercel.app" class="button">Visit YBFI</a>
             </div>
             <div class="footer">
               © ${new Date().getFullYear()} Young Builders Foundation International. All rights reserved.
