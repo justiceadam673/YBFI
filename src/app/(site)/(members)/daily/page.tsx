@@ -12,7 +12,7 @@ export default async function DailyWalkPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth");
 
-  const [progress, prayers] = await Promise.all([getDailyProgress(user.id), listPrayers(user.id)]);
+  const [progress, prayers] = await Promise.all([getDailyProgress(user.id), listPrayers(user)]);
   const prayer = prayers.find((item) => item.status === "open" && !item.is_mine && !item.prayed_by_me) ?? null;
   return <DailyWalk serverDay={dayKey(new Date())} progress={progress} prayer={prayer} />;
 }

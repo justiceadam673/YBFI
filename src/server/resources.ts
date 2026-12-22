@@ -49,6 +49,9 @@ const keysOf = (items: readonly { key: string }[]) => items.map((item) => item.k
 
 export const fields = { text, optional, email, day, file, optionalFile };
 
+/** Tells the page whether to offer a delete button. */
+const removable = (item: any, doc: Doc, user: CurrentUser | null) => ({ ...item, can_remove: canChange("owner", doc, user) });
+
 const memberName = (key: string) => (user: CurrentUser | null) => ({ user_id: user!.id, [key]: nameOf(user!) });
 
 export const resources: Record<string, Resource> = {
@@ -75,7 +78,7 @@ export const resources: Record<string, Resource> = {
   blog_comments: {
     read: "anyone", create: "member", remove: "owner",
     input: z.object({ post_id: text(60), comment: text(3000) }),
-    stamp: memberName("name"), hidden: ["user_id"], filters: ["post_id"], sort: { created_at: 1 },
+    stamp: memberName("name"), hidden: ["user_id"], view: removable, filters: ["post_id"], sort: { created_at: 1 },
   },
   books: {
     read: "anyone", create: "admin", update: "admin", remove: "admin",
@@ -86,7 +89,7 @@ export const resources: Record<string, Resource> = {
   book_reviews: {
     read: "anyone", create: "member", remove: "owner",
     input: z.object({ book_id: text(60), review: text(3000), rating: z.number().int().min(1).max(5) }),
-    stamp: memberName("user_name"), hidden: ["user_id"], filters: ["book_id"],
+    stamp: memberName("user_name"), hidden: ["user_id"], view: removable, filters: ["book_id"],
   },
   questions: {
     read: "admin", create: "anyone", update: "admin", remove: "admin",
@@ -99,8 +102,10 @@ export const resources: Record<string, Resource> = {
     hidden: ["user_id"],
   },
   contact_submissions: {
-    read: "admin", create: "anyone", remove: "admin",
+    read: "admin", create: "anyone", update: "admin", remove: "admin",
     input: z.object({ name: text(200), email, message: text(5000) }),
+    patch: z.object({ handled: z.boolean() }),
+    stamp: () => ({ handled: false }),
   },
   donations: {
     read: "admin", create: "anyone", update: "admin",

@@ -46,7 +46,7 @@ const AnswerForm = ({ question, saving, onSave, onCancel }: AnswerFormProps) => 
         autoFocus
         rows={6}
         aria-label={`Answer to ${question.name}`}
-        placeholder="Write your answer. The person who asked will see it on their Q&A page."
+        placeholder="Write your answer. The person who asked gets it by email."
         value={answer}
         onChange={(event) => setAnswer(event.target.value)}
       />
@@ -91,7 +91,7 @@ const AdminQA = () => {
   const shown = filter === "waiting" ? waiting : answered;
 
   return (
-    <AdminPage title="Questions" intro="Answer what people are asking. Each person sees the answer on their own Q&A page.">
+    <AdminPage title="Questions" intro="Answer what people are asking. Each person gets your answer by email and sees it on their own Q&A page.">
       {isPending ? (
         <p className="py-20 text-lg text-muted-foreground">Loading questions...</p>
       ) : isError ? (

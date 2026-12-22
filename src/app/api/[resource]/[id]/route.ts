@@ -1,5 +1,6 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { z } from "zod";
+import { tellAsker } from "@/server/alerts";
 import { getCurrentUser } from "@/server/auth";
 import { col, now, toPublic } from "@/server/db";
 import { deleteFiles } from "@/server/files";
@@ -35,6 +36,10 @@ export const PATCH = route<Params>(async (request: NextRequest, params) => {
   const updated = await collection.findOneAndUpdate({ _id: params.id }, { $set: { ...sent, updated_at: now() } }, { returnDocument: "after" });
   await deleteFiles(...(resource.files ?? []).filter((key) => key in sent && sent[key] !== doc[key]).map((key) => doc[key]));
   if (params.resource === "messages" && updated!.audio_url !== doc.audio_url) await forgetRecording(params.id);
+  // Only the first answer is emailed, so correcting a typo doesn't write to the person again.
+  if (params.resource === "questions" && sent.answer && !doc.answer) {
+    after(() => tellAsker(updated!).catch((error) => console.error("Emailing an answer failed", error)));
+  }
   const item = toPublic(updated!, resource.hidden);
   return resource.view ? resource.view(item, updated!, user) : item;
 });

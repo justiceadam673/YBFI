@@ -4,10 +4,11 @@ import { type FormEvent, useState } from "react";
 import dynamic from "next/dynamic";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { BookOpen, BookPlus, ChevronLeft, ChevronRight, Download, Star } from "lucide-react";
+import { BookOpen, BookPlus, ChevronLeft, ChevronRight, Download, Pencil, Star } from "lucide-react";
 import { toast } from "sonner";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
+import { RemoveButton } from "@/components/site/RemoveButton";
 import { Rise } from "@/components/site/Rise";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -35,28 +36,31 @@ interface Review {
   review: string;
   rating: number | null;
   created_at: string;
+  can_remove: boolean;
 }
 
 const BOOKS_KEY = ["books"];
 const STARS = [1, 2, 3, 4, 5];
 
-const AddBook = ({ onDone }: { onDone: () => void }) => {
+/** Adds a book, or changes `book`. */
+const BookForm = ({ book, onDone }: { book?: Book; onDone: () => void }) => {
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
+  const [title, setTitle] = useState(book?.title ?? "");
+  const [author, setAuthor] = useState(book?.author ?? "");
   const [cover, setCover] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
 
   const upload = useMutation({
     mutationFn: async () => {
-      if (!cover || !file) throw new Error("Please choose the cover and the PDF.");
-      const cover_image_url = await unwrap(uploadFile(cover, "book-cover"));
-      const file_url = await unwrap(uploadFile(file, "book-file", { onProgress: setProgress }));
-      return unwrap(api.post("books", { title: title.trim(), author: author.trim(), cover_image_url, file_url }));
+      if (!book && (!cover || !file)) throw new Error("Please choose the cover and the PDF.");
+      const cover_image_url = cover ? await unwrap(uploadFile(cover, "book-cover")) : book?.cover_image_url;
+      const file_url = file ? await unwrap(uploadFile(file, "book-file", { onProgress: setProgress })) : book?.file_url;
+      const values = { title: title.trim(), author: author.trim(), cover_image_url, file_url };
+      return unwrap(book ? api.patch(`books/${book.id}`, values) : api.post("books", values));
     },
     onSuccess: () => {
-      toast.success("The book is in the library.");
+      toast.success(book ? "The book is changed." : "The book is in the library.");
       queryClient.invalidateQueries({ queryKey: BOOKS_KEY });
       onDone();
     },
@@ -78,15 +82,15 @@ const AddBook = ({ onDone }: { onDone: () => void }) => {
         <Input id="book-author" required value={author} onChange={(event) => setAuthor(event.target.value)} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="book-cover">Cover picture</Label>
-        <Input id="book-cover" type="file" required accept="image/jpeg,image/png,image/webp" onChange={(event) => setCover(event.target.files?.[0] ?? null)} />
+        <Label htmlFor="book-cover">{book ? "New cover (optional)" : "Cover picture"}</Label>
+        <Input id="book-cover" type="file" required={!book} accept="image/jpeg,image/png,image/webp" onChange={(event) => setCover(event.target.files?.[0] ?? null)} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="book-file">Book (PDF)</Label>
-        <Input id="book-file" type="file" required accept=".pdf,application/pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <Label htmlFor="book-file">{book ? "New PDF (optional)" : "Book (PDF)"}</Label>
+        <Input id="book-file" type="file" required={!book} accept=".pdf,application/pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
       </div>
       <Button type="submit" size="lg" className="w-full" disabled={upload.isPending}>
-        {upload.isPending ? `Uploading... ${progress}%` : "Add to the library"}
+        {upload.isPending ? (file ? `Uploading... ${progress}%` : "Saving...") : book ? "Save changes" : "Add to the library"}
       </Button>
     </form>
   );
@@ -183,13 +187,14 @@ const Reviews = ({ book }: { book: Book }) => {
         {data.map((review) => (
           <li key={review.id} className="flex gap-4">
             <PersonPhoto name={review.user_name} />
-            <div className="min-w-0 [overflow-wrap:anywhere]">
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <p className="font-bold">
                 {review.user_name} <span className="font-normal text-muted-foreground">{format(new Date(review.created_at), "d MMM yyyy")}</span>
               </p>
               <Rating value={review.rating ?? 0} />
               <p className="mt-1 whitespace-pre-wrap">{review.review}</p>
             </div>
+            {review.can_remove && <RemoveButton path={`book_reviews/${review.id}`} what="review" queryKey={queryKey} className="shrink-0" />}
           </li>
         ))}
       </ul>
@@ -197,7 +202,7 @@ const Reviews = ({ book }: { book: Book }) => {
   );
 };
 
-type OpenDialog = { kind: "add" } | { kind: "read" | "reviews"; book: Book };
+type OpenDialog = { kind: "add" } | { kind: "read" | "reviews" | "edit"; book: Book };
 
 const Books = () => {
   const { isAdmin } = useAuth();
@@ -254,9 +259,16 @@ const Books = () => {
                   </a>
                 </Button>
               </div>
-              <Button variant="link" className="mt-1 self-start px-0" onClick={() => setDialog({ kind: "reviews", book })}>
-                Reviews
-              </Button>
+              <div className="mt-1 flex items-center justify-between">
+                <Button variant="link" className="px-0" onClick={() => setDialog({ kind: "reviews", book })}>
+                  Reviews
+                </Button>
+                {isAdmin && (
+                  <Button variant="ghost" size="icon" aria-label={`Edit ${book.title}`} onClick={() => setDialog({ kind: "edit", book })}>
+                    <Pencil />
+                  </Button>
+                )}
+              </div>
             </Rise>
           ))}
         </ul>
@@ -270,7 +282,24 @@ const Books = () => {
                 <DialogTitle className="text-3xl">Add a book</DialogTitle>
                 <DialogDescription>Every member can read and download it.</DialogDescription>
               </DialogHeader>
-              <AddBook onDone={() => setDialog(null)} />
+              <BookForm onDone={() => setDialog(null)} />
+            </>
+          )}
+          {dialog?.kind === "edit" && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-3xl">Edit the book</DialogTitle>
+                <DialogDescription>Leave the files empty to keep the ones it has.</DialogDescription>
+              </DialogHeader>
+              <BookForm book={dialog.book} onDone={() => setDialog(null)} />
+              <RemoveButton
+                path={`books/${dialog.book.id}`}
+                what="book"
+                label="Delete this book"
+                description="The PDF, the cover and all reviews go too. You can't undo this."
+                queryKey={BOOKS_KEY}
+                onRemoved={() => setDialog(null)}
+              />
             </>
           )}
           {dialog?.kind === "read" && (

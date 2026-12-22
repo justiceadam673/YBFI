@@ -127,6 +127,54 @@ test("comments carry the member's own name", async () => {
   assert.equal((await visitor.json("GET", `blog_comments?post_id=${post.id}`)).length, 0);
 });
 
+test("admins read contact messages and mark them as done", async () => {
+  const message = await visitor.json("POST", "contact_submissions", { name: "V", email: "v@example.com", message: `Hello ${run}`, handled: true });
+  assert.equal(message.handled, false);
+  await ada.json("PATCH", `contact_submissions/${message.id}`, { handled: true }, 403);
+  const done = await admin.json("PATCH", `contact_submissions/${message.id}`, { handled: true, message: "changed" });
+  assert.deepEqual([done.handled, done.message], [true, `Hello ${run}`]);
+  await admin.json("DELETE", `contact_submissions/${message.id}`);
+});
+
+test("admins remove what anyone wrote, members only their own", async () => {
+  await ada.json("POST", "testimonies", { testimony: `Remove me ${run}` });
+  const find = async (who) => (await who.json("GET", "testimonies")).find((item) => item.testimony === `Remove me ${run}`);
+  assert.deepEqual([(await find(ada)).can_remove, (await find(ben)).can_remove, (await find(visitor)).can_remove, (await find(admin)).can_remove], [true, false, false, true]);
+  const { id } = await find(ada);
+  await visitor.json("DELETE", `testimonies/${id}`, undefined, 401);
+  await ben.json("DELETE", `testimonies/${id}`, undefined, 403);
+  await admin.json("DELETE", `testimonies/${id}`);
+  await admin.json("DELETE", `testimonies/${id}`, undefined, 404);
+
+  const prayer = await ada.json("POST", "prayer_requests", { prayer: `Pray ${run}`, is_anonymous: true });
+  await ben.json("POST", `prayer_requests/${prayer.id}/encouragements`, { text: "One" });
+  await ben.json("POST", `prayer_requests/${prayer.id}/encouragements`, { text: "Two" });
+  const notes = async (who) => (await who.json("GET", "prayer_requests")).find((item) => item.id === prayer.id).encouragements;
+  assert.deepEqual((await notes(ada)).map((note) => note.can_remove), [false, false]);
+  const [one] = await notes(ben);
+  await ada.json("DELETE", `prayer_requests/${prayer.id}/encouragements/${one.id}`, undefined, 403);
+  await ben.json("DELETE", `prayer_requests/${prayer.id}/encouragements/${one.id}`);
+  assert.equal((await notes(ada)).length, 1);
+  await ben.json("DELETE", `prayer_requests/${prayer.id}`, undefined, 403);
+  await ada.json("DELETE", `prayer_requests/${prayer.id}`);
+  assert.ok(!(await ben.json("GET", "prayer_requests")).some((item) => item.id === prayer.id));
+});
+
+test("changing a password needs the old one and signs out other devices", async () => {
+  const dele = person(), phone = person();
+  await dele.json("POST", "auth/signup", { email: email("dele"), password: PASSWORD, display_name: "Dele", phone: " 0803 000 0000 " });
+  assert.equal((await dele.json("GET", "me")).profile.phone, "0803 000 0000");
+  await phone.json("POST", "auth/signin", { email: email("dele"), password: PASSWORD });
+  await visitor.json("POST", "auth/password", { current: PASSWORD, password: "new password" }, 401);
+  await dele.json("POST", "auth/password", { current: "wrong", password: "new password" }, 400);
+  await dele.json("POST", "auth/password", { current: PASSWORD, password: "short" }, 400);
+  await dele.json("POST", "auth/password", { current: PASSWORD, password: "new password" });
+  assert.equal((await dele.json("GET", "me")).user.email, email("dele"));
+  assert.equal(await phone.json("GET", "me"), null);
+  await phone.json("POST", "auth/signin", { email: email("dele"), password: PASSWORD }, 401);
+  await phone.json("POST", "auth/signin", { email: email("dele"), password: "new password" });
+});
+
 test("donations and questions", async () => {
   const gift = await visitor.json("POST", "donations", { donor_name: "D", donor_email: "d@example.com", donor_phone: "1", amount: 500, payment_method: "opay", status: "confirmed" });
   assert.equal(gift.status, "pending");

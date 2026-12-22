@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Megaphone, Trash2 } from "lucide-react";
+import { Megaphone, Pencil, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { AdminPage } from "@/components/site/AdminPage";
@@ -30,6 +30,7 @@ const AdminAnnouncements = () => {
   const reducedMotion = useCalmMotion();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [editing, setEditing] = useState<Announcement | null>(null);
   const [deleting, setDeleting] = useState<Announcement | null>(null);
 
   const { data = [], isPending, isError, refetch } = useQuery({
@@ -40,12 +41,26 @@ const AdminAnnouncements = () => {
   const refresh = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });
   const showError = (error: Error) => toast.error(error.message);
 
+  /** Fills the form with an announcement to change, or empties it for a new one. */
+  const write = (announcement: Announcement | null) => {
+    setEditing(announcement);
+    setTitle(announcement?.title ?? "");
+    setContent(announcement?.content ?? "");
+    if (announcement) {
+      const field = document.getElementById("announcement-title");
+      field?.scrollIntoView({ block: "center" });
+      field?.focus({ preventScroll: true });
+    }
+  };
+
   const publish = useMutation({
-    mutationFn: () => unwrap(api.post("announcements", { title: title.trim(), content: content.trim() })),
+    mutationFn: () => {
+      const values = { title: title.trim(), content: content.trim() };
+      return unwrap(editing ? api.patch(`announcements/${editing.id}`, values) : api.post("announcements", values));
+    },
     onSuccess: () => {
-      toast.success("Your announcement is live.");
-      setTitle("");
-      setContent("");
+      toast.success(editing ? "Your announcement is changed." : "Your announcement is live.");
+      write(null);
       return refresh();
     },
     onError: showError,
@@ -55,6 +70,7 @@ const AdminAnnouncements = () => {
     mutationFn: (announcement: Announcement) => unwrap(api.remove(`announcements/${announcement.id}`)),
     onSuccess: () => {
       toast.success("Announcement deleted.");
+      if (editing?.id === deleting?.id) write(null);
       setDeleting(null);
       return refresh();
     },
@@ -70,7 +86,7 @@ const AdminAnnouncements = () => {
     <AdminPage title="Announcements" intro="Write the news that everyone sees on the home page.">
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <form onSubmit={submit} className="space-y-5 rounded-3xl bg-brand p-6 text-white sm:p-8 lg:sticky lg:top-24">
-          <h2 className="text-3xl font-extrabold leading-tight">Write an announcement</h2>
+          <h2 className="text-3xl font-extrabold leading-tight">{editing ? "Edit the announcement" : "Write an announcement"}</h2>
           <div className="space-y-2">
             <Label htmlFor="announcement-title">Title</Label>
             <Input
@@ -99,8 +115,13 @@ const AdminAnnouncements = () => {
             className="w-full bg-flame text-flame-foreground hover:bg-flame/85"
             disabled={publish.isPending}
           >
-            <Megaphone /> {publish.isPending ? "Publishing..." : "Publish"}
+            <Megaphone /> {publish.isPending ? "Saving..." : editing ? "Save changes" : "Publish"}
           </Button>
+          {editing && (
+            <Button type="button" variant="ghost" className="w-full" disabled={publish.isPending} onClick={() => write(null)}>
+              Cancel
+            </Button>
+          )}
         </form>
 
         <section>
@@ -131,15 +152,14 @@ const AdminAnnouncements = () => {
                   >
                     <div className="flex items-start justify-between gap-4">
                       <h3 className="text-xl font-bold leading-tight [overflow-wrap:anywhere]">{announcement.title}</h3>
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        className="shrink-0"
-                        aria-label={`Delete ${announcement.title}`}
-                        onClick={() => setDeleting(announcement)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      <div className="flex shrink-0 gap-2">
+                        <Button variant="secondary" size="icon" aria-label={`Edit ${announcement.title}`} onClick={() => write(announcement)}>
+                          <Pencil />
+                        </Button>
+                        <Button variant="secondary" size="icon" aria-label={`Delete ${announcement.title}`} onClick={() => setDeleting(announcement)}>
+                          <Trash2 />
+                        </Button>
+                      </div>
                     </div>
                     <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{announcement.content}</p>
                     <p className="mt-4 text-sm text-muted-foreground">{format(new Date(announcement.created_at), "d MMMM yyyy")}</p>

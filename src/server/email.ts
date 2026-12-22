@@ -126,6 +126,18 @@ const paragraphs = (text: string) =>
     return `<p style="margin:0 0 16px;overflow-wrap:anywhere;">${html.replace(/\n/g, "<br>")}</p>`;
   }).join("");
 
+/** Tells the ministry that something is waiting on an admin page. */
+export const alertEmail = ({ title, lines, path }: { title: string; lines: string[]; path: string }) => ({
+  subject: `YBFI: ${title}`,
+  html: layout(title, `${lines.filter(Boolean).map(paragraphs).join("")}${button(`${siteUrl()}${path}`, "Open it on YBFI")}`),
+});
+
+export const answerEmail = (name: string, question: string, answer: string) => ({
+  subject: "Your question to YBFI has an answer",
+  html: layout("Your question has an answer", `<p>Hello ${esc(name)},</p><p>You asked:</p>
+<div style="background:#f1f5f9;border-left:4px solid #2459d6;padding:16px 16px 0;margin-bottom:24px;">${paragraphs(question)}</div>${paragraphs(answer)}`),
+});
+
 /** An email an admin wrote to many people. `personId` makes the link that stops these emails. */
 export function mailingEmail(mailing: { subject: string; body: string }, name: string | null, personId: string | null) {
   const subject = personalise(mailing.subject, name).replace(/[\r\n]+/g, " ");

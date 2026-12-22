@@ -7,7 +7,7 @@ import { LIMITS } from "@/lib/community";
 
 export const GET = route(async () => {
   const user = await requireUser();
-  return listPrayers(user.id);
+  return listPrayers(user);
 });
 
 export const POST = route(async (request) => {
@@ -17,5 +17,5 @@ export const POST = route(async (request) => {
     request,
     z.object({ prayer: fields.text(LIMITS.prayer), is_anonymous: z.boolean().default(false) })
   );
-  return addPrayer({ id: user.id, name: nameOf(user) }, input.prayer, input.is_anonymous);
+  return addPrayer({ id: user.id, role: user.role, name: nameOf(user) }, input.prayer, input.is_anonymous);
 });

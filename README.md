@@ -39,6 +39,10 @@ Each admin signs in with their own account; there are no shared passwords. To ma
 
 The super admin is the account whose email is in `SUPER_ADMIN_EMAIL`. In `/billionaires-corner/members` they see and correct everything members record, and choose the admins of the Corner, who do the same but never see reasons or notes and can't correct their own record. Other admins see none of it, so they can't make password links for members of the Corner. `src/server/corner.ts` decides what each role gets; `WHO_CAN_SEE` in `src/lib/corner.ts` is what members are told, so change both together.
 
+## Alerts to the ministry
+
+A contact message, a question or a gift is emailed to `SUPER_ADMIN_EMAIL`, or to `GMAIL_USER` when that is empty, at most 40 times a day (`src/server/alerts.ts`). Admins read messages and check gifts at `/admin-inbox`. The first answer to a question is emailed to the person who asked. `/privacy` tells people what the site keeps and who can see it, so change `src/views/PrivacyTerms.tsx` whenever that changes.
+
 ## The learning manual
 
 Admins turn teachings into chapters at `/admin-manual`, and members of the Corner read them at `/billionaires-corner/manual`. `transcripts` holds what software heard in a recording; a chapter in `manual_chapters` starts from it and keeps its own corrected copy, so people must read a text before members do. In each subject (`SUBJECTS` in `src/lib/manual.ts`) the next chapter opens when the member's report on the one before is written. Never put a transcript in this repository: it is public, and the recordings name members.

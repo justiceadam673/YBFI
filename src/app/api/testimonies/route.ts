@@ -6,8 +6,7 @@ import { fields } from "@/server/resources";
 import { LIMITS } from "@/lib/community";
 
 export const GET = route(async () => {
-  const user = await getCurrentUser();
-  return listTestimonies(user?.id ?? null);
+  return listTestimonies(await getCurrentUser());
 });
 
 export const POST = route(async (request) => {

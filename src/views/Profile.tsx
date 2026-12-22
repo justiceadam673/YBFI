@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { Camera, LogOut } from "lucide-react";
 import { toast } from "sonner";
+import { ChangePassword } from "@/components/ChangePassword";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Button } from "@/components/ui/button";
@@ -125,6 +126,7 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
             {saving ? "Saving..." : changed ? "Save changes" : "Everything is saved"}
           </Button>
         </form>
+        <ChangePassword email={email} />
         <Button variant="outline" onClick={leave}>
           <LogOut /> Sign out
         </Button>
@@ -136,7 +138,7 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
 const Profile = () => {
   const { user, profile } = useAuth();
   return (
-    <PageFrame title="Profile" intro="Your photo and details." colour="bg-sky text-sky-foreground">
+    <PageFrame title="Profile" intro="Your photo, details and password." colour="bg-sky text-sky-foreground">
       {user && profile ? (
         <ProfileDetails key={user.id} profile={profile} email={user.email} />
       ) : (

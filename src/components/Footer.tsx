@@ -4,7 +4,7 @@ import { Mail, Phone } from "lucide-react";
 import { StretchText } from "@/components/site/StretchText";
 import { TransitionLink } from "@/components/site/PageTransition";
 import { useSignedIn } from "@/hooks/useSignedIn";
-import { menuGroups, visionLink, WHATSAPP_GROUP } from "@/lib/navigation";
+import { menuGroups, privacyLink, visionLink, WHATSAPP_GROUP } from "@/lib/navigation";
 
 const Footer = ({ signedIn: known }: { signedIn?: boolean }) => {
   const signedIn = useSignedIn(known);
@@ -63,6 +63,9 @@ const Footer = ({ signedIn: known }: { signedIn?: boolean }) => {
 
         <p className="mt-14 text-sm text-white/75">
           © {new Date().getFullYear()} Young Builders Foundation International
+          <TransitionLink href={privacyLink.path} label="Privacy" className="ml-4 inline-block underline underline-offset-4 hover:text-white">
+            {privacyLink.name}
+          </TransitionLink>
         </p>
       </div>
       <div aria-hidden="true" className="-mb-[4vw] mt-6 text-center">

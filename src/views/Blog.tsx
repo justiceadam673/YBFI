@@ -4,13 +4,14 @@ import { useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ArrowLeft, PenLine, Send } from "lucide-react";
+import { ArrowLeft, Pencil, PenLine, Send } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
+import { RemoveButton } from "@/components/site/RemoveButton";
 import { Rise } from "@/components/site/Rise";
 import { TagArtwork } from "@/components/TagArtwork";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ interface Comment {
   name: string;
   comment: string;
   created_at: string;
+  can_remove: boolean;
 }
 
 const POSTS_KEY = ["blog-posts"];
@@ -59,23 +61,25 @@ const PostPicture = ({ post, className }: { post: BlogPost; className?: string }
   </div>
 );
 
-const WritePost = ({ onDone }: { onDone: () => void }) => {
+/** Writes a new article, or changes `post`. */
+const WritePost = ({ post, onDone }: { post?: BlogPost; onDone: (saved: BlogPost) => void }) => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState(profile?.display_name ?? "");
-  const [content, setContent] = useState("");
+  const [title, setTitle] = useState(post?.title ?? "");
+  const [author, setAuthor] = useState(post?.author_name ?? profile?.display_name ?? "");
+  const [content, setContent] = useState(post?.content ?? "");
   const [image, setImage] = useState<File | null>(null);
 
   const publish = useMutation({
     mutationFn: async () => {
-      const image_url = image ? await unwrap(uploadFile(await toJpeg(image), "blog", { name: jpegName(image) })) : null;
-      return unwrap(api.post("blog_posts", { title: title.trim(), content: content.trim(), author_name: author.trim(), image_url }));
+      const image_url = image ? await unwrap(uploadFile(await toJpeg(image), "blog", { name: jpegName(image) })) : (post?.image_url ?? null);
+      const values = { title: title.trim(), content: content.trim(), author_name: author.trim(), image_url };
+      return unwrap(post ? api.patch<BlogPost>(`blog_posts/${post.id}`, values) : api.post<BlogPost>("blog_posts", values));
     },
-    onSuccess: () => {
-      toast.success("Your article is published.");
+    onSuccess: (saved) => {
+      toast.success(post ? "The article is changed." : "Your article is published.");
       queryClient.invalidateQueries({ queryKey: POSTS_KEY });
-      onDone();
+      onDone(saved);
     },
     onError: (error) => toast.error(error.message),
   });
@@ -99,11 +103,11 @@ const WritePost = ({ onDone }: { onDone: () => void }) => {
         <Textarea id="post-content" required rows={10} value={content} onChange={(event) => setContent(event.target.value)} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="post-image">Picture (optional)</Label>
+        <Label htmlFor="post-image">{post?.image_url ? "New picture (optional)" : "Picture (optional)"}</Label>
         <Input id="post-image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setImage(event.target.files?.[0] ?? null)} />
       </div>
       <Button type="submit" size="lg" className="w-full" disabled={publish.isPending}>
-        {publish.isPending ? "Publishing..." : "Publish"}
+        {publish.isPending ? "Saving..." : post ? "Save changes" : "Publish"}
       </Button>
     </form>
   );
@@ -155,12 +159,13 @@ const Comments = ({ postId }: { postId: string }) => {
         {data.map((comment) => (
           <li key={comment.id} className="flex gap-4">
             <PersonPhoto name={comment.name} />
-            <div className="min-w-0 [overflow-wrap:anywhere]">
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <p className="font-bold">
                 {comment.name} <span className="font-normal text-muted-foreground">{format(new Date(comment.created_at), "d MMM yyyy")}</span>
               </p>
               <p className="mt-1 whitespace-pre-wrap">{comment.comment}</p>
             </div>
+            {comment.can_remove && <RemoveButton path={`blog_comments/${comment.id}`} what="comment" queryKey={queryKey} className="shrink-0" />}
           </li>
         ))}
       </ul>
@@ -168,7 +173,9 @@ const Comments = ({ postId }: { postId: string }) => {
   );
 };
 
-const Article = ({ post, onBack }: { post: BlogPost; onBack: () => void }) => {
+const Article = ({ post, onBack, onChanged }: { post: BlogPost; onBack: () => void; onChanged: (post: BlogPost) => void }) => {
+  const { isAdmin } = useAuth();
+  const [editing, setEditing] = useState(false);
   const reducedMotion = useCalmMotion();
   return (
     <>
@@ -183,9 +190,26 @@ const Article = ({ post, onBack }: { post: BlogPost; onBack: () => void }) => {
             <PostPicture post={post} className="h-[45svh] md:h-[60svh]" />
           </motion.div>
           <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 md:py-16">
-            <Button variant="secondary" onClick={onBack}>
-              <ArrowLeft /> All articles
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={onBack}>
+                <ArrowLeft /> All articles
+              </Button>
+              {isAdmin && (
+                <>
+                  <Button variant="secondary" onClick={() => setEditing(true)}>
+                    <Pencil /> Edit
+                  </Button>
+                  <RemoveButton
+                    path={`blog_posts/${post.id}`}
+                    what="article"
+                    label="Delete"
+                    description="Its comments go too. You can't undo this."
+                    queryKey={POSTS_KEY}
+                    onRemoved={onBack}
+                  />
+                </>
+              )}
+            </div>
             <h1 className="mt-8 max-w-5xl text-[clamp(2.25rem,7vw,5.5rem)] font-black leading-[0.98] tracking-tight [font-stretch:110%] [overflow-wrap:break-word]">
               {post.title}
             </h1>
@@ -198,6 +222,20 @@ const Article = ({ post, onBack }: { post: BlogPost; onBack: () => void }) => {
         </article>
       </main>
       <Footer />
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent className="max-w-2xl" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle className="text-3xl">Edit the article</DialogTitle>
+          </DialogHeader>
+          <WritePost
+            post={post}
+            onDone={(saved) => {
+              setEditing(false);
+              onChanged(saved);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
@@ -222,7 +260,7 @@ const Blog = () => {
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  if (open) return <Article post={open} onBack={() => show(null)} />;
+  if (open) return <Article post={open} onBack={() => show(null)} onChanged={setOpen} />;
 
   return (
     <PageFrame

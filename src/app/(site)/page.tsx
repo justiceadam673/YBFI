@@ -42,7 +42,7 @@ export default async function HomePage() {
   const [updates, progress, prayers, recordings, plans] = await Promise.all([
     getHomeUpdates(),
     getDailyProgress(user.id),
-    listPrayers(user.id),
+    listPrayers(user),
     latestRecordings(1),
     listPlans(user.id),
   ]);

@@ -2,6 +2,7 @@ import "server-only";
 import { col, newId, now } from "@/server/db";
 import { DAILY_STEPS, type DailyProgress, type DailyStep } from "@/lib/dailyWalk";
 import type { Encouragement, PrayerRequest, Testimony } from "@/lib/community";
+import type { CurrentUser } from "@/server/auth";
 
 export interface PrayerDoc {
   _id: string;
@@ -44,16 +45,22 @@ interface DailyWalkDoc {
 }
 
 type Member = { id: string; name: string };
+/** Who is reading. Admins may remove what anyone wrote, and members what they wrote themselves. */
+type Reader = Pick<CurrentUser, "id" | "role">;
 
-const toPrayer = (doc: PrayerDoc, userId: string, encouragements: Encouragement[]): PrayerRequest => {
+const mayRemove = (doc: { user_id: string | null }, reader: Reader | null) =>
+  reader !== null && (reader.role === "admin" || doc.user_id === reader.id);
+
+const toPrayer = (doc: PrayerDoc, reader: Reader, encouragements: Encouragement[]): PrayerRequest => {
   const prayedBy = doc.prayed_by ?? [];
   return {
     id: doc._id,
     name: doc.is_anonymous ? null : doc.name,
     prayer: doc.prayer,
     prayer_count: (doc.legacy_prayer_count ?? 0) + prayedBy.length,
-    prayed_by_me: prayedBy.includes(userId),
-    is_mine: doc.user_id === userId,
+    prayed_by_me: prayedBy.includes(reader.id),
+    is_mine: doc.user_id === reader.id,
+    can_remove: mayRemove(doc, reader),
     status: doc.status ?? "open",
     answer_note: doc.answer_note ?? null,
     answered_at: doc.answered_at ?? null,
@@ -62,7 +69,7 @@ const toPrayer = (doc: PrayerDoc, userId: string, encouragements: Encouragement[
   };
 };
 
-export const listPrayers = async (userId: string): Promise<PrayerRequest[]> => {
+export const listPrayers = async (reader: Reader): Promise<PrayerRequest[]> => {
   const prayers = await col<PrayerDoc>("prayer_requests");
   const docs = await prayers.find({}).sort({ created_at: -1 }).limit(200).toArray();
   const notes = await col<EncouragementDoc>("prayer_encouragements");
@@ -74,13 +81,13 @@ export const listPrayers = async (userId: string): Promise<PrayerRequest[]> => {
   const byPrayer = new Map<string, Encouragement[]>();
   for (const note of noteDocs) {
     const list = byPrayer.get(note.prayer_id) ?? [];
-    list.push({ id: note._id, name: note.name, text: note.text, created_at: note.created_at });
+    list.push({ id: note._id, name: note.name, text: note.text, created_at: note.created_at, can_remove: mayRemove(note, reader) });
     byPrayer.set(note.prayer_id, list);
   }
-  return docs.map((doc) => toPrayer(doc, userId, byPrayer.get(doc._id) ?? []));
+  return docs.map((doc) => toPrayer(doc, reader, byPrayer.get(doc._id) ?? []));
 };
 
-export const addPrayer = async (member: Member, prayer: string, isAnonymous: boolean) => {
+export const addPrayer = async (member: Member & Reader, prayer: string, isAnonymous: boolean) => {
   const prayers = await col<PrayerDoc>("prayer_requests");
   const doc: PrayerDoc = {
     _id: newId(),
@@ -96,7 +103,7 @@ export const addPrayer = async (member: Member, prayer: string, isAnonymous: boo
     created_at: now(),
   };
   await prayers.insertOne(doc);
-  return toPrayer(doc, member.id, []);
+  return toPrayer(doc, member, []);
 };
 
 /** Counts each member once, however often they tap. Returns false if there is no such request. */
@@ -131,7 +138,7 @@ export const markAnswered = async (id: string, userId: string, note: string) => 
   return result.matchedCount > 0;
 };
 
-export const listTestimonies = async (userId: string | null, limit = 100): Promise<Testimony[]> => {
+export const listTestimonies = async (reader: Reader | null, limit = 100): Promise<Testimony[]> => {
   const testimonies = await col<TestimonyDoc>("testimonies");
   const docs = await testimonies.find({ approved: true }).sort({ created_at: -1 }).limit(limit).toArray();
   return docs.map((doc) => ({
@@ -139,7 +146,8 @@ export const listTestimonies = async (userId: string | null, limit = 100): Promi
     name: doc.name,
     testimony: doc.testimony,
     amen_count: doc.amen_by?.length ?? 0,
-    amen_by_me: userId !== null && (doc.amen_by ?? []).includes(userId),
+    amen_by_me: reader !== null && (doc.amen_by ?? []).includes(reader.id),
+    can_remove: mayRemove(doc, reader),
     created_at: doc.created_at,
   }));
 };
@@ -165,6 +173,38 @@ export const setAmen = async (id: string, userId: string, amen: boolean) => {
     amen ? { $addToSet: { amen_by: userId } } : { $pull: { amen_by: userId } }
   );
   return result.matchedCount > 0;
+};
+
+/** Says whether it was removed, was already gone, or is not theirs to remove. */
+type Removal = "removed" | "missing" | "refused";
+
+export const removeTestimony = async (id: string, reader: Reader): Promise<Removal> => {
+  const testimonies = await col<TestimonyDoc>("testimonies");
+  const doc = await testimonies.findOne({ _id: id });
+  if (!doc) return "missing";
+  if (!mayRemove(doc, reader)) return "refused";
+  await testimonies.deleteOne({ _id: id });
+  return "removed";
+};
+
+/** Removes a prayer request together with its encouragements. */
+export const removePrayer = async (id: string, reader: Reader): Promise<Removal> => {
+  const prayers = await col<PrayerDoc>("prayer_requests");
+  const doc = await prayers.findOne({ _id: id });
+  if (!doc) return "missing";
+  if (!mayRemove(doc, reader)) return "refused";
+  await prayers.deleteOne({ _id: id });
+  await (await col<EncouragementDoc>("prayer_encouragements")).deleteMany({ prayer_id: id });
+  return "removed";
+};
+
+export const removeEncouragement = async (prayerId: string, id: string, reader: Reader): Promise<Removal> => {
+  const notes = await col<EncouragementDoc>("prayer_encouragements");
+  const doc = await notes.findOne({ _id: id, prayer_id: prayerId });
+  if (!doc) return "missing";
+  if (!mayRemove(doc, reader)) return "refused";
+  await notes.deleteOne({ _id: id });
+  return "removed";
 };
 
 export const getDailyProgress = async (userId: string): Promise<DailyProgress> => {

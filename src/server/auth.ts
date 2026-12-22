@@ -149,7 +149,7 @@ export async function redeemResetToken(token: string, password: string) {
   return reset.user_id as string;
 }
 
-export async function createUser(input: { email: string; password: string; display_name: string }) {
+export async function createUser(input: { email: string; password: string; display_name: string; phone: string | null }) {
   const created = now();
   const user = {
     _id: newId(),
@@ -159,7 +159,7 @@ export async function createUser(input: { email: string; password: string; displ
     display_name: input.display_name,
     avatar_url: null,
     bio: null,
-    phone: null,
+    phone: input.phone,
     location: null,
     created_at: created,
     updated_at: created,

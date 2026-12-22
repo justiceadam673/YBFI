@@ -9,6 +9,7 @@ import { useCalmMotion } from "@/hooks/useCalmMotion";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { PageHeading } from "@/components/site/PageHeading";
+import { RemoveButton } from "@/components/site/RemoveButton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -59,19 +60,22 @@ const TestimonyPanel = ({ item, index }: { item: Testimony; index: number }) => 
           {item.name}
           <span className="block font-normal opacity-85">{format(new Date(item.created_at), "d MMMM yyyy")}</span>
         </p>
-        <motion.button
-          type="button"
-          aria-pressed={item.amen_by_me}
-          disabled={amen.isPending}
-          onClick={() => amen.mutate(!item.amen_by_me)}
-          whileTap={reducedMotion ? undefined : { scale: 0.85 }}
-          className={cn(
-            "rounded-full border-2 border-current px-6 py-3 text-lg font-bold",
-            item.amen_by_me && "bg-white text-brand"
-          )}
-        >
-          Amen{item.amen_count > 0 && ` ${item.amen_count}`}
-        </motion.button>
+        <div className="flex items-center gap-2">
+          {item.can_remove && <RemoveButton path={`testimonies/${item.id}`} what="testimony" queryKey={QUERY_KEY} />}
+          <motion.button
+            type="button"
+            aria-pressed={item.amen_by_me}
+            disabled={amen.isPending}
+            onClick={() => amen.mutate(!item.amen_by_me)}
+            whileTap={reducedMotion ? undefined : { scale: 0.85 }}
+            className={cn(
+              "rounded-full border-2 border-current px-6 py-3 text-lg font-bold",
+              item.amen_by_me && "bg-white text-brand"
+            )}
+          >
+            Amen{item.amen_count > 0 && ` ${item.amen_count}`}
+          </motion.button>
+        </div>
       </div>
     </motion.li>
   );
