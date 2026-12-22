@@ -167,7 +167,7 @@ export const removePlan = async (userId: string, id: string) => {
 
 export type PlanCorrection = { title: string; total: number; position: number; end_day: string; read_at: string | null; stopped: boolean };
 
-/** What only the super admin does: any change to a plan, without the member's own limits. */
+/** What the super admin and the Corner's admins do: any change to a plan, without the member's own limits. */
 export const correctPlan = async (userId: string, id: string, today: string, input: PlanCorrection) => {
   const plan = toPlan(await findPlan(userId, id));
   // The Bible has as many chapters as it has.
@@ -190,7 +190,7 @@ export const correctPlan = async (userId: string, id: string, today: string, inp
     ...(!moved && input.end_day !== plan.end_day ? { anchor: { day: from, position: startOfDay(plan, today) } } : {}),
     finished_at: input.position === total ? plan.finished_at ?? now() : null,
     stopped_at: input.stopped ? plan.stopped_at ?? now() : null,
-    stop_reason: input.stopped ? plan.stop_reason ?? "Stopped by the super admin." : null,
+    stop_reason: input.stopped ? plan.stop_reason ?? "Stopped by an admin." : null,
   });
 };
 

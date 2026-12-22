@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { requireCornerRole, requireSuperAdmin } from "@/server/auth";
+import { requireCornerAdmin } from "@/server/auth";
 import { isCurrentDay } from "@/server/community";
 import { getMemberRecord } from "@/server/corner";
 import { habitKey, habits, moneyInput, planInput, readAt } from "@/server/cornerInput";
-import { readBody, route } from "@/server/http";
+import { HttpError, readBody, route } from "@/server/http";
 import { addPlan, correctPlan, deletePlan } from "@/server/readingPlans";
 import { fields } from "@/server/resources";
 import { clearCommitment, correctCommitment, correctDay, correctHabits } from "@/server/tracker";
@@ -19,13 +19,14 @@ const input = z.discriminatedUnion("action", [
     action: z.literal("day"),
     day: z.string().refine((day) => isDay(day) && Date.parse(day) < Date.now() + 14 * 3_600_000, "Please choose today or an earlier day"),
     counts: z.record(habitKey, z.number().int().min(0).max(HABIT_LIMITS.count)),
-    review: fields.optional(1000),
+    /** Left out by admins who can't see it. */
+    review: z.string().trim().max(1000).optional(),
   }),
   z.object({ action: z.literal("habits"), today, habits }),
   z.object({
     action: z.literal("commitment"),
     name: fields.text(200),
-    why: fields.text(1000),
+    why: fields.text(1000).optional(),
     goal_usd: z.number("Please enter a goal in dollars").min(1).max(1_000_000_000_000),
   }),
   z.object({ action: z.literal("sign-again") }),
@@ -62,14 +63,17 @@ const change = (member: string, body: z.output<typeof input>): Promise<unknown> 
   }
 };
 
-export const GET = route<{ id: string }>(async (_request, { id: member }) => getMemberRecord(await requireCornerRole(), member));
+export const GET = route<{ id: string }>(async (_request, { id: member }) => getMemberRecord(await requireCornerAdmin(), member));
 
 /** Changes one thing and answers with the member's whole record. */
 export const PATCH = route<{ id: string }>(async (request, { id: member }) => {
-  await requireSuperAdmin();
+  const user = await requireCornerAdmin();
   const body = await readBody(request, input);
   // Also refuses anyone who is not in the Corner.
-  await getMemberRecord("super", member);
+  const { can_edit } = await getMemberRecord(user, member);
+  if (!can_edit) throw new HttpError(403, "Only the super admin can correct this record.");
+  const reason = body.action === "day" ? body.review : body.action === "commitment" ? body.why : undefined;
+  if (reason !== undefined && user.corner_role !== "super") throw new HttpError(403, "Only the super admin can see or change what a member wrote as a reason.");
   await change(member, body);
-  return getMemberRecord("super", member);
+  return getMemberRecord(user, member);
 });

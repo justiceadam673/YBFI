@@ -32,7 +32,7 @@ export const addEntry = async (userId: string, input: NewEntry) => {
   if (input.rate) await (await col("trackers")).updateOne({ _id: userId }, { $set: { naira_rate: input.rate } }, { upsert: true });
 };
 
-/** Only the super admin corrects an entry. Members delete it and write a new one. */
+/** Only the super admin and the Corner's admins correct an entry. Members delete it and write a new one. */
 export const correctEntry = async (userId: string, id: string, input: NewEntry) => {
   const result = await (await entries()).updateOne({ _id: id, user_id: userId }, { $set: inDollars(input) });
   if (!result.matchedCount) throw new HttpError(404, "This entry is no longer here.");

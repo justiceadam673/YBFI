@@ -35,7 +35,7 @@ Admins write to many people at `/admin-outreach`. `src/server/mailings.ts` sends
 
 Each admin signs in with their own account; there are no shared passwords. To make the first admin, set `ADMIN_SETUP_CODE`, sign in, open Manage Users and enter the code. The code stops working once an admin exists. After that, admins are added and removed in Manage Users.
 
-The super admin is the account whose email is in `SUPER_ADMIN_EMAIL`. In `/billionaires-corner/members` they see and correct everything members record, and choose the admins of the Corner, who see habits and reading plans only. Other admins see none of it, so they can't make password links for members of the Corner. `src/server/corner.ts` decides what each role gets; `WHO_CAN_SEE` in `src/lib/corner.ts` is what members are told, so change both together.
+The super admin is the account whose email is in `SUPER_ADMIN_EMAIL`. In `/billionaires-corner/members` they see and correct everything members record, and choose the admins of the Corner, who do the same but never see reasons or notes and can't correct their own record. Other admins see none of it, so they can't make password links for members of the Corner. `src/server/corner.ts` decides what each role gets; `WHO_CAN_SEE` in `src/lib/corner.ts` is what members are told, so change both together.
 
 ## Letters
 

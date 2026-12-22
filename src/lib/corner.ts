@@ -4,13 +4,14 @@ import type { Wealth } from "@/lib/wealth";
 
 /**
  * "super" sees and changes everything members record. "admin" is someone the
- * super admin chose: they see habits and reading plans, and change nothing.
+ * super admin chose: they see and change it too, but never see what members
+ * wrote as a reason or a reading note, and can't change their own record.
  */
 export type CornerRole = "super" | "admin";
 
 /** Members read this before they sign. Keep it true to what src/server/corner.ts sends. */
 export const WHO_CAN_SEE =
-  "The super admin sees everything you write here, with your reasons and your money, and can correct it. Admins chosen to help in the Corner see only your habits and reading plans. Other members see nothing.";
+  "The super admin sees everything you write here and can correct it. Admins chosen to help in the Corner see and correct your habits, reading plans and money, but never see your reasons or notes. Other members see nothing.";
 
 export interface CornerPerson {
   id: string;
@@ -41,6 +42,6 @@ export interface MemberRecord {
   person: CornerPerson;
   tracker: Tracker;
   plans: ReadingPlan[];
-  /** Left out for admins who are not the super admin, like every reason. */
-  wealth: Wealth | null;
+  wealth: Wealth;
+  can_edit: boolean;
 }

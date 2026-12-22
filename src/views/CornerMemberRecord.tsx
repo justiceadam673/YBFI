@@ -86,7 +86,7 @@ const Heading = ({ id, children }: { id: string; children: string }) => (
 );
 
 const Record = ({ record, today, isSuper }: { record: MemberRecord; today: string; isSuper: boolean }) => {
-  const { person, tracker, plans, wealth } = record;
+  const { person, tracker, plans, wealth, can_edit: canEdit } = record;
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
@@ -116,13 +116,13 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
 
   const { commitment } = tracker;
   const streak = fullDays(tracker, today);
-  const worth = wealth && latestWorth(wealth.entries);
+  const worth = latestWorth(wealth.entries);
   const reasons = Object.entries(tracker.days)
     .flatMap(([missed, { review }]) => (review ? [{ day: missed, review }] : []))
     .sort((a, b) => b.day.localeCompare(a.day));
   const ordered = [...plans].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || b.created_at.localeCompare(a.created_at));
   const plan = dialog && "id" in dialog ? plans.find((item) => item.id === dialog.id) : undefined;
-  const entry = dialog?.kind === "money" ? wealth?.entries.find((item) => item.id === dialog.id) : undefined;
+  const entry = dialog?.kind === "money" ? wealth.entries.find((item) => item.id === dialog.id) : undefined;
   const has = (kind: PlanKind) => plans.some((item) => item.kind === kind && isActive(item));
 
   return (
@@ -143,17 +143,13 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
               <p>
                 Signed by {commitment.name} on {formatDay(commitment.signed_day)}.{!isCommitted(tracker, today) && " The year has passed, so they must sign again."}
               </p>
-              {isSuper && (
-                <>
-                  <p>
-                    Goal: <strong className="text-flame">{dollars(commitment.goal_usd)}</strong>. {worth ? `Worth ${dollars(worth.usd)} on ${formatDay(worth.day)}.` : "They have not written what they are worth."}
-                  </p>
-                  <p className="[overflow-wrap:anywhere]">Why: {commitment.why}</p>
-                </>
-              )}
+              <p>
+                Goal: <strong className="text-flame">{dollars(commitment.goal_usd)}</strong>. {worth ? `Worth ${dollars(worth.usd)} on ${formatDay(worth.day)}.` : "They have not written what they are worth."}
+              </p>
+              {isSuper && <p className="[overflow-wrap:anywhere]">Why: {commitment.why}</p>}
             </div>
           )}
-          {isSuper && (
+          {canEdit && (
             <div className="mt-8 flex flex-wrap gap-3">
               <Button size="lg" className="bg-flame text-flame-foreground hover:bg-flame" onClick={() => setDialog({ kind: "habits" })}>
                 <SlidersHorizontal /> Change the goals
@@ -186,8 +182,8 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
             <Heading id="member-day">One day</Heading>
             <Input type="date" aria-label="Day" required max={today} className="w-auto" value={day} onChange={(event) => event.target.value && setDay(event.target.value)} />
           </div>
-          {isSuper ? (
-            <CorrectDay key={day} tracker={tracker} day={day} saving={change.isPending} onSave={(counts, review) => change.mutate({ action: "day", day, counts, review })} />
+          {canEdit ? (
+            <CorrectDay key={day} tracker={tracker} day={day} withReason={isSuper} saving={change.isPending} onSave={(counts, review) => change.mutate({ action: "day", day, counts, review })} />
           ) : (
             <DayView tracker={tracker} day={day} />
           )}
@@ -215,7 +211,7 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
       <section className="mt-16" aria-labelledby="member-plans">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <Heading id="member-plans">Reading plans</Heading>
-          {isSuper && (
+          {canEdit && (
             <div className="flex flex-wrap gap-2">
               {!has("bible") && (
                 <Button onClick={() => setDialog({ kind: "new-plan", plan: "bible" })}>
@@ -248,14 +244,16 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
                 {item.stop_reason && <p className="[overflow-wrap:anywhere]">Why it stopped: {item.stop_reason}</p>}
                 {item.extend_reason && <p className="[overflow-wrap:anywhere]">Why it got more time: {item.extend_reason}</p>}
               </div>
-              {isSuper && (
+              {canEdit && (
                 <div className="flex flex-wrap gap-2">
                   <Button aria-label={`Change ${item.title}`} onClick={() => setDialog({ kind: "plan", id: item.id })}>
                     <Pencil /> Change
                   </Button>
-                  <Button variant="outline" aria-label={`Notes on ${item.title}`} onClick={() => setDialog({ kind: "notes", id: item.id })}>
-                    <NotebookPen /> Notes
-                  </Button>
+                  {isSuper && (
+                    <Button variant="outline" aria-label={`Notes on ${item.title}`} onClick={() => setDialog({ kind: "notes", id: item.id })}>
+                      <NotebookPen /> Notes
+                    </Button>
+                  )}
                 </div>
               )}
             </li>
@@ -270,39 +268,40 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
             <MonthTotals tracker={tracker} today={today} />
           </div>
         </section>
-        {wealth && (
-          <section aria-labelledby="member-money">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <Heading id="member-money">Money</Heading>
+        <section aria-labelledby="member-money">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <Heading id="member-money">Money</Heading>
+            {canEdit && (
               <Button onClick={() => setDialog({ kind: "add-money" })}>
                 <Plus /> Add an entry
               </Button>
-            </div>
-            {wealth.entries.length === 0 && <p className="mt-6 text-lg">Nothing is written down yet.</p>}
-            <ul className="mt-6 divide-y border-y empty:hidden">
-              {(allMoney ? wealth.entries : wealth.entries.slice(0, SHOWN)).map((item) => (
-                <MoneyLine
-                  key={item.id}
-                  entry={item}
-                  onEdit={() => setDialog({ kind: "money", id: item.id })}
-                  onDelete={() =>
-                    setQuestion({
-                      title: "Delete this entry?",
-                      description: `${kindName(item.kind)}, ${dollars(item.usd)}, ${formatDay(item.day)}. It can't be brought back.`,
-                      confirmLabel: "Delete",
-                      change: { action: "delete-money", id: item.id },
-                    })
-                  }
-                />
-              ))}
-            </ul>
-            {!allMoney && wealth.entries.length > SHOWN && (
-              <Button variant="secondary" className="mt-5" onClick={() => setAllMoney(true)}>
-                Show all {wealth.entries.length}
-              </Button>
             )}
-          </section>
-        )}
+          </div>
+          {wealth.entries.length === 0 && <p className="mt-6 text-lg">Nothing is written down yet.</p>}
+          <ul className="mt-6 divide-y border-y empty:hidden">
+            {(allMoney ? wealth.entries : wealth.entries.slice(0, SHOWN)).map((item) => (
+              <MoneyLine
+                key={item.id}
+                entry={item}
+                canEdit={canEdit}
+                onEdit={() => setDialog({ kind: "money", id: item.id })}
+                onDelete={() =>
+                  setQuestion({
+                    title: "Delete this entry?",
+                    description: `${kindName(item.kind)}, ${dollars(item.usd)}, ${formatDay(item.day)}. It can't be brought back.`,
+                    confirmLabel: "Delete",
+                    change: { action: "delete-money", id: item.id },
+                  })
+                }
+              />
+            ))}
+          </ul>
+          {!allMoney && wealth.entries.length > SHOWN && (
+            <Button variant="secondary" className="mt-5" onClick={() => setAllMoney(true)}>
+              Show all {wealth.entries.length}
+            </Button>
+          )}
+        </section>
       </div>
 
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
@@ -321,6 +320,7 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
           {dialog?.kind === "commitment" && commitment && (
             <CorrectCommitment
               commitment={commitment}
+              withReason={isSuper}
               saving={change.isPending}
               onSave={(values) => change.mutate({ action: "commitment", ...values })}
               onSignAgain={() =>
@@ -350,8 +350,8 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
             />
           )}
           {dialog?.kind === "notes" && plan && <PlanNotes plan={plan} member={person.id} />}
-          {dialog?.kind === "add-money" && <MoneyForm today={today} rate={wealth?.rate ?? null} onSave={(values) => saveMoney({ action: "add-money", entry: values })} />}
-          {entry && <MoneyForm today={today} rate={wealth?.rate ?? null} entry={entry} onSave={(values) => saveMoney({ action: "money", id: entry.id, entry: values })} />}
+          {dialog?.kind === "add-money" && <MoneyForm today={today} rate={wealth.rate} onSave={(values) => saveMoney({ action: "add-money", entry: values })} />}
+          {entry && <MoneyForm today={today} rate={wealth.rate} entry={entry} onSave={(values) => saveMoney({ action: "money", id: entry.id, entry: values })} />}
         </DialogContent>
       </Dialog>
       <ConfirmDialog
@@ -368,7 +368,7 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
   );
 };
 
-const MoneyLine = ({ entry, onEdit, onDelete }: { entry: MoneyEntry; onEdit: () => void; onDelete: () => void }) => {
+const MoneyLine = ({ entry, canEdit, onEdit, onDelete }: { entry: MoneyEntry; canEdit: boolean; onEdit: () => void; onDelete: () => void }) => {
   const name = `${kindName(entry.kind)} ${dollars(entry.usd)}`;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
@@ -381,14 +381,16 @@ const MoneyLine = ({ entry, onEdit, onDelete }: { entry: MoneyEntry; onEdit: () 
         </p>
       </div>
       <p className={cn("text-xl font-extrabold tabular-nums", entry.usd < 0 && "text-destructive")}>{dollars(entry.usd)}</p>
-      <div className="flex gap-1">
-        <Button variant="secondary" size="icon" aria-label={`Correct ${name}`} onClick={onEdit}>
-          <Pencil />
-        </Button>
-        <Button variant="secondary" size="icon" aria-label={`Delete ${name}`} onClick={onDelete}>
-          <Trash2 />
-        </Button>
-      </div>
+      {canEdit && (
+        <div className="flex gap-1">
+          <Button variant="secondary" size="icon" aria-label={`Correct ${name}`} onClick={onEdit}>
+            <Pencil />
+          </Button>
+          <Button variant="secondary" size="icon" aria-label={`Delete ${name}`} onClick={onDelete}>
+            <Trash2 />
+          </Button>
+        </div>
+      )}
     </li>
   );
 };
@@ -397,7 +399,7 @@ const CornerMemberRecord = ({ serverDay, role, id }: { serverDay: string; role: 
   const today = useToday(serverDay);
   const { data, error, refetch } = useQuery({ queryKey: ["corner-member", id], queryFn: () => unwrap(api.get<MemberRecord>(`corner/members/${id}`)) });
   return (
-    <CornerFrame title="Members" intro={role === "super" ? "You see everything this member writes, and you can correct it." : "You see this member's habits and reading plans."}>
+    <CornerFrame title="Members" intro={role === "super" ? "You see everything this member writes, and you can correct it." : "You see this member's habits, reading plans and money, and you can correct them. Their reasons and notes are for the super admin."}>
       <TransitionLink href="/billionaires-corner/members" label="Members" className="mb-6 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
         <ArrowLeft className="h-5 w-5" aria-hidden="true" /> All members
       </TransitionLink>

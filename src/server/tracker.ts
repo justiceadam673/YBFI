@@ -81,14 +81,14 @@ export const signCommitment = async (userId: string, commitment: Commitment) => 
 };
 
 /*
- * What only the super admin does to a member's record. None of the member's own limits apply.
+ * What the super admin and the Corner's admins do to a member's record. None of the member's own limits apply.
  */
 
 /** Sets the counts and the reason of any day. */
-export const correctDay = async (userId: string, day: string, counts: Record<string, number>, review: string | null) => {
+export const correctDay = async (userId: string, day: string, counts: Record<string, number>, review?: string) => {
   const { habits } = await findTracker(userId);
   const known = Object.entries(counts).filter(([key]) => habits.some((habit) => habit.key === key));
-  await setOnDay(userId, day, { ...Object.fromEntries(known.map(([key, count]) => [`counts.${key}`, count])), review });
+  await setOnDay(userId, day, { ...Object.fromEntries(known.map(([key, count]) => [`counts.${key}`, count])), ...(review === undefined ? {} : { review: review || null }) });
 };
 
 /** Sets the habits from this day on. A core goal that changes becomes the least the member may choose. */
@@ -101,10 +101,10 @@ export const correctHabits = async (userId: string, day: string, wanted: Habit[]
   await (await trackerDays()).updateOne({ user_id: userId, day }, { $set: { goals: goalsOf(habits) } });
 };
 
-export const correctCommitment = async (userId: string, { name, why, goal_usd }: Omit<Commitment, "signed_day">) => {
+export const correctCommitment = async (userId: string, { name, why, goal_usd }: Pick<Commitment, "name" | "goal_usd"> & { why?: string }) => {
   const result = await (await trackers()).updateOne(
     { _id: userId, commitment: { $exists: true } },
-    { $set: { "commitment.name": name, "commitment.why": why, "commitment.goal_usd": goal_usd } },
+    { $set: { "commitment.name": name, "commitment.goal_usd": goal_usd, ...(why === undefined ? {} : { "commitment.why": why }) } },
   );
   if (!result.matchedCount) throw new HttpError(400, "This member has not signed yet.");
 };

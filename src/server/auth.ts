@@ -113,10 +113,10 @@ export async function requireMedia(): Promise<CurrentUser> {
 }
 
 /** The super admin, or someone they chose to follow the members of Billionaire's Corner. */
-export async function requireCornerRole(): Promise<CornerRole> {
-  const { corner_role } = await requireUser();
-  if (!corner_role) throw new HttpError(403, "Only the super admin and the Corner's admins can do this.");
-  return corner_role;
+export async function requireCornerAdmin(): Promise<CurrentUser & { corner_role: CornerRole }> {
+  const user = await requireUser();
+  if (!user.corner_role) throw new HttpError(403, "Only the super admin and the Corner's admins can do this.");
+  return { ...user, corner_role: user.corner_role };
 }
 
 export async function requireSuperAdmin(): Promise<CurrentUser> {

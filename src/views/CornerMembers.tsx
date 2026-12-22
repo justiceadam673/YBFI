@@ -126,7 +126,7 @@ const Admins = ({ admins }: { admins: CornerPerson[] }) => {
           <h2 id="corner-admins" className="text-3xl font-extrabold sm:text-4xl">
             Admins of the Corner
           </h2>
-          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see every member's habits and reading plans. They don't see reasons, notes or money, and they can't change anything.</p>
+          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every member's habits, reading plans and money. They don't see reasons or notes, and they can't correct their own record.</p>
         </div>
         <Button size="lg" onClick={() => setAdding(true)}>
           <UserPlus /> Add an admin
@@ -185,7 +185,7 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
   return (
     <CornerFrame
       title="Members"
-      intro={role === "super" ? "Follow every member of the Corner. Open one to see their reasons, their money and their plans, and to correct anything." : "Follow the habits and reading plans of every member of the Corner."}
+      intro={role === "super" ? "Follow every member of the Corner. Open one to see their reasons, their money and their plans, and to correct anything." : "Follow every member of the Corner. Open one to see their habits, plans and money, and to correct them."}
     >
       {isError ? (
         <div>

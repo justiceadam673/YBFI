@@ -1,4 +1,5 @@
 import "server-only";
+import { isSuperAdmin, type CurrentUser } from "@/server/auth";
 import { col, type Doc } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { listPlans } from "@/server/readingPlans";
@@ -38,20 +39,27 @@ export const getOverview = async (role: CornerRole, today: string): Promise<Corn
   return { members, admins: admins?.map((account) => toPerson(account, role)) ?? null };
 };
 
-/** Reasons and money are for the super admin only. */
+/** What members write as a reason is for the super admin only. */
 const withoutReasons = (tracker: Tracker): Tracker => ({
   ...tracker,
-  commitment: tracker.commitment && { ...tracker.commitment, why: "", goal_usd: 0 },
+  commitment: tracker.commitment && { ...tracker.commitment, why: "" },
   days: Object.fromEntries(Object.entries(tracker.days).map(([day, record]) => [day, { ...record, review: null }])),
 });
 const withoutPlanReasons = ({ extend_reason: _, ...plan }: ReadingPlan): ReadingPlan => ({ ...plan, stop_reason: null });
 
-export const getMemberRecord = async (role: CornerRole, id: string): Promise<MemberRecord> => {
+/** Strict rules need someone else to bend them, so an admin can't correct their own record. */
+const canEdit = (reader: CurrentUser, account: Doc) => reader.corner_role === "super" || (account._id !== reader.id && !isSuperAdmin(account));
+
+export const getMemberRecord = async (reader: CurrentUser, id: string): Promise<MemberRecord> => {
   const account = (await isInCorner(id)) ? await (await col("users")).findOne({ _id: id }) : null;
   if (!account) throw new HttpError(404, "This member is not in Billionaire's Corner.");
-  const [tracker, plans] = await Promise.all([getTracker(id), listPlans(id)]);
-  const person = toPerson(account, role);
-  return role === "super"
-    ? { person, tracker, plans, wealth: await getWealth(id) }
-    : { person, tracker: withoutReasons(tracker), plans: plans.map(withoutPlanReasons), wealth: null };
+  const [tracker, plans, wealth] = await Promise.all([getTracker(id), listPlans(id), getWealth(id)]);
+  const isSuper = reader.corner_role === "super";
+  return {
+    person: toPerson(account, isSuper ? "super" : "admin"),
+    tracker: isSuper ? tracker : withoutReasons(tracker),
+    plans: isSuper ? plans : plans.map(withoutPlanReasons),
+    wealth,
+    can_edit: canEdit(reader, account),
+  };
 };
