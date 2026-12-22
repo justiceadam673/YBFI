@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { isDeadlinePassed } from "@/lib/dates";
+import { DESIGN_COUNT } from "@/lib/tagDesigns";
 import { nameOf, type CurrentUser } from "./auth";
 import { col, newId, now, toPublic, type Doc } from "./db";
 import { deleteFiles } from "./files";
@@ -45,7 +46,11 @@ export const walkInInput = z.object({ program_id: text(60), email: email.or(z.li
 export const adminPatch = z.object({ email, ...person, tag_status: z.enum(["pending", "approved"]), notify: z.literal(true) });
 
 /** What members may change on their own registration. Never the role or the approval. */
-export const ownerPatch = z.object({ photo_url: file, notice_seen: z.literal(true) });
+export const ownerPatch = z.object({
+  photo_url: file,
+  tag_design: z.number().int().min(1).max(DESIGN_COUNT).nullable(),
+  notice_seen: z.literal(true),
+});
 
 const HIDDEN = ["user_id", "member_key", "reminders_sent"];
 

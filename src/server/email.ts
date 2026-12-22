@@ -2,7 +2,7 @@ import "server-only";
 import { createTransport } from "nodemailer";
 import { formatDayRange } from "@/lib/dates";
 import { MINISTRY_LOGO, MINISTRY_NAME, ministryLinks } from "@/lib/ministry";
-import { makeTagArt } from "@/lib/tagArt";
+import { tagArtFor } from "@/lib/tagDesigns";
 
 const esc = (value: unknown) =>
   String(value ?? "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -101,7 +101,7 @@ export function registrationReportEmail(title: string, rows: any[]) {
 export function tagEmail(r: any, program: any) {
   const photo = absolute(r.photo_url);
   // The colours of the tag on the site. Email programs can't draw its artwork.
-  const { base, onBase, accent, onAccent } = makeTagArt(r.participant_code).palette;
+  const { base, onBase, accent, onAccent } = tagArtFor(r.participant_code, r.tag_design).palette;
   const line = (value?: string | null) => (value ? `<div>${esc(value)}</div>` : "");
   return {
     subject: `Your ${program.title} tag: ${r.participant_code}`,
