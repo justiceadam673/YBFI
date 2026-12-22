@@ -19,9 +19,9 @@ export const devotionals: Devotional[] = [
     title: "Not ashamed",
     reference: "Romans 1:16",
     verse: "For I am not ashamed of the gospel of Christ: for it is the power of God unto salvation to every one that believeth; to the Jew first, and also to the Greek.",
-    reflection: "The gospel is more than good advice. Paul calls it the power of God, and it works for everyone who believes, whatever their background.",
+    reflection: "The gospel is the power of God, and it works for everyone who believes. You do not have to win an argument with anyone. Tell them how much God loves them.",
     confession: "I am not ashamed of the gospel of Christ. God's power is at work in me.",
-    action: "Tell one person today what Jesus has done for you."
+    action: "Tell one person today that God loves them, and what Jesus has done for you."
   },
   {
     theme: "GROWTH",
@@ -52,12 +52,12 @@ export const devotionals: Devotional[] = [
   },
   {
     theme: "GROWTH",
-    title: "Filled with the knowledge of His will",
-    reference: "Colossians 1:9",
-    verse: "For this cause we also, since the day we heard it, do not cease to pray for you, and to desire that ye might be filled with the knowledge of his will in all wisdom and spiritual understanding;",
-    reflection: "Paul prayed this for believers he loved. God wants you to know His will, and to know it with wisdom and spiritual understanding.",
-    confession: "I am filled with the knowledge of God's will, in all wisdom and spiritual understanding.",
-    action: "Pray Colossians 1:9-11 for yourself and for one friend by name."
+    title: "Faith comes by hearing",
+    reference: "Romans 10:17",
+    verse: "So then faith cometh by hearing, and hearing by the word of God.",
+    reflection: "Faith is our positive answer to what God has said. It grows as you keep hearing His Word. When the Word and your opinion disagree, let the opinion go.",
+    confession: "I hear God's Word and I believe it. His Word has the final say over my opinions.",
+    action: "Listen to one message today, and write down one thing that you will act on."
   },
   {
     theme: "GOLD",
@@ -73,7 +73,7 @@ export const devotionals: Devotional[] = [
     title: "Who am I?",
     reference: "2 Corinthians 5:17",
     verse: "Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.",
-    reflection: "Your identity does not come from your past, your family's story or what people call you. In Christ you are a new creature.",
+    reflection: "Do not judge who you are by one bad result, one hard year or what people called you. Judge it by God's Word. In Christ you are a new creature.",
     confession: "I am in Christ. I am a new creature. Old things have passed away.",
     action: "Write down one old label and cross it out. Write \"new creature\" beside it."
   },
@@ -97,12 +97,12 @@ export const devotionals: Devotional[] = [
   },
   {
     theme: "GOSPEL",
-    title: "Complete in Him",
-    reference: "Colossians 2:10",
-    verse: "And ye are complete in him, which is the head of all principality and power:",
-    reflection: "You are not waiting for one more thing to make you whole. In Christ, who is above every power, you are already complete.",
-    confession: "I am complete in Christ, the head of all principality and power.",
-    action: "Each time you feel \"not enough\" today, say this verse."
+    title: "This is love",
+    reference: "1 John 4:10",
+    verse: "Herein is love, not that we loved God, but that he loved us, and sent his Son to be the propitiation for our sins.",
+    reflection: "Love does not begin with how much you love God. It begins with how much He loves you. Your love for Him is your answer to His.",
+    confession: "God loved me first. He gave His Son for me, and I am loved today.",
+    action: "Before you ask God for anything today, spend five minutes thanking Him for His love."
   },
   {
     theme: "GROWTH",
@@ -115,12 +115,12 @@ export const devotionals: Devotional[] = [
   },
   {
     theme: "GOLD",
-    title: "Enlarge my coast",
-    reference: "1 Chronicles 4:10",
-    verse: "And Jabez called on the God of Israel, saying, Oh that thou wouldest bless me indeed, and enlarge my coast, and that thine hand might be with me, and that thou wouldest keep me from evil, that it may not grieve me! And God granted him that which he requested.",
-    reflection: "Jabez began with a painful name, and he took it to God. He asked for blessing, for more room and for God's hand to stay with him. God granted it.",
-    confession: "God blesses me indeed. He enlarges my coast, and His hand is with me.",
-    action: "Pray the prayer of Jabez, and be specific about the room you are asking for."
+    title: "Honour everyone",
+    reference: "1 Peter 2:17",
+    verse: "Honour all men. Love the brotherhood. Fear God. Honour the king.",
+    reflection: "Honour begins when you see what a person is worth: the child, the cleaner and the leader. We do not honour people because they are perfect. We do it because God's Word says so.",
+    confession: "I see the worth that God has put in people. I honour them with my words and my actions.",
+    action: "Use these words on purpose today: please, thank you, sorry and excuse me."
   },
   {
     theme: "GOSPEL",
@@ -178,21 +178,21 @@ export const devotionals: Devotional[] = [
   },
   {
     theme: "GOSPEL",
-    title: "Peace with God",
-    reference: "Romans 5:1",
-    verse: "Therefore being justified by faith, we have peace with God through our Lord Jesus Christ:",
-    reflection: "Because of Jesus, the matter between you and God is settled. You are not on trial. You have peace with Him.",
-    confession: "I am justified by faith. I have peace with God through my Lord Jesus Christ.",
-    action: "Take a slow breath and thank God that He is not against you."
+    title: "Love is already in you",
+    reference: "Romans 5:5",
+    verse: "And hope maketh not ashamed; because the love of God is shed abroad in our hearts by the Holy Ghost which is given unto us.",
+    reflection: "You do not have to manufacture love for difficult people. When you were born again, the Holy Ghost poured God's own love into your heart. Let it out.",
+    confession: "The love of God is shed abroad in my heart by the Holy Ghost. Loving people is my nature.",
+    action: "Think of someone you find hard to love, and do one kind thing for them."
   },
   {
     theme: "GROWTH",
-    title: "Until the Spirit is poured out",
-    reference: "Isaiah 32:15",
-    verse: "Until the spirit be poured upon us from on high, and the wilderness be a fruitful field, and the fruitful field be counted for a forest.",
-    reflection: "What changes a wilderness into a fruitful field is the Spirit poured out from on high. We make room for Him by asking and by waiting.",
-    confession: "The Spirit of God is poured out on me, and my life is a fruitful field.",
-    action: "Spend ten extra minutes in prayer, asking for a fresh work of the Spirit."
+    title: "Back to first love",
+    reference: "Revelation 2:4",
+    verse: "Nevertheless I have somewhat against thee, because thou hast left thy first love.",
+    reflection: "The church at Ephesus was still working hard when Jesus said this. It is possible to stay busy for God and lose sight of His love. Go back to where it began.",
+    confession: "I have not forgotten how Jesus loves me. His love is the reason for everything I do.",
+    action: "Remember the day the love of Jesus first became real to you, and thank Him for it."
   },
   {
     theme: "GOLD",
@@ -214,21 +214,21 @@ export const devotionals: Devotional[] = [
   },
   {
     theme: "GROWTH",
-    title: "He lights my candle",
-    reference: "Psalm 18:28",
-    verse: "For thou wilt light my candle: the LORD my God will enlighten my darkness.",
-    reflection: "When God wants to change a life, He sends light. Look for it in His Word and in prayer. The next verse shows what follows: David runs through a troop and leaps over a wall.",
-    confession: "The Lord lights my candle. He turns my darkness into light.",
-    action: "Read Psalm 18:28-29 aloud, and ask God for light on one question."
+    title: "Forgive when you pray",
+    reference: "Mark 11:25",
+    verse: "And when ye stand praying, forgive, if ye have ought against any: that your Father also which is in heaven may forgive you your trespasses.",
+    reflection: "Jesus taught about faith that moves mountains, and then He spoke about forgiving. A heart that holds on to an offence finds it hard to receive. See how much you have been forgiven, and let it go.",
+    confession: "God has forgiven me in Christ, and I forgive. My heart is free to receive.",
+    action: "Name the person before God, and tell Him that you forgive them."
   },
   {
     theme: "GOLD",
-    title: "Fresh oil",
-    reference: "Psalm 92:10",
-    verse: "But my horn shalt thou exalt like the horn of an unicorn: I shall be anointed with fresh oil.",
-    reflection: "Yesterday's strength was for yesterday. God lifts the heads of His people and gives them fresh oil for today.",
-    confession: "My horn is exalted. I am anointed with fresh oil.",
-    action: "Ask God for fresh strength for the work in front of you, then begin it."
+    title: "The commandment with a promise",
+    reference: "Ephesians 6:2",
+    verse: "Honour thy father and mother; (which is the first commandment with promise;)",
+    reflection: "God tied a promise to the way we treat our parents. You can disagree with them and still speak with respect. Honour can be as simple as a sincere thank you.",
+    confession: "I honour my father and my mother in my words, my tone and my giving.",
+    action: "Call or visit a parent, or someone who has cared for you like one, and thank them for something specific."
   },
   {
     theme: "GOSPEL",
@@ -277,11 +277,11 @@ export const devotionals: Devotional[] = [
   },
   {
     theme: "GOLD",
-    title: "Fruit that remains",
-    reference: "John 15:16",
-    verse: "Ye have not chosen me, but I have chosen you, and ordained you, that ye should go and bring forth fruit, and that your fruit should remain: that whatsoever ye shall ask of the Father in my name, he may give it you.",
-    reflection: "You did not choose yourself for this. Jesus chose you, and He wants your life to bear fruit that lasts after the moment has passed.",
-    confession: "I am chosen and ordained to bring forth fruit, and my fruit remains.",
-    action: "Do one thing today that will still matter in a year."
+    title: "Labour of love",
+    reference: "Hebrews 6:10",
+    verse: "For God is not unrighteous to forget your work and labour of love, which ye have shewed toward his name, in that ye have ministered to the saints, and do minister.",
+    reflection: "Love works. It gives up time, sleep and comfort for people. Some of it nobody will ever see, but God sees it, and He does not forget.",
+    confession: "I serve people because I love God. My labour of love is not forgotten.",
+    action: "Do one helpful thing for someone today, and tell nobody about it."
   }
 ];
