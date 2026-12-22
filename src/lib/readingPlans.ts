@@ -54,6 +54,8 @@ export interface ReadingPlan {
   extended: boolean;
   stopped_at: string | null;
   stop_reason: string | null;
+  /** Why the member gave it more time. */
+  extend_reason?: string;
   created_at: string;
 }
 

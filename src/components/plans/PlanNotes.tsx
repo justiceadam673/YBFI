@@ -6,15 +6,21 @@ import { unwrap } from "@/lib/community";
 import { formatDay } from "@/lib/dates";
 import type { ReadingNote, ReadingPlan } from "@/lib/readingPlans";
 
+interface PlanNotesProps {
+  plan: ReadingPlan;
+  /** The member whose notes the super admin reads. Without it, they are the reader's own. */
+  member?: string;
+}
+
 /** Everything the member wrote while following a plan. */
-export const PlanNotes = ({ plan }: { plan: ReadingPlan }) => {
+export const PlanNotes = ({ plan, member }: PlanNotesProps) => {
   const { data, isError } = useQuery({
     queryKey: ["reading-notes", plan.id],
-    queryFn: () => unwrap(api.get<ReadingNote[]>(`reading_plans/${plan.id}/notes`)),
+    queryFn: () => unwrap(api.get<ReadingNote[]>(member ? `corner/members/${member}/notes/${plan.id}` : `reading_plans/${plan.id}/notes`)),
   });
-  if (isError) return <p>We could not load your notes. Close this and try again.</p>;
-  if (!data) return <p className="text-muted-foreground">Loading your notes...</p>;
-  if (data.length === 0) return <p className="text-lg">You write a note each time you finish a day's reading. They are kept here.</p>;
+  if (isError) return <p>We could not load the notes. Close this and try again.</p>;
+  if (!data) return <p className="text-muted-foreground">Loading the notes...</p>;
+  if (data.length === 0) return <p className="text-lg">{member ? "No notes yet." : "You write a note each time you finish a day's reading. They are kept here, and the super admin can read them."}</p>;
   return (
     <ol className="min-w-0 divide-y border-y">
       {data.map((note) => (

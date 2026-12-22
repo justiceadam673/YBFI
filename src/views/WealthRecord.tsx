@@ -1,16 +1,14 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { CommitmentForm } from "@/components/corner/CommitmentForm";
 import { CornerFrame } from "@/components/corner/CornerFrame";
+import { kindName, MoneyForm } from "@/components/corner/MoneyForm";
 import { ConfirmDialog } from "@/components/site/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToday } from "@/hooks/useToday";
 import { useRefreshTracker, useTracker } from "@/hooks/useTracker";
 import { api } from "@/lib/api";
@@ -18,102 +16,13 @@ import { unwrap } from "@/lib/community";
 import { addDays, formatDay } from "@/lib/dates";
 import { COMMITMENT_DAYS, isCommitted, type Commitment, type Tracker } from "@/lib/habits";
 import {
-  dollars, LADDER, latestWorth, MONEY_KINDS, MONEY_RULES, monthsBetween, monthTotals, shortDollars,
-  type Currency, type MoneyEntry, type Wealth,
+  dollars, LADDER, latestWorth, MONEY_RULES, monthsBetween, monthTotals, shortDollars,
+  type MoneyEntry, type Wealth,
 } from "@/lib/wealth";
 import { cn } from "@/lib/utils";
 
 const WEALTH_KEY = ["wealth"];
 const SHOWN = 20;
-const kindName = (kind: MoneyEntry["kind"]) => (kind === "worth" ? "What I am worth" : MONEY_KINDS.find((item) => item.key === kind)!.name);
-
-const EntryForm = ({ today, rate: lastRate }: { today: string; rate: number | null }) => {
-  const queryClient = useQueryClient();
-  const refreshTracker = useRefreshTracker();
-  const [kind, setKind] = useState<MoneyEntry["kind"]>("income");
-  const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState<Currency>("USD");
-  const [rate, setRate] = useState(lastRate ? String(lastRate) : "");
-  const [day, setDay] = useState(today);
-  const [note, setNote] = useState("");
-
-  const add = useMutation({
-    mutationFn: () => unwrap(api.post("wealth", { kind, day, amount: Number(amount), currency, rate: currency === "NGN" ? Number(rate) : null, note })),
-    onSuccess: async () => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: WEALTH_KEY }), refreshTracker()]);
-      setAmount("");
-      setNote("");
-      toast.success("It is in your record.");
-    },
-    onError: (error) => toast.error(error.message),
-  });
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    add.mutate();
-  };
-
-  return (
-    <form onSubmit={submit} className="space-y-5 rounded-[2rem] bg-card p-6 sm:p-8">
-      <h2 className="text-2xl font-extrabold">Write it down</h2>
-      <div className="space-y-2">
-        <Label htmlFor="money-kind">What is it?</Label>
-        <Select value={kind} onValueChange={(value) => setKind(value as MoneyEntry["kind"])}>
-          <SelectTrigger id="money-kind">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {MONEY_KINDS.map((item) => (
-              <SelectItem key={item.key} value={item.key}>
-                {item.name}
-              </SelectItem>
-            ))}
-            <SelectItem value="worth">What I am worth now</SelectItem>
-          </SelectContent>
-        </Select>
-        <p className="text-sm text-muted-foreground">
-          {kind === "worth" ? "Everything you own, less everything you owe. Do this on the first of each month." : MONEY_KINDS.find((item) => item.key === kind)!.detail}
-        </p>
-      </div>
-      <div className="grid grid-cols-[1fr_8rem] gap-2">
-        <div className="space-y-2">
-          <Label htmlFor="money-amount">Amount</Label>
-          <Input id="money-amount" type="number" inputMode="decimal" step="0.01" min={kind === "worth" ? undefined : 0.01} required value={amount} onChange={(event) => setAmount(event.target.value)} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="money-currency">In</Label>
-          <Select value={currency} onValueChange={(value) => setCurrency(value as Currency)}>
-            <SelectTrigger id="money-currency">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="USD">Dollars</SelectItem>
-              <SelectItem value="NGN">Naira</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      {currency === "NGN" && (
-        <div className="space-y-2">
-          <Label htmlFor="money-rate">Naira for one dollar today</Label>
-          <Input id="money-rate" type="number" inputMode="decimal" step="0.01" min={0.01} required value={rate} onChange={(event) => setRate(event.target.value)} />
-        </div>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="money-day">Day</Label>
-          <Input id="money-day" type="date" required max={today} value={day} onChange={(event) => setDay(event.target.value)} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="money-note">Note (optional)</Label>
-          <Input id="money-note" maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} />
-        </div>
-      </div>
-      <Button type="submit" size="lg" className="w-full" disabled={add.isPending}>
-        {add.isPending ? "Saving..." : "Save"}
-      </Button>
-    </form>
-  );
-};
 
 /** How this month's giving or saving stands against the rule. */
 const Rule = ({ name, amount, income, share }: { name: string; amount: number; income: number; share: number }) => {
@@ -178,7 +87,18 @@ const Record = ({ commitment, today, wealth }: { commitment: Commitment; today: 
             <p className="mt-3 text-lg [overflow-wrap:anywhere]">Why: {commitment.why}</p>
           </div>
         </section>
-        <EntryForm today={today} rate={rate} />
+        <div className="rounded-[2rem] bg-card p-6 sm:p-8">
+          <h2 className="mb-5 text-2xl font-extrabold">Write it down</h2>
+          <MoneyForm
+            today={today}
+            rate={rate}
+            onSave={async (entry) => {
+              await unwrap(api.post("wealth", entry));
+              await Promise.all([queryClient.invalidateQueries({ queryKey: WEALTH_KEY }), refreshTracker()]);
+              toast.success("It is in your record.");
+            }}
+          />
+        </div>
       </div>
 
       <section className="mt-16" aria-labelledby="ladder">
@@ -221,7 +141,7 @@ const Record = ({ commitment, today, wealth }: { commitment: Commitment; today: 
           <h2 id="record" className="text-3xl font-extrabold sm:text-4xl">
             My record
           </h2>
-          <p className="mt-2 text-muted-foreground">No other member can see it.</p>
+          <p className="mt-2 text-muted-foreground">Only you and the super admin can see it.</p>
           {entries.length === 0 ? (
             <p className="mt-6 text-lg">Nothing is written down yet. Start with what you are worth now.</p>
           ) : (

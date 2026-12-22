@@ -1,0 +1,230 @@
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, Search, UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import { CornerFrame } from "@/components/corner/CornerFrame";
+import { CountFilters } from "@/components/site/AdminPage";
+import { Flame } from "@/components/site/Flame";
+import { TransitionLink } from "@/components/site/PageTransition";
+import { PersonPhoto } from "@/components/site/PersonPhoto";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { useToday } from "@/hooks/useToday";
+import { api } from "@/lib/api";
+import { unwrap } from "@/lib/community";
+import type { CornerMember, CornerOverview, CornerPerson, CornerRole } from "@/lib/corner";
+import { rankAt } from "@/lib/habits";
+
+const OVERVIEW_KEY = ["corner-members"];
+
+type Filter = "all" | "full" | "behind" | "unsigned";
+
+const matches = (words: string, ...values: (string | null | undefined)[]) => !words || values.some((value) => value?.toLowerCase().includes(words));
+
+const SearchBox = ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => (
+  <div className="relative">
+    <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+    <Input type="search" aria-label={label} placeholder={label} className="pl-12" value={value} onChange={(event) => onChange(event.target.value)} />
+  </div>
+);
+
+const MemberCard = ({ member }: { member: CornerMember }) => {
+  const today = member.week[member.week.length - 1];
+  return (
+    <TransitionLink
+      href={`/billionaires-corner/members/${member.id}`}
+      label={member.name}
+      className="group flex h-full flex-col gap-5 rounded-3xl bg-card p-5 transition-colors duration-300 hover:bg-secondary focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
+    >
+      <span className="flex items-center gap-4">
+        <PersonPhoto name={member.name} photo={member.photo} className="h-16 w-16 text-xl" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xl font-bold leading-tight [overflow-wrap:anywhere]">{member.name}</span>
+          <span className="mt-1 block text-muted-foreground">
+            {rankAt(member.full_days).rank.name}, {member.full_days} full {member.full_days === 1 ? "day" : "days"} in a row
+          </span>
+        </span>
+        <ChevronRight aria-hidden="true" className="h-6 w-6 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
+      </span>
+      <span className="flex items-end justify-between gap-4">
+        <span className="flex gap-1.5" aria-hidden="true">
+          {member.week.map((share, index) => (
+            <Flame key={index} fill={share} className="h-10 text-primary" />
+          ))}
+        </span>
+        <span className="text-right">
+          <span className="block text-3xl font-extrabold leading-none tabular-nums">{Math.round(today * 100)}%</span>
+          <span className="text-sm text-muted-foreground">of today</span>
+        </span>
+      </span>
+      {(member.plans.length > 0 || member.owes_reason || !member.signed) && (
+        <span className="block space-y-1 text-sm">
+          {member.plans.map((plan) => (
+            <span key={plan.title} className="block [overflow-wrap:anywhere]">
+              {plan.title}: {plan.percent}%
+            </span>
+          ))}
+          {!member.signed && <span className="block font-bold">Has not signed for this year</span>}
+          {member.owes_reason && <span className="block font-bold">Missed yesterday and has not said why</span>}
+        </span>
+      )}
+    </TransitionLink>
+  );
+};
+
+const AddAdmin = ({ admins, busy, onAdd }: { admins: CornerPerson[]; busy: boolean; onAdd: (id: string) => void }) => {
+  const [search, setSearch] = useState("");
+  const { data, isError } = useQuery({
+    queryKey: ["admin-users"],
+    queryFn: () => unwrap(api.get<{ id: string; display_name: string | null; email?: string | null; avatar_url: string | null }[]>("users")),
+  });
+  if (isError) return <p>We could not load the members. Close this and try again.</p>;
+  if (!data) return <p className="text-muted-foreground">Loading members...</p>;
+  const found = data.filter((person) => !admins.some((admin) => admin.id === person.id) && matches(search.trim().toLowerCase(), person.display_name, person.email));
+  return (
+    <div className="min-w-0 space-y-4">
+      <SearchBox label="Search by name or email" value={search} onChange={setSearch} />
+      {found.length === 0 && <p className="py-4 text-lg">Nobody matches your search.</p>}
+      <ul className="max-h-[50svh] divide-y overflow-y-auto border-y">
+        {found.map((person) => (
+          <li key={person.id} className="flex items-center gap-3 py-3">
+            <PersonPhoto name={person.display_name || "?"} photo={person.avatar_url} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold [overflow-wrap:anywhere]">{person.display_name || "No name yet"}</span>
+              <span className="block truncate text-sm text-muted-foreground">{person.email || "No email yet"}</span>
+            </span>
+            <Button size="sm" disabled={busy} aria-label={`Add ${person.display_name || person.email}`} onClick={() => onAdd(person.id)}>
+              Add
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+/** The people the super admin chose to follow the members. */
+const Admins = ({ admins }: { admins: CornerPerson[] }) => {
+  const queryClient = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const setAdmin = useMutation({
+    mutationFn: ({ id, admin }: { id: string; admin: boolean }) => unwrap(api.put(`corner/admins/${id}`, { admin })),
+    onSuccess: async (_, { admin }) => {
+      await queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
+      setAdding(false);
+      toast.success(admin ? "They can now follow the members." : "They can no longer follow the members.");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  return (
+    <section aria-labelledby="corner-admins" className="mt-16">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="corner-admins" className="text-3xl font-extrabold sm:text-4xl">
+            Admins of the Corner
+          </h2>
+          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see every member's habits and reading plans. They don't see reasons, notes or money, and they can't change anything.</p>
+        </div>
+        <Button size="lg" onClick={() => setAdding(true)}>
+          <UserPlus /> Add an admin
+        </Button>
+      </div>
+      {admins.length === 0 ? (
+        <p className="mt-6 text-lg">Nobody yet. Only you can see the members.</p>
+      ) : (
+        <ul className="mt-6 divide-y border-y">
+          {admins.map((admin) => (
+            <li key={admin.id} className="flex items-center gap-4 py-4">
+              <PersonPhoto name={admin.name} photo={admin.photo} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-bold [overflow-wrap:anywhere]">{admin.name}</span>
+                <span className="block truncate text-muted-foreground">{admin.email}</span>
+              </span>
+              <Button variant="secondary" disabled={setAdmin.isPending} aria-label={`Remove ${admin.name}`} onClick={() => setAdmin.mutate({ id: admin.id, admin: false })}>
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-3xl">Add an admin</DialogTitle>
+            <DialogDescription>Choose who may follow the members of the Corner.</DialogDescription>
+          </DialogHeader>
+          <AddAdmin admins={admins} busy={setAdmin.isPending} onAdd={(id) => setAdmin.mutate({ id, admin: true })} />
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+};
+
+const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRole }) => {
+  const today = useToday(serverDay);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
+  const { data, isError, refetch } = useQuery({
+    queryKey: [...OVERVIEW_KEY, today],
+    queryFn: () => unwrap(api.get<CornerOverview>(`corner/members?day=${today}`)),
+  });
+
+  const found = (data?.members ?? [])
+    .filter((member) => matches(search.trim().toLowerCase(), member.name, member.email))
+    .sort((a, b) => b.full_days - a.full_days || a.name.localeCompare(b.name));
+  const lists: Record<Filter, CornerMember[]> = {
+    all: found,
+    full: found.filter((member) => member.week[member.week.length - 1] === 1),
+    behind: found.filter((member) => member.owes_reason),
+    unsigned: found.filter((member) => !member.signed),
+  };
+
+  return (
+    <CornerFrame
+      title="Members"
+      intro={role === "super" ? "Follow every member of the Corner. Open one to see their reasons, their money and their plans, and to correct anything." : "Follow the habits and reading plans of every member of the Corner."}
+    >
+      {isError ? (
+        <div>
+          <p className="text-lg">We could not load the members.</p>
+          <Button className="mt-4" onClick={() => refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : !data ? (
+        <p className="text-lg text-muted-foreground">Loading members...</p>
+      ) : (
+        <>
+          <CountFilters
+            label="Show members"
+            value={filter}
+            onChange={setFilter}
+            items={[
+              { key: "all", label: "Everyone", count: lists.all.length },
+              { key: "full", label: "Finished today", count: lists.full.length },
+              { key: "behind", label: "Missed yesterday, no reason yet", count: lists.behind.length },
+              { key: "unsigned", label: "Not signed", count: lists.unsigned.length },
+            ]}
+          />
+          <div className="mt-6">
+            <SearchBox label={role === "super" ? "Search by name or email" : "Search by name"} value={search} onChange={setSearch} />
+          </div>
+          {lists[filter].length === 0 && <p className="py-14 text-2xl font-bold">{data.members.length === 0 ? "Nobody has signed the commitment yet." : "Nobody is in this list."}</p>}
+          <ul className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {lists[filter].map((member) => (
+              <li key={member.id}>
+                <MemberCard member={member} />
+              </li>
+            ))}
+          </ul>
+          {data.admins && <Admins admins={data.admins} />}
+        </>
+      )}
+    </CornerFrame>
+  );
+};
+
+export default CornerMembers;

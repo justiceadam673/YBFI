@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
+import type { CornerRole } from "@/lib/corner";
 
 export interface Profile {
   id: string;
@@ -15,7 +16,7 @@ export interface Profile {
   updated_at: string;
 }
 
-type Me = { user: { id: string; email: string }; profile: Profile; is_admin: boolean; is_media: boolean };
+type Me = { user: { id: string; email: string }; profile: Profile; is_admin: boolean; is_media: boolean; corner_role: CornerRole | null };
 type Outcome = Promise<{ error: Error | null }>;
 
 interface AuthContextType {
@@ -25,6 +26,8 @@ interface AuthContextType {
   isAdmin: boolean;
   /** On the media team, or an admin. */
   isMedia: boolean;
+  /** Set for the super admin and the admins of Billionaire's Corner. */
+  cornerRole: CornerRole | null;
   signIn: (email: string, password: string) => Outcome;
   signUp: (email: string, password: string, displayName: string) => Outcome;
   signOut: () => Promise<void>;
@@ -54,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profile: me?.profile ?? null,
     isAdmin: me?.is_admin ?? false,
     isMedia: me?.is_media ?? false,
+    cornerRole: me?.corner_role ?? null,
     isLoading,
     refresh,
     signIn: async (email, password) => {
