@@ -4,7 +4,7 @@ import { Mail, Phone } from "lucide-react";
 import { StretchText } from "@/components/site/StretchText";
 import { TransitionLink } from "@/components/site/PageTransition";
 import { useSignedIn } from "@/hooks/useSignedIn";
-import { menuGroups, WHATSAPP_GROUP } from "@/lib/navigation";
+import { menuGroups, visionLink, WHATSAPP_GROUP } from "@/lib/navigation";
 
 const Footer = ({ signedIn: known }: { signedIn?: boolean }) => {
   const signedIn = useSignedIn(known);
@@ -17,6 +17,13 @@ const Footer = ({ signedIn: known }: { signedIn?: boolean }) => {
             <p className="max-w-xs text-lg leading-snug">
               Building believers through the Word of Faith and the release of the supernatural.
             </p>
+            <TransitionLink
+              href={visionLink.path}
+              label={visionLink.name}
+              className="mt-4 inline-block font-semibold text-flame underline underline-offset-4 hover:text-white"
+            >
+              Read our vision and values
+            </TransitionLink>
             <address className="mt-6 space-y-2 not-italic text-white/80">
               <a href="mailto:justiceadam673@gmail.com" className="flex items-center gap-2 hover:text-flame">
                 <Mail className="h-4 w-4 shrink-0" />

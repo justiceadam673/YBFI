@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
+import { pillars } from '@/lib/vision';
 import { Loader2, Mail, Lock, User, ArrowRight } from 'lucide-react';
 
 const logo = "/images/ybf-logo.jpeg";
@@ -170,19 +171,19 @@ const Auth = () => {
           <p className="font-semibold leading-tight">Young Builders Foundation International</p>
         </div>
         <h1 className="relative z-10">
-          {["Gospel", "Growth", "Gold"].map((word, index) => (
+          {pillars.map(({ name }, index) => (
             <motion.span
-              key={word}
-              className="type-massive block text-[17vw] lg:text-[min(9.5vw,20svh)]"
+              key={name}
+              className="type-massive block text-[11.5vw] lg:text-[min(5.7vw,17svh)]"
               initial={{ fontStretch: "62%", x: -80, opacity: 0 }}
               animate={{ fontStretch: "125%", x: 0, opacity: 1 }}
               transition={{ duration: 1.1, delay: 0.15 + index * 0.12, ease: [0.16, 1, 0.3, 1] }}
             >
-              {word}
+              {name}
             </motion.span>
           ))}
         </h1>
-        <Flame className="absolute -right-6 bottom-6 h-40 text-white lg:-right-16 lg:bottom-auto lg:top-1/2 lg:h-[70svh] lg:-translate-y-1/2" />
+        <Flame className="absolute -right-6 top-20 h-28 text-white lg:-right-12 lg:top-[7%] lg:h-[46svh]" />
         <p className="relative z-10 hidden text-xl lg:block">Building believers through the Word of Faith.</p>
       </div>
 
