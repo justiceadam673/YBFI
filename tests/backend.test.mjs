@@ -198,6 +198,10 @@ test("members can't approve themselves; admins can approve, notify and remove", 
   await ada.json("PATCH", `registrations/${mine.id}`, { tag_status: "approved" }, 403);
   await ada.json("PATCH", `registrations/${mine.id}`, { role: "Pastor" }, 403);
   await ben.json("PATCH", `registrations/${mine.id}`, { notice_seen: true }, 403);
+  await ben.json("PATCH", `registrations/${mine.id}`, { tag_design: 5 }, 403);
+  for (const wrong of [0, 1001, 2.5, "7"]) await ada.json("PATCH", `registrations/${mine.id}`, { tag_design: wrong }, 400);
+  assert.equal((await ada.json("PATCH", `registrations/${mine.id}`, { tag_design: 1000 })).tag_design, 1000);
+  assert.equal((await ada.json("PATCH", `registrations/${mine.id}`, { tag_design: null })).tag_design, null);
   await admin.json("PATCH", `registrations/${mine.id}`, { notify: true }, 400);
   await admin.json("PATCH", `registrations/${mine.id}`, { tag_status: "approved" });
   assert.ok((await admin.json("PATCH", `registrations/${mine.id}`, { notify: true })).tag_notified_at);

@@ -229,7 +229,7 @@ const AdminParticipants = () => {
                 <DialogTitle>Participant tag</DialogTitle>
                 <DialogDescription>{dialog.person.programs?.title ?? "Preview and download."}</DialogDescription>
               </DialogHeader>
-              <ParticipantTag data={toTagData(dialog.person)} allowUpload={false} allowDownload />
+              <ParticipantTag data={toTagData(dialog.person)} allowUpload={false} allowDownload onSaved={() => refetch()} />
             </>
           )}
         </DialogContent>

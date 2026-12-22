@@ -2,15 +2,16 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
-import { BadgeCheck, Camera, Download, Loader2, Lock } from "lucide-react";
+import { BadgeCheck, Camera, Download, Loader2, Lock, Palette } from "lucide-react";
 import { toast } from "sonner";
 import { TagArtwork } from "@/components/TagArtwork";
+import { TagDesignPicker } from "@/components/TagDesignPicker";
 import { TagQrCode } from "@/components/TagQrCode";
 import { Button } from "@/components/ui/button";
 import { api, uploadFile } from "@/lib/api";
 import { formatDayRange } from "@/lib/dates";
 import { MINISTRY_LOGO, MINISTRY_NAME, ministryLinks } from "@/lib/ministry";
-import { makeTagArt } from "@/lib/tagArt";
+import { tagArtFor } from "@/lib/tagDesigns";
 
 /** Shrinks text until it fits within maxHeight, so long names and roles stay fully visible. */
 function useAutoFitText<Element extends HTMLElement>(text: string, maxPx: number, minPx: number, maxHeight: number) {
@@ -57,6 +58,8 @@ export interface ParticipantTagData {
   photoUrl?: string | null;
   role?: string | null;
   tagStatus?: string | null;
+  /** The number of the design this person chose. Without one, their ID decides. */
+  tagDesign?: number | null;
 }
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -70,21 +73,26 @@ interface ParticipantTagProps {
   data: ParticipantTagData;
   allowUpload?: boolean;
   allowDownload?: boolean;
-  onPhotoSaved?: () => void;
+  /** Called after a new photo or design is saved. */
+  onSaved?: () => void;
 }
 
-const ParticipantTag = ({ data, allowUpload = true, allowDownload, onPhotoSaved }: ParticipantTagProps) => {
+const ParticipantTag = ({ data, allowUpload = true, allowDownload, onSaved }: ParticipantTagProps) => {
   const tagRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string | null>(data.photoUrl ?? null);
   const [downloading, setDownloading] = useState(false);
   const [uploading, setUploading] = useState(false);
   useEffect(() => setPhoto(data.photoUrl ?? null), [data.photoUrl]);
+  const [design, setDesign] = useState<number | null>(data.tagDesign ?? null);
+  const [choosing, setChoosing] = useState(false);
+  const [savingDesign, setSavingDesign] = useState(false);
+  useEffect(() => setDesign(data.tagDesign ?? null), [data.tagDesign]);
 
   const role = data.role?.trim() || "Participant";
   const approved = data.tagStatus === "approved";
   const canDownload = allowDownload ?? approved;
-  const art = useMemo(() => makeTagArt(data.participantCode), [data.participantCode]);
+  const art = useMemo(() => tagArtFor(data.participantCode, design), [data.participantCode, design]);
   const { base, onBase, accent, onAccent } = art.palette;
 
   const roleRef = useAutoFitText<HTMLParagraphElement>(role, 17, 11, 44);
@@ -113,7 +121,22 @@ const ParticipantTag = ({ data, allowUpload = true, allowDownload, onPhotoSaved 
     }
     setPhoto(url);
     toast.success("Your photo is on the tag.");
-    onPhotoSaved?.();
+    onSaved?.();
+  };
+
+  const chooseDesign = async (next: number | null) => {
+    setSavingDesign(true);
+    const { error } = await api.patch(`registrations/${data.registrationId}`, { tag_design: next });
+    setSavingDesign(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setDesign(next);
+    setChoosing(false);
+    tagRef.current?.scrollIntoView({ block: "start" });
+    toast.success("The new design is on the tag.");
+    onSaved?.();
   };
 
   const download = async () => {
@@ -148,8 +171,8 @@ const ParticipantTag = ({ data, allowUpload = true, allowDownload, onPhotoSaved 
         <div className="relative flex h-[236px] items-center justify-center overflow-hidden">
           <TagArtwork art={art} />
           <div
-            className="relative flex h-[192px] w-[192px] items-center justify-center overflow-hidden rounded-[44px]"
-            style={{ backgroundColor: accent, color: onAccent, border: `8px solid ${base}` }}
+            className="relative flex h-[192px] w-[192px] items-center justify-center overflow-hidden"
+            style={{ backgroundColor: accent, color: onAccent, border: `8px solid ${base}`, borderRadius: art.photoShape }}
           >
             {photo ? (
               <img src={photo} alt={data.name} crossOrigin="anonymous" className="h-full w-full object-cover" />
@@ -208,6 +231,11 @@ const ParticipantTag = ({ data, allowUpload = true, allowDownload, onPhotoSaved 
       </div>
 
       <div className="flex w-[350px] max-w-full flex-wrap gap-3">
+        {data.registrationId && (
+          <Button variant="secondary" className="w-full" onClick={() => setChoosing(true)}>
+            <Palette /> Choose a design
+          </Button>
+        )}
         {allowUpload && (
           <>
             <input
@@ -237,6 +265,16 @@ const ParticipantTag = ({ data, allowUpload = true, allowDownload, onPhotoSaved 
         <p className="w-[350px] max-w-full text-center text-sm text-muted-foreground">
           You can download your tag once an admin approves your registration.
         </p>
+      )}
+      {data.registrationId && (
+        <TagDesignPicker
+          open={choosing}
+          onOpenChange={setChoosing}
+          participantCode={data.participantCode}
+          design={design}
+          saving={savingDesign}
+          onChoose={chooseDesign}
+        />
       )}
     </div>
   );

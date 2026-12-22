@@ -23,19 +23,24 @@ export interface ArtShape {
 export interface TagArt {
   palette: TagPalette;
   shapes: ArtShape[];
+  /** The corners of the photo, as a CSS border radius. */
+  photoShape: string;
 }
 
-const BLUE = "#1023d5";
-const FLAME = "#fab300";
-const SKY = "#bbd7fb";
-const INK = "#0a0d24";
-const WHITE = "#ffffff";
-const CORAL = "#ff5c3d";
-const PINE = "#00604c";
-const MINT = "#86e3c3";
-const PLUM = "#4b1261";
+export const ROUNDED_PHOTO = "44px";
 
-const palettes: TagPalette[] = [
+export const BLUE = "#1023d5";
+export const FLAME = "#fab300";
+export const SKY = "#bbd7fb";
+export const INK = "#0a0d24";
+export const WHITE = "#ffffff";
+export const CORAL = "#ff5c3d";
+export const PINE = "#00604c";
+export const MINT = "#86e3c3";
+export const PLUM = "#4b1261";
+
+/** Changing this list, or `designs` below, changes the design of every tag nobody has chosen one for. */
+export const palettes: TagPalette[] = [
   { base: BLUE, onBase: WHITE, accent: FLAME, onAccent: INK, shapes: [FLAME, SKY, "#3d50ff", WHITE] },
   { base: FLAME, onBase: INK, accent: BLUE, onAccent: WHITE, shapes: [BLUE, "#ffd769", CORAL, INK] },
   { base: SKY, onBase: INK, accent: BLUE, onAccent: WHITE, shapes: [BLUE, WHITE, FLAME, "#8db9f5"] },
@@ -45,10 +50,10 @@ const palettes: TagPalette[] = [
   { base: PLUM, onBase: WHITE, accent: CORAL, onAccent: INK, shapes: [CORAL, FLAME, "#7a2b99", SKY] },
 ];
 
-type Random = () => number;
+export type Random = () => number;
 
 /** Always gives the same numbers for the same text, so a tag looks the same everywhere it is opened. */
-const seededRandom = (seed: string): Random => {
+export const seededRandom = (seed: string): Random => {
   let state = 2166136261;
   for (const letter of seed) state = Math.imul(state ^ letter.charCodeAt(0), 16777619);
   return () => {
@@ -59,19 +64,19 @@ const seededRandom = (seed: string): Random => {
   };
 };
 
-const between = (random: Random, low: number, high: number) => low + random() * (high - low);
-const whole = (random: Random, low: number, high: number) => Math.floor(between(random, low, high + 1));
-const pick = <T,>(random: Random, items: T[]) => items[Math.floor(random() * items.length)];
-const round = (value: number) => Math.round(value * 10) / 10;
+export const between = (random: Random, low: number, high: number) => low + random() * (high - low);
+export const whole = (random: Random, low: number, high: number) => Math.floor(between(random, low, high + 1));
+export const pick = <T,>(random: Random, items: T[]) => items[Math.floor(random() * items.length)];
+export const round = (value: number) => Math.round(value * 10) / 10;
 
-const circle = (x: number, y: number, r: number) =>
+export const circle = (x: number, y: number, r: number) =>
   `M${round(x - r)} ${round(y)}a${round(r)} ${round(r)} 0 1 0 ${round(r * 2)} 0a${round(r)} ${round(r)} 0 1 0 ${round(-r * 2)} 0Z`;
 
 /** The flame, which is 100 by 170, placed by its centre. */
 const flameAt = (x: number, y: number, scale: number, angle: number) =>
   `translate(${round(x)} ${round(y)}) rotate(${round(angle)}) scale(${scale.toFixed(3)}) translate(-50 -85)`;
 
-type Design = (random: Random, colours: string[], base: string) => ArtShape[];
+export type Design = (random: Random, colours: string[], base: string) => ArtShape[];
 
 /** Flames inside flames, spreading from one point. */
 const echo: Design = (random, colours, base) => {
@@ -194,12 +199,12 @@ const sparks: Design = (random, colours) => {
   return shapes;
 };
 
-const designs = [echo, rays, mosaic, bloom, tide, sparks];
+export const designs = [echo, rays, mosaic, bloom, tide, sparks];
 
 /** Draws a background from any text. A participant's code gives them a design of their own. */
 export const makeTagArt = (seed: string): TagArt => {
   const random = seededRandom(seed);
   const palette = pick(random, palettes);
   const design = pick(random, designs);
-  return { palette, shapes: design(random, palette.shapes, palette.base) };
+  return { palette, shapes: design(random, palette.shapes, palette.base), photoShape: ROUNDED_PHOTO };
 };

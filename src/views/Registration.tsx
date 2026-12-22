@@ -22,7 +22,7 @@ import { unwrap } from "@/lib/community";
 import { formatDay, formatDayRange } from "@/lib/dates";
 import { DEFAULT_ROLE, isApproved, type Participant, toTagData } from "@/lib/participants";
 import { type Program, type ProgramStatus, programStatus } from "@/lib/programs";
-import { makeTagArt } from "@/lib/tagArt";
+import { tagArtFor } from "@/lib/tagDesigns";
 import { cn } from "@/lib/utils";
 
 const PROGRAMS_KEY = ["programs"];
@@ -104,7 +104,7 @@ const ProgramPanel = ({ program, mine, flipped, onRegister, onViewTag }: Program
 };
 
 const TagCard = ({ person, onOpen }: { person: Participant; onOpen: () => void }) => {
-  const art = makeTagArt(person.participant_code!);
+  const art = tagArtFor(person.participant_code!, person.tag_design);
   return (
     <li>
       <button
@@ -257,10 +257,10 @@ const Registration = () => {
               <DialogHeader>
                 <DialogTitle className="text-3xl">{openTag.isNew ? "You are registered" : "Your tag"}</DialogTitle>
                 <DialogDescription>
-                  {openTag.isNew ? "This design was made for you and nobody else. Add your photo to finish it." : "Add your photo, then bring your tag with you."}
+                  {openTag.isNew ? "Add your photo and choose a design you like." : "Add your photo, choose a design, then bring your tag with you."}
                 </DialogDescription>
               </DialogHeader>
-              <ParticipantTag data={toTagData(openTag.person)} onPhotoSaved={() => mine.refetch()} />
+              <ParticipantTag data={toTagData(openTag.person)} onSaved={() => mine.refetch()} />
             </>
           )}
         </DialogContent>
