@@ -637,3 +637,41 @@ test("only admins read and correct what GospelBuddy knows about a message", asyn
   await admin.json("DELETE", `messages/${message.id}`);
   await admin.json("GET", path, undefined, 404);
 });
+
+test("the learning manual opens in order, and drafts and reports stay where they belong", async () => {
+  const chapter = (title, extra = {}) => ({ subject: "Wealth", title, speaker: "", intro: "", message_id: null, audio_link: "", text: "[0:10] First words.\n\n[1:20] More words.", ...extra });
+  const report = { learned: `What I learned ${"about giving ".repeat(5)}`, action: `What I will do ${"every week ".repeat(5)}` };
+  for (const [method, path, body] of [["GET", "manual/desk"], ["POST", "manual/desk", chapter("No")], ["PUT", "manual/desk", { ids: ["x"] }], ["GET", "manual/desk/x"], ["DELETE", "manual/desk/x"], ["GET", "manual/recordings/x"]]) {
+    await visitor.json(method, path, body, 401);
+    await ben.json(method, path, body, 403);
+  }
+  await visitor.json("GET", "manual", undefined, 401);
+  await admin.json("POST", "manual/desk", chapter("Empty", { text: "  " }), 400);
+  await admin.json("POST", "manual/desk", chapter("Other", { subject: "Nonsense" }), 400);
+  await admin.json("POST", "manual/desk", chapter("Link", { audio_link: "javascript:alert(1)" }), 400);
+  await admin.json("POST", "manual/desk", chapter("Gone", { message_id: "missing" }), 404);
+
+  const [one, two] = [(await admin.json("POST", "manual/desk", chapter("One"))).id, (await admin.json("POST", "manual/desk", chapter("Two"))).id];
+  assert.ok(!(await ben.json("GET", "manual")).some((item) => item.id === one), "a draft is not shown");
+  await ben.json("GET", `manual/${one}`, undefined, 404);
+  await admin.json("PUT", "manual/desk", { ids: [two, one] });
+  for (const id of [one, two]) await admin.json("PATCH", `manual/desk/${id}`, { published: true });
+  assert.deepEqual((await ben.json("GET", "manual")).map((item) => [item.id, item.open]), [[two, true], [one, false]]);
+
+  await ben.json("GET", `manual/${one}`, undefined, 403);
+  await ben.json("PUT", `manual/${one}/report`, report, 403);
+  await ben.json("PUT", `manual/${two}/report`, { ...report, action: "Later" }, 400);
+  await Promise.all([1, 2].map(() => ben.json("PUT", `manual/${two}/report`, report)));
+  assert.deepEqual((await ben.json("GET", `manual/${one}`)).paragraphs, [{ at: 10, text: "First words." }, { at: 80, text: "More words." }]);
+  assert.equal((await ada.json("GET", `manual/${two}`)).report, null, "a report belongs to one member");
+
+  // Leaders of the Corner read it, and the chapter can't be deleted from under it.
+  const boss = person();
+  await boss.json("POST", "auth/signin", { email: process.env.SUPER_ADMIN_EMAIL ?? "super@example.com", password: PASSWORD });
+  const benId = (await boss.json("GET", "users")).find((user) => user.email === email("ben")).id;
+  assert.deepEqual((await boss.json("GET", `corner/members/${benId}`)).reports.map((item) => [item.title, item.learned]), [["Two", report.learned.trim()]]);
+  await admin.json("DELETE", `manual/desk/${two}`, undefined, 400);
+  await admin.json("PATCH", `manual/desk/${two}`, { published: false });
+  await admin.json("DELETE", `manual/desk/${one}`);
+  assert.deepEqual(await ben.json("GET", "manual"), []);
+});

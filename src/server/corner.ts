@@ -2,6 +2,7 @@ import "server-only";
 import { isSuperAdmin, type CurrentUser } from "@/server/auth";
 import { col, type Doc } from "@/server/db";
 import { HttpError } from "@/server/http";
+import { listReports } from "@/server/manual";
 import { listPlans } from "@/server/readingPlans";
 import { cornerMemberIds, getTracker, isInCorner } from "@/server/tracker";
 import { getWealth } from "@/server/wealth";
@@ -53,13 +54,14 @@ const canEdit = (reader: CurrentUser, account: Doc) => reader.corner_role === "s
 export const getMemberRecord = async (reader: CurrentUser, id: string): Promise<MemberRecord> => {
   const account = (await isInCorner(id)) ? await (await col("users")).findOne({ _id: id }) : null;
   if (!account) throw new HttpError(404, "This member is not in Billionaire's Corner.");
-  const [tracker, plans, wealth] = await Promise.all([getTracker(id), listPlans(id), getWealth(id)]);
+  const [tracker, plans, wealth, reports] = await Promise.all([getTracker(id), listPlans(id), getWealth(id), listReports(id)]);
   const isSuper = reader.corner_role === "super";
   return {
     person: toPerson(account, isSuper ? "super" : "admin"),
     tracker: isSuper ? tracker : withoutReasons(tracker),
     plans: isSuper ? plans : plans.map(withoutPlanReasons),
     wealth,
+    reports,
     can_edit: canEdit(reader, account),
   };
 };
