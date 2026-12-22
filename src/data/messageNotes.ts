@@ -7,7 +7,8 @@ export type MessageNotes = {
 };
 
 /**
- * Notes on the recordings on the Messages page, by message id, for GospelBuddy to answer from.
+ * Notes on the first recordings on the Messages page, by message id, for GospelBuddy to answer from.
+ * Newer recordings, and corrections to these, are in the database (see src/server/recordings.ts).
  * They were made from software transcripts of each recording, so they give the thought and not exact quotations.
  * Names and personal stories of members, and words of healing or prophecy spoken to people in the room, are left out.
  */

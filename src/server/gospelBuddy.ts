@@ -14,7 +14,7 @@ Reply with the numbers of the items that pass, separated by commas, or with NONE
 export async function askGospelBuddy(mode: string, messages: ChatMessage[]) {
   const started = Date.now();
   const prompt = Object.hasOwn(gospelBuddyPrompts, mode) ? gospelBuddyPrompts[mode] : gospelBuddyPrompts.questions;
-  const { text, citable } = await ministryTeachings();
+  const { text, citable } = await ministryTeachings(messages.filter((m) => m.role === "user").map((m) => m.content).join(" "));
   const answer = await askAi(`${prompt}\n\n${teachingRules}\n\nTHE TEACHINGS\n\n${text}`, messages, { maxTokens: 8192, tryMs: 20_000 });
   const supported = await checkMarks(messages.at(-1)!.content, answer, citable, REQUEST_MS - (Date.now() - started));
   const { text: response, sources } = resolveCitations(answer, citable, supported);

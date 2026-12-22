@@ -4,8 +4,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { api, uploadFile } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useRef, useCallback } from "react";
-import { Plus, Loader2, Trash2, Mic, Search, Square, ArrowUpRight } from "lucide-react";
+import { Plus, Loader2, Trash2, Mic, Search, Square, ArrowUpRight, NotebookPen } from "lucide-react";
 import { format } from "date-fns";
+import { NotesDialog } from "@/components/messages/NotesDialog";
 import { ConfirmDialog } from "@/components/site/ConfirmDialog";
 import { PageFrame } from "@/components/site/PageFrame";
 import { Rise } from "@/components/site/Rise";
@@ -84,7 +85,7 @@ function AddMessageDialog({ onAdded }: { onAdded: () => void }) {
       if (error) {
         toast({ title: "Error adding message", description: error.message, variant: "destructive" });
       } else {
-        toast({ title: "Message added successfully" });
+        toast({ title: "Message added", description: "GospelBuddy will listen to it and learn from it." });
         reset();
         setOpen(false);
         onAdded();
@@ -269,6 +270,7 @@ function MessageRow({ message, index, startAt, onDeleted }: { message: Message; 
   const { isAdmin } = useAuth();
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const linked = startAt !== undefined;
 
@@ -302,15 +304,21 @@ function MessageRow({ message, index, startAt, onDeleted }: { message: Message; 
           </p>
         </div>
         {isAdmin && (
-          <Button variant="secondary" size="icon" className="shrink-0" aria-label={`Delete ${message.title}`} onClick={() => setAsking(true)}>
-            <Trash2 />
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="secondary" size="icon" title="What GospelBuddy knows" aria-label={`What GospelBuddy knows about ${message.title}`} onClick={() => setShowNotes(true)}>
+              <NotebookPen />
+            </Button>
+            <Button variant="secondary" size="icon" aria-label={`Delete ${message.title}`} onClick={() => setAsking(true)}>
+              <Trash2 />
+            </Button>
+          </div>
         )}
       </div>
       {startAt ? <p className="mt-4 font-semibold">Press play to listen from {clock(startAt)}.</p> : null}
       <audio ref={audioRef} controls className="mt-5 w-full" preload="metadata" src={message.audio_url} aria-label={message.title}>
         Your browser does not support the audio element.
       </audio>
+      {showNotes && <NotesDialog message={message} onClose={() => setShowNotes(false)} />}
       <ConfirmDialog
         open={asking}
         destructive

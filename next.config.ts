@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The program that cuts recordings into parts has to travel with the routes that listen to them.
+  serverExternalPackages: ["ffmpeg-static"],
+  outputFileTracingIncludes: { "/api/recordings/run": ["./node_modules/ffmpeg-static/ffmpeg"] },
   async headers() {
     return [
       {

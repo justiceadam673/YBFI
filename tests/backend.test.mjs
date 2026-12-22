@@ -618,3 +618,22 @@ test("only admins message many people, and an opt-out is always kept", async () 
   await visitor.json("POST", `unsubscribe/${first.id}`, {}, 404);
   await visitor.json("GET", "cron/mailings", undefined, 401);
 });
+
+test("only admins read and correct what GospelBuddy knows about a message", async () => {
+  const message = await admin.json("POST", "messages", { title: `Faith ${run}`, date: inDays(0), audio_url: "/audio/none.mp3", speaker: "Pastor", is_voice_note: false });
+  const path = `recordings/${message.id}`;
+  const notes = { summary: "About faith.", points: [[90, "Faith comes by hearing."], [30, "God is good."]] };
+  for (const [who, status] of [[visitor, 401], [ada, 403]]) {
+    await who.json("GET", "recordings", undefined, status);
+    await who.json("GET", path, undefined, status);
+    await who.json("PUT", path, notes, status);
+    await who.json("POST", path, {}, status);
+  }
+  await admin.json("PUT", path, { ...notes, points: [[-1, "x"]] }, 400);
+  await admin.json("PUT", path, { ...notes, points: [[1, "  "]] }, 400);
+  await admin.json("PUT", path, { ...notes, points: Array.from({ length: 61 }, () => [1, "x"]) }, 400);
+  await admin.json("PUT", path, notes);
+  assert.deepEqual((await admin.json("GET", path)).notes, { summary: "About faith.", points: [[30, "God is good."], [90, "Faith comes by hearing."]] });
+  await admin.json("DELETE", `messages/${message.id}`);
+  await admin.json("GET", path, undefined, 404);
+});

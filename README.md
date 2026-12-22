@@ -31,6 +31,8 @@ All settings are environment variables, listed in `.env.example`. Only `MONGODB_
 
 Admins write to many people at `/admin-outreach`. `src/server/mailings.ts` sends the emails and holds the daily limit, which stays under Gmail's 500 a day. What is left over goes out through `/api/cron/mailings`. WhatsApp messages are never sent by the server: each chat opens on the admin's phone. Everyone in `opt_outs` is left out of both.
 
+GospelBuddy answers from the recordings on the Messages page. After an upload, `src/server/listener.ts` cuts the recording into five-minute parts, has Google's Gemini write down each one (collection `transcripts`), and writes notes with times from that text (collection `message_notes`). It runs in `/api/recordings/run`, one recording at a time, and goes on where it stopped when the free Gemini plan is busy. Admins correct the notes with the notebook button on each message. Notes on the first recordings are in `src/data/messageNotes.ts`. The transcripts name members, so only admins may read them.
+
 ## Admins
 
 Each admin signs in with their own account; there are no shared passwords. To make the first admin, set `ADMIN_SETUP_CODE`, sign in, open Manage Users and enter the code. The code stops working once an admin exists. After that, admins are added and removed in Manage Users.

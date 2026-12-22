@@ -9,6 +9,8 @@ export type TelegramRecording = {
   url: string;
 };
 
+export const UNNAMED_RECORDING = "New recording";
+
 const NEW_FOR_DAYS = 14;
 
 export const isNewRecording = (recording: TelegramRecording, at = Date.now()) =>
@@ -26,7 +28,7 @@ const plain = (html: string) =>
 /** Turns a file name such as "Faith_Seminar-Day 1.aac" into a title. Phone recorder names say nothing, so they get a general one. */
 function titleOf(name: string) {
   const title = name.replace(/\.(aac|mp3|m4a|ogg|opus|wav)$/i, "").replace(/_+/g, " ").replace(/\s+/g, " ").trim();
-  return !title || /^(audio|record\s?\d+|[\d\s:-]+)$/i.test(title) ? "New recording" : title;
+  return !title || /^(audio|record\s?\d+|[\d\s:-]+)$/i.test(title) ? UNNAMED_RECORDING : title;
 }
 
 /** Reads the recordings, newest first, out of the channel's public page (https://t.me/s/...). */
