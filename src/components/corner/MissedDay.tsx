@@ -32,7 +32,6 @@ export const MissedDay = ({ tracker, day }: { tracker: Tracker; day: string }) =
       <label className="mt-8 block max-w-2xl">
         <span className="font-bold text-flame">What got in the way, and what will you do differently today?</span>
         <Textarea required minLength={20} maxLength={1000} rows={3} className="mt-3 border-white/40 bg-transparent text-white" value={review} onChange={(event) => setReview(event.target.value)} />
-        <span className="mt-2 block text-sm">Only you and the super admin can read this.</span>
       </label>
       <button
         type="submit"

@@ -141,7 +141,6 @@ const Record = ({ commitment, today, wealth }: { commitment: Commitment; today: 
           <h2 id="record" className="text-3xl font-extrabold sm:text-4xl">
             My record
           </h2>
-          <p className="mt-2 text-muted-foreground">Only you, the super admin and the Corner's admins can see it.</p>
           {entries.length === 0 ? (
             <p className="mt-6 text-lg">Nothing is written down yet. Start with what you are worth now.</p>
           ) : (
