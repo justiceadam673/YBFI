@@ -173,7 +173,13 @@ const DailyWalk = ({ serverDay, progress: initialProgress, prayer }: DailyWalkPr
               <div className="flex flex-1 flex-col justify-center gap-8 py-10">
                 {scene === "read" && (
                   <>
-                    {heading(devotional.title, "text-xl font-bold sm:text-2xl")}
+                    {heading(
+                      <>
+                        <span className="mb-2 mr-3 block w-fit rounded-full bg-brand px-4 py-1 text-base text-white sm:mb-0 sm:inline-block">{devotional.theme}</span>
+                        {devotional.title}
+                      </>,
+                      "text-xl font-bold sm:text-2xl"
+                    )}
                     <RisingWords
                       text={`“${devotional.verse}”`}
                       className="max-w-6xl text-[clamp(1.75rem,4.6vw,4.4rem)] font-bold leading-[1.08] tracking-tight"

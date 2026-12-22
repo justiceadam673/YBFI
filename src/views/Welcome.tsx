@@ -11,51 +11,41 @@ import { ContactSection } from "@/components/site/ContactSection";
 import { Flame } from "@/components/site/Flame";
 import { FlameHero } from "@/components/site/FlameHero";
 import { TransitionLink } from "@/components/site/PageTransition";
+import { Rise } from "@/components/site/Rise";
 import { StretchText } from "@/components/site/StretchText";
 import { useSessionSync } from "@/hooks/useSignedIn";
 import type { Testimony } from "@/lib/community";
 import type { Devotional } from "@/data/devotionals";
 import type { HomeUpdates } from "@/lib/home";
 import { cn } from "@/lib/utils";
+import { coreValues, pillars, type Pillar, type PillarName } from "@/lib/vision";
 
-interface Pillar {
-  word: string;
-  text: string;
-  scripture: string;
-  image: string;
-  alt: string;
-  colours: string;
-}
-
-const pillars: Pillar[] = [
-  {
-    word: "Gospel",
-    text: "Changing a generation through the teaching of the Word of Faith and the release of the supernatural.",
-    scripture: "Romans 1:16-17",
+const panels: Record<PillarName, { image: string; alt: string; colours: string }> = {
+  Gospel: {
     image: "/images/gallery/prayer.jpg",
     alt: "Three young people kneeling in prayer",
     colours: "bg-flame text-flame-foreground",
   },
-  {
-    word: "Growth",
-    text: "Growing a community of strong men and women in every aspect and walk of life.",
-    scripture: "1 Samuel 22:2",
+  Growth: {
     image: "/images/gallery/mentoring.jpg",
     alt: "Two young women holding hands and praying together",
     colours: "bg-sky text-sky-foreground",
   },
-  {
-    word: "Gold",
-    text: "Prosperity is God's will for every believer. We are raising a joyful and prosperous family.",
-    scripture: "3 John 1:2",
+  Gold: {
     image: "/images/gallery/youth-outdoor-3.jpg",
     alt: "Young women smiling as they walk along a sunny path",
     colours: "bg-ink text-white",
   },
-];
+  Generations: {
+    image: "/images/gallery/youth-outdoor-1.jpg",
+    alt: "Five young members of YBFI laughing together outdoors",
+    colours: "bg-brand text-white",
+  },
+};
 
 const PillarPanel = ({ pillar, index }: { pillar: Pillar; index: number }) => {
   const ref = useRef<HTMLElement>(null);
+  const { image, alt, colours } = panels[pillar.name];
   const reducedMotion = useCalmMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
   const imageY = useTransform(scrollYProgress, [0, 1], reducedMotion ? ["0%", "0%"] : ["45%", "0%"]);
@@ -64,10 +54,10 @@ const PillarPanel = ({ pillar, index }: { pillar: Pillar; index: number }) => {
   return (
     <section
       ref={ref}
-      className={cn("sticky top-0 flex min-h-svh flex-col justify-between overflow-hidden px-5 pb-8 pt-24 sm:px-8 sm:pb-12", pillar.colours)}
+      className={cn("sticky top-0 flex min-h-svh flex-col justify-between overflow-hidden px-5 pb-8 pt-24 sm:px-8 sm:pb-12", colours)}
     >
       <h2>
-        <StretchText className="text-[min(20vw,42svh)]">{pillar.word}</StretchText>
+        <StretchText className={pillar.name.length > 6 ? "text-[min(11.4vw,42svh)]" : "text-[min(20vw,42svh)]"}>{pillar.name}</StretchText>
       </h2>
       <div className="mt-8 grid items-end gap-8 md:grid-cols-2">
         <div>
@@ -78,7 +68,7 @@ const PillarPanel = ({ pillar, index }: { pillar: Pillar; index: number }) => {
           className="relative h-[30svh] w-full overflow-hidden rounded-2xl md:h-[46svh]"
           style={{ y: imageY, rotate }}
         >
-          <Image src={pillar.image} alt={pillar.alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+          <Image src={image} alt={alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
         </motion.div>
       </div>
     </section>
@@ -101,9 +91,31 @@ const Welcome = ({ devotional, program, testimonies }: WelcomeProps) => {
 
         <div className="relative">
           {pillars.map((pillar, index) => (
-            <PillarPanel key={pillar.word} pillar={pillar} index={index} />
+            <PillarPanel key={pillar.name} pillar={pillar} index={index} />
           ))}
         </div>
+
+        <section className="relative bg-flame py-20 text-flame-foreground md:py-28" aria-labelledby="values-heading">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
+            <h2 id="values-heading" className="text-xl font-semibold">
+              Our core values
+            </h2>
+            <ul className="mt-6">
+              {coreValues.map((value, index) => (
+                <Rise as="li" key={value.name} index={index} className="border-t-2 border-current py-3 last:border-b-2">
+                  <span className="type-massive block text-[clamp(2.6rem,8vw,7rem)]">{value.name}</span>
+                </Rise>
+              ))}
+            </ul>
+            <TransitionLink
+              href="/vision"
+              label="Our Vision"
+              className="mt-10 inline-block rounded-full bg-brand px-8 py-4 text-lg font-bold text-white transition-transform duration-300 hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-current"
+            >
+              Read our vision
+            </TransitionLink>
+          </div>
+        </section>
 
         <section className="relative bg-background py-24 md:py-36">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_auto]">

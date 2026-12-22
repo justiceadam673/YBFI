@@ -1,7 +1,8 @@
-export type DevotionalTheme = "GOSPEL" | "GROWTH" | "GOLD";
+import type { PillarName } from "@/lib/vision";
 
 export interface Devotional {
-  theme: DevotionalTheme;
+  /** The part of the vision this entry belongs to. */
+  theme: PillarName;
   title: string;
   reference: string;
   /** King James Version text. */
@@ -15,7 +16,7 @@ export interface Devotional {
 // Add new entries at the end so that the order of the others does not change.
 export const devotionals: Devotional[] = [
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "Not ashamed",
     reference: "Romans 1:16",
     verse: "For I am not ashamed of the gospel of Christ: for it is the power of God unto salvation to every one that believeth; to the Jew first, and also to the Greek.",
@@ -24,7 +25,7 @@ export const devotionals: Devotional[] = [
     action: "Tell one person today that God loves them, and what Jesus has done for you."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "A firm grip on the Word",
     reference: "Joshua 1:8",
     verse: "This book of the law shall not depart out of thy mouth; but thou shalt meditate therein day and night, that thou mayest observe to do according to all that is written therein: for then thou shalt make thy way prosperous, and then thou shalt have good success.",
@@ -33,7 +34,7 @@ export const devotionals: Devotional[] = [
     action: "Choose one verse and repeat it quietly at three points in your day."
   },
   {
-    theme: "GOLD",
+    theme: "Gold",
     title: "Prosper as your soul prospers",
     reference: "3 John 1:2",
     verse: "Beloved, I wish above all things that thou mayest prosper and be in health, even as thy soul prospereth.",
@@ -42,7 +43,7 @@ export const devotionals: Devotional[] = [
     action: "Name one area where you want to see growth, and bring it to God."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "Born again",
     reference: "1 Peter 1:23",
     verse: "Being born again, not of corruptible seed, but of incorruptible, by the word of God, which liveth and abideth for ever.",
@@ -51,7 +52,7 @@ export const devotionals: Devotional[] = [
     action: "Thank God aloud for the day you received His life. If you have not yet, ask Him today."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "Faith comes by hearing",
     reference: "Romans 10:17",
     verse: "So then faith cometh by hearing, and hearing by the word of God.",
@@ -60,7 +61,7 @@ export const devotionals: Devotional[] = [
     action: "Listen to one message today, and write down one thing that you will act on."
   },
   {
-    theme: "GOLD",
+    theme: "Gold",
     title: "Power to get wealth",
     reference: "Deuteronomy 8:18",
     verse: "But thou shalt remember the LORD thy God: for it is he that giveth thee power to get wealth, that he may establish his covenant which he sware unto thy fathers, as it is this day.",
@@ -69,7 +70,7 @@ export const devotionals: Devotional[] = [
     action: "Write down one skill God has given you and one way to put it to work this week."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "Who am I?",
     reference: "2 Corinthians 5:17",
     verse: "Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.",
@@ -78,7 +79,7 @@ export const devotionals: Devotional[] = [
     action: "Write down one old label and cross it out. Write \"new creature\" beside it."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "Led by the Spirit",
     reference: "Acts 8:29",
     verse: "Then the Spirit said unto Philip, Go near, and join thyself to this chariot.",
@@ -87,7 +88,7 @@ export const devotionals: Devotional[] = [
     action: "Sit quietly for five minutes, ask the Lord what He wants you to do, and do it."
   },
   {
-    theme: "GOLD",
+    theme: "Gold",
     title: "From wilderness to Eden",
     reference: "Isaiah 51:3",
     verse: "For the LORD shall comfort Zion: he will comfort all her waste places; and he will make her wilderness like Eden, and her desert like the garden of the LORD; joy and gladness shall be found therein, thanksgiving, and the voice of melody.",
@@ -96,7 +97,7 @@ export const devotionals: Devotional[] = [
     action: "Thank God in advance for one dry area that He is turning around."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "This is love",
     reference: "1 John 4:10",
     verse: "Herein is love, not that we loved God, but that he loved us, and sent his Son to be the propitiation for our sins.",
@@ -105,7 +106,7 @@ export const devotionals: Devotional[] = [
     action: "Before you ask God for anything today, spend five minutes thanking Him for His love."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "Always to pray",
     reference: "Luke 18:1",
     verse: "And he spake a parable unto them to this end, that men ought always to pray, and not to faint;",
@@ -114,7 +115,7 @@ export const devotionals: Devotional[] = [
     action: "Set a time to pray today, and keep it even if it feels ordinary."
   },
   {
-    theme: "GOLD",
+    theme: "Generations",
     title: "Honour everyone",
     reference: "1 Peter 2:17",
     verse: "Honour all men. Love the brotherhood. Fear God. Honour the king.",
@@ -123,7 +124,7 @@ export const devotionals: Devotional[] = [
     action: "Use these words on purpose today: please, thank you, sorry and excuse me."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "Christ is risen",
     reference: "1 Corinthians 15:20",
     verse: "But now is Christ risen from the dead, and become the firstfruits of them that slept.",
@@ -132,7 +133,7 @@ export const devotionals: Devotional[] = [
     action: "Tell someone today why the resurrection matters to you."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "Fear and anxiety have no hold",
     reference: "Philippians 4:6",
     verse: "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.",
@@ -141,7 +142,7 @@ export const devotionals: Devotional[] = [
     action: "Write down what worries you, pray over each line, then thank God for hearing you."
   },
   {
-    theme: "GOLD",
+    theme: "Gold",
     title: "Taught to profit",
     reference: "Isaiah 48:17",
     verse: "Thus saith the LORD, thy Redeemer, the Holy One of Israel; I am the LORD thy God which teacheth thee to profit, which leadeth thee by the way that thou shouldest go.",
@@ -150,7 +151,7 @@ export const devotionals: Devotional[] = [
     action: "Ask God about one money or work decision before you make it."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "Conscious of righteousness",
     reference: "2 Corinthians 5:21",
     verse: "For he hath made him to be sin for us, who knew no sin; that we might be made the righteousness of God in him.",
@@ -159,7 +160,7 @@ export const devotionals: Devotional[] = [
     action: "Begin your prayer today by thanking God that He has made you righteous."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "The deep things of God",
     reference: "1 Corinthians 2:10",
     verse: "But God hath revealed them unto us by his Spirit: for the Spirit searcheth all things, yea, the deep things of God.",
@@ -168,7 +169,7 @@ export const devotionals: Devotional[] = [
     action: "Spend extra time praying in the Spirit, then write down what comes to your heart."
   },
   {
-    theme: "GOLD",
+    theme: "Gold",
     title: "Nothing left behind",
     reference: "Exodus 10:26",
     verse: "Our cattle also shall go with us; there shall not an hoof be left behind; for thereof must we take to serve the LORD our God; and we know not with what we must serve the LORD, until we come thither.",
@@ -177,7 +178,7 @@ export const devotionals: Devotional[] = [
     action: "Name one thing you have been keeping back from God, and give it to Him."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "Love is already in you",
     reference: "Romans 5:5",
     verse: "And hope maketh not ashamed; because the love of God is shed abroad in our hearts by the Holy Ghost which is given unto us.",
@@ -186,7 +187,7 @@ export const devotionals: Devotional[] = [
     action: "Think of someone you find hard to love, and do one kind thing for them."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "Back to first love",
     reference: "Revelation 2:4",
     verse: "Nevertheless I have somewhat against thee, because thou hast left thy first love.",
@@ -195,7 +196,7 @@ export const devotionals: Devotional[] = [
     action: "Remember the day the love of Jesus first became real to you, and thank Him for it."
   },
   {
-    theme: "GOLD",
+    theme: "Gold",
     title: "Room at last",
     reference: "Genesis 26:22",
     verse: "And he removed from thence, and digged another well; and for that they strove not: and he called the name of it Rehoboth; and he said, For now the LORD hath made room for us, and we shall be fruitful in the land.",
@@ -204,7 +205,7 @@ export const devotionals: Devotional[] = [
     action: "Go back to one good thing you gave up on, and try again."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "You are valuable",
     reference: "Romans 5:8",
     verse: "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
@@ -213,7 +214,7 @@ export const devotionals: Devotional[] = [
     action: "Tell someone today that they matter to God."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "Forgive when you pray",
     reference: "Mark 11:25",
     verse: "And when ye stand praying, forgive, if ye have ought against any: that your Father also which is in heaven may forgive you your trespasses.",
@@ -222,7 +223,7 @@ export const devotionals: Devotional[] = [
     action: "Name the person before God, and tell Him that you forgive them."
   },
   {
-    theme: "GOLD",
+    theme: "Generations",
     title: "The commandment with a promise",
     reference: "Ephesians 6:2",
     verse: "Honour thy father and mother; (which is the first commandment with promise;)",
@@ -231,7 +232,7 @@ export const devotionals: Devotional[] = [
     action: "Call or visit a parent, or someone who has cared for you like one, and thank them for something specific."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "Mercy for the unqualified",
     reference: "Titus 3:5",
     verse: "Not by works of righteousness which we have done, but according to his mercy he saved us, by the washing of regeneration, and renewing of the Holy Ghost;",
@@ -240,7 +241,7 @@ export const devotionals: Devotional[] = [
     action: "Tell God about something you feel unqualified for, and receive His mercy."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "The response of David",
     reference: "1 Samuel 17:45",
     verse: "Then said David to the Philistine, Thou comest to me with a sword, and with a spear, and with a shield: but I come to thee in the name of the LORD of hosts, the God of the armies of Israel, whom thou hast defied.",
@@ -249,7 +250,7 @@ export const devotionals: Devotional[] = [
     action: "Face one giant today: a hard talk, a hard subject or a hard habit."
   },
   {
-    theme: "GOLD",
+    theme: "Gold",
     title: "Bountiful harvest",
     reference: "Psalm 126:5",
     verse: "They that sow in tears shall reap in joy.",
@@ -258,7 +259,7 @@ export const devotionals: Devotional[] = [
     action: "Sow one seed today towards the harvest you are asking God for."
   },
   {
-    theme: "GOSPEL",
+    theme: "Gospel",
     title: "Heirs with Christ",
     reference: "Romans 8:17",
     verse: "And if children, then heirs; heirs of God, and joint-heirs with Christ; if so be that we suffer with him, that we may be also glorified together.",
@@ -267,7 +268,7 @@ export const devotionals: Devotional[] = [
     action: "Pray today as a child in the Father's house, not as a stranger at the gate."
   },
   {
-    theme: "GROWTH",
+    theme: "Growth",
     title: "Faith in what you cannot see",
     reference: "Hebrews 11:1",
     verse: "Now faith is the substance of things hoped for, the evidence of things not seen.",
@@ -276,7 +277,7 @@ export const devotionals: Devotional[] = [
     action: "Write down one promise of God that you are holding, and thank Him for it now."
   },
   {
-    theme: "GOLD",
+    theme: "Gold",
     title: "Labour of love",
     reference: "Hebrews 6:10",
     verse: "For God is not unrighteous to forget your work and labour of love, which ye have shewed toward his name, in that ye have ministered to the saints, and do minister.",

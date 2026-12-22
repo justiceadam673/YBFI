@@ -16,6 +16,7 @@ import type { PrayerRequest } from "@/lib/community";
 import { DAILY_STEPS, type DailyProgress } from "@/lib/dailyWalk";
 import type { HomeUpdates } from "@/lib/home";
 import { isNewRecording, type TelegramRecording } from "@/lib/telegram";
+import { visionStatement } from "@/lib/vision";
 
 const greetingFor = (hour: number) => {
   if (hour < 12) return "Good morning";
@@ -187,6 +188,24 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording
             )}
           </section>
         )}
+
+        <section className="bg-flame text-flame-foreground" aria-labelledby="vision-heading">
+          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 md:py-24">
+            <h2 id="vision-heading" className="text-xl font-bold">
+              Our vision
+            </h2>
+            <p className="mt-4 max-w-5xl text-[clamp(1.7rem,4vw,3.6rem)] font-bold leading-[1.08] tracking-tight">
+              {visionStatement.purpose}
+            </p>
+            <TransitionLink
+              href="/vision"
+              label="Our Vision"
+              className="mt-8 inline-block rounded-full bg-brand px-6 py-3.5 font-bold text-white transition-transform duration-300 hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-current"
+            >
+              See the vision and values
+            </TransitionLink>
+          </div>
+        </section>
 
         <ContactSection />
       </main>
