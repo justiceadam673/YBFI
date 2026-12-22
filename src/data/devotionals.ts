@@ -160,21 +160,21 @@ export const devotionals: Devotional[] = [
   },
   {
     theme: "GROWTH",
-    title: "A heart that is fixed",
-    reference: "Psalm 57:7",
-    verse: "My heart is fixed, O God, my heart is fixed: I will sing and give praise.",
-    reflection: "David sang this while he was hiding from Saul. A stable heart does not wait for calm days. It decides to praise in the middle of the trouble.",
-    confession: "My heart is fixed, O God, my heart is fixed. I will sing and give praise.",
-    action: "Sing one song of praise before you look at your phone."
+    title: "The deep things of God",
+    reference: "1 Corinthians 2:10",
+    verse: "But God hath revealed them unto us by his Spirit: for the Spirit searcheth all things, yea, the deep things of God.",
+    reflection: "There are things your eyes and ears cannot tell you. The Spirit of God knows them, and as we pray in the Spirit He gives us understanding and direction.",
+    confession: "The Spirit of God reveals the deep things of God to me. I have the mind of Christ.",
+    action: "Spend extra time praying in the Spirit, then write down what comes to your heart."
   },
   {
     theme: "GOLD",
-    title: "A cheerful giver",
-    reference: "2 Corinthians 9:7",
-    verse: "Every man according as he purposeth in his heart, so let him give; not grudgingly, or of necessity: for God loveth a cheerful giver.",
-    reflection: "What you give shows what is in your heart. God is not looking for pressure or guilt. He loves a person who gives gladly.",
-    confession: "I am a cheerful giver. I give freely and with joy.",
-    action: "Decide on one gift today, in money, time or help, and give it gladly."
+    title: "Nothing left behind",
+    reference: "Exodus 10:26",
+    verse: "Our cattle also shall go with us; there shall not an hoof be left behind; for thereof must we take to serve the LORD our God; and we know not with what we must serve the LORD, until we come thither.",
+    reflection: "Pharaoh told Israel to go and worship, but to leave their livestock. Moses refused. Serve God with everything: your heart, your family and your money.",
+    confession: "All that I have belongs to God. I hold nothing back from Him.",
+    action: "Name one thing you have been keeping back from God, and give it to Him."
   },
   {
     theme: "GOSPEL",
