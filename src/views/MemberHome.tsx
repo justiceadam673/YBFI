@@ -15,8 +15,9 @@ import { TransitionLink } from "@/components/site/PageTransition";
 import { useDailyWalk } from "@/hooks/useDailyWalk";
 import { useSessionSync } from "@/hooks/useSignedIn";
 import type { PrayerRequest } from "@/lib/community";
-import { DAILY_STEPS, type DailyProgress } from "@/lib/dailyWalk";
+import { DAILY_STEPS, dayKey, type DailyProgress } from "@/lib/dailyWalk";
 import type { HomeUpdates } from "@/lib/home";
+import { describeReading, isActive, planDays, planStatus, type ReadingPlan } from "@/lib/readingPlans";
 import { isNewRecording, type TelegramRecording } from "@/lib/telegram";
 import { visionStatement } from "@/lib/vision";
 
@@ -80,17 +81,23 @@ interface MemberHomeProps {
   updates: HomeUpdates;
   prayer: PrayerRequest | null;
   recording: TelegramRecording | null;
+  plans: ReadingPlan[];
 }
 
-const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording }: MemberHomeProps) => {
+const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording, plans }: MemberHomeProps) => {
   useSessionSync(true);
-  const { devotional, doneSteps, isComplete, streak } = useDailyWalk(progress, serverDay);
+  const { today, devotional, doneSteps, isComplete, streak } = useDailyWalk(progress, serverDay);
   const reducedMotion = useCalmMotion();
   const [greeting, setGreeting] = useState("Welcome");
   useEffect(() => setGreeting(greetingFor(new Date().getHours())), []);
 
   const { announcements, message, program } = updates;
-  const hasUpdates = announcements.length > 0 || message || program || prayer || recording;
+  const readings = plans.filter(isActive).flatMap((plan) => {
+    const reading = planDays(plan, dayKey(today))[0];
+    const status = planStatus(plan, dayKey(today), reading);
+    return status === "reading" || status === "late" ? [{ plan, text: describeReading(plan, plan.position, reading.to) }] : [];
+  });
+  const hasUpdates = readings.length > 0 || announcements.length > 0 || message || program || prayer || recording;
 
   return (
     <>
@@ -139,6 +146,9 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording
               What's new
             </h2>
             <ul className="mt-6 divide-y border-y">
+              {readings.map(({ plan, text }) => (
+                <UpdateRow key={plan.id} href="/billionaires-corner/reading" label="Reading plans" kind="Today's reading" title={text} detail={plan.title} />
+              ))}
               {program && (
                 <UpdateRow
                   href="/registration"

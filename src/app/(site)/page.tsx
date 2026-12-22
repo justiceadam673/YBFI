@@ -1,6 +1,7 @@
 import { getCurrentUser, nameOf } from "@/server/auth";
 import { getDailyProgress, listPrayers, listTestimonies } from "@/server/community";
 import { getHomeUpdates } from "@/server/home";
+import { listPlans } from "@/server/readingPlans";
 import { latestRecordings } from "@/server/telegram";
 import { dayKey, getDevotional } from "@/lib/dailyWalk";
 import MemberHome from "@/views/MemberHome";
@@ -38,11 +39,12 @@ export default async function HomePage() {
     return <Welcome devotional={getDevotional(new Date())} program={program} testimonies={testimonies} />;
   }
 
-  const [updates, progress, prayers, recordings] = await Promise.all([
+  const [updates, progress, prayers, recordings, plans] = await Promise.all([
     getHomeUpdates(),
     getDailyProgress(user.id),
     listPrayers(user.id),
     latestRecordings(1),
+    listPlans(user.id),
   ]);
   const prayer = prayers.find((item) => item.status === "open" && !item.is_mine && !item.prayed_by_me) ?? null;
 
@@ -54,6 +56,7 @@ export default async function HomePage() {
       updates={updates}
       prayer={prayer}
       recording={recordings[0] ?? null}
+      plans={plans}
     />
   );
 }

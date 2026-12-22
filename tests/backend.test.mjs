@@ -355,6 +355,105 @@ test("Daily Walk accepts only known steps on the current day", async () => {
   await Promise.all(["read", "read", "confess", "pray"].map((step) => ada.json("POST", "daily_walk", { day, step })));
 });
 
+const NOTE = "I learned to be faithful in small things.";
+
+test("reading plans are strict, belong to one member and count in the tracker", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const later = inDays(364);
+  const bible = { kind: "bible", scope: "whole", read_at: "05:00", start_day: day, end_day: later };
+  const book = { kind: "book", title: "Book", author: "", total: 90, read_at: "21:00", start_day: day, end_day: inDays(8) };
+  await visitor.json("GET", "reading_plans", undefined, 401);
+  await visitor.json("GET", "tracker", undefined, 401);
+  await ada.json("POST", "reading_plans", { ...bible, scope: "custom" }, 400);
+  await ada.json("POST", "reading_plans", { ...bible, start_day: later, end_day: day }, 400);
+  await ada.json("POST", "reading_plans", { ...bible, read_at: "25:00" }, 400);
+  // Slower than three chapters or ten pages a day.
+  await ada.json("POST", "reading_plans", { ...bible, scope: "new" }, 400);
+  await ada.json("POST", "reading_plans", { ...book, end_day: inDays(9) }, 400);
+
+  const plan = await ada.json("POST", "reading_plans", bible);
+  assert.deepEqual([plan.total, plan.position, plan.read_at, "user_id" in plan], [1189, 0, "05:00", false]);
+  await ada.json("POST", "reading_plans", { ...bible, scope: "gospels", end_day: inDays(20) }, 400);
+  const second = await ada.json("POST", "reading_plans", book);
+  assert.equal((await ben.json("GET", "reading_plans")).length, 0);
+  await ben.json("POST", `reading_plans/${plan.id}/progress`, { day, position: 1 }, 404);
+  await ben.json("PATCH", `reading_plans/${plan.id}`, { action: "stop", reason: NOTE }, 404);
+  await ben.json("DELETE", `reading_plans/${plan.id}`, undefined, 404);
+
+  const counted = async () => (await ada.json("GET", "tracker")).days[day].plans[plan.id];
+  const read = (position, note, expected) => ada.json("POST", `reading_plans/${plan.id}/progress`, { day, position, note }, expected);
+  await read(1);
+  assert.deepEqual(await counted(), { habit: "bible", count: 1, done: false });
+  await read(10, "ok", 400);
+  await read(10, NOTE);
+  await read(10, NOTE);
+  assert.deepEqual(await counted(), { habit: "bible", count: 10, done: true });
+  await read(1190, NOTE, 400);
+  await ada.json("POST", `reading_plans/${plan.id}/progress`, { day: "2020-01-01", position: 11 }, 400);
+  assert.deepEqual((await ada.json("GET", `reading_plans/${plan.id}/notes`)).map((note) => note.text), [NOTE]);
+  assert.equal((await ben.json("GET", `reading_plans/${plan.id}/notes`)).length, 0);
+
+  // Sooner at any time, later once and with a reason.
+  const length = (end_day, reason, expected) => ada.json("PATCH", `reading_plans/${plan.id}`, { action: "length", today: day, end_day, reason }, expected);
+  assert.equal((await length(inDays(100))).extended, false);
+  await length(inDays(200), "", 400);
+  assert.equal((await length(inDays(200), NOTE)).extended, true);
+  await length(inDays(201), NOTE, 400);
+  assert.equal((await length(inDays(50))).end_day, inDays(50));
+
+  await ada.json("PATCH", `reading_plans/${plan.id}`, { action: "stop", reason: "no" }, 400);
+  assert.ok((await ada.json("PATCH", `reading_plans/${plan.id}`, { action: "stop", reason: NOTE })).stopped_at);
+  await read(12, NOTE, 400);
+  await ada.json("DELETE", `reading_plans/${second.id}`);
+  assert.equal((await counted()).count, 10);
+});
+
+test("the habit tracker keeps to its rules", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const sign = (extra, expected) => ben.json("POST", "tracker/commitment", { name: "Ben", why: NOTE, goal_usd: 10000, signed_day: day, ...extra }, expected);
+  await visitor.json("POST", "tracker/commitment", {}, 401);
+  await sign({ why: "money" }, 400);
+  await sign({ goal_usd: 1 }, 400);
+  await sign();
+  const { habits, commitment } = await ben.json("GET", "tracker");
+  assert.equal(commitment.goal_usd, 10000);
+  await ben.json("POST", "tracker", { day, key: "prayer", count: 30 });
+  await ben.json("POST", "tracker", { day: inDays(-5), key: "prayer", count: 1 }, 400);
+  await ben.json("POST", "tracker", { day, key: "prayer.x", count: 1 }, 400);
+  await ben.json("POST", "tracker", { day, key: "unknown", count: 1 }, 404);
+  await ben.json("PUT", "tracker", { day, habits: [habits[0], habits[0]] }, 400);
+
+  // Core habits come back, and a raised goal stays raised for 30 days.
+  await ben.json("PUT", "tracker", { day, habits: habits.map((habit) => ({ ...habit, goal: habit.goal + 5 })) });
+  await ben.json("PUT", "tracker", { day, habits: [habits[0]] }, 400);
+  const saved = await ben.json("GET", "tracker");
+  assert.deepEqual([saved.habits.length, saved.habits[1].goal, saved.days[day].goals.prayer.goal], [habits.length, 35, 35]);
+
+  await ben.json("POST", "tracker/review", { day: inDays(-1), review: NOTE });
+  await ben.json("POST", "tracker/review", { day: inDays(-4), review: NOTE }, 400);
+  assert.equal((await ben.json("GET", "tracker")).days[inDays(-1)].review, NOTE);
+});
+
+test("the money record is private, in dollars, and counts giving and saving", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const entry = { kind: "income", day, amount: 1000, currency: "USD" };
+  await visitor.json("GET", "wealth", undefined, 401);
+  await ben.json("POST", "wealth", { ...entry, amount: -5 }, 400);
+  await ben.json("POST", "wealth", { ...entry, day: inDays(3) }, 400);
+  await ben.json("POST", "wealth", { ...entry, currency: "NGN" }, 400);
+  await ben.json("POST", "wealth", { ...entry, kind: "worth", amount: -200 });
+  await ben.json("POST", "wealth", { ...entry, kind: "given", amount: 150000, currency: "NGN", rate: 1500 });
+  const { entries, rate } = await ben.json("GET", "wealth");
+  const given = entries.find((item) => item.kind === "given");
+  assert.deepEqual([given.usd, rate, entries.length], [100, 1500, 2]);
+  assert.equal((await ada.json("GET", "wealth")).entries.length, 0);
+  assert.equal((await ben.json("GET", "tracker")).days[day].money.giving, 1);
+  await ada.json("DELETE", `wealth/${given.id}`);
+  assert.equal((await ben.json("GET", "wealth")).entries.length, 2);
+  await ben.json("DELETE", `wealth/${given.id}`);
+  assert.equal((await ben.json("GET", "tracker")).days[day]?.money.giving, undefined);
+});
+
 test("letters are only for admins, and the letterhead keeps what was saved", async () => {
   const details = { motto: "M", phone: "1", email: "a@example.com", address: "Jos", website: "https://example.com", telegram: "", whatsapp: "", signatory: "Ada", role: "Lead" };
   const calls = [["GET", "letters/letterhead"], ["PUT", "letters/letterhead", details], ["POST", "letters/edit", { text: "Dear Sir, we are glad to write.", level: "correct" }], ["POST", "letters/read", { image: "AAAA" }]];

@@ -20,8 +20,8 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
     title: "Grow",
     links: [
       { name: "Daily Walk", path: "/daily" },
+      { name: "Billionaire's Corner", path: "/billionaires-corner" },
       { name: "Messages", path: "/messages" },
-      { name: "Books", path: "/books" },
       { name: "Blog", path: "/blog" },
       { name: "GospelBuddy", path: "/gospel-buddy" },
     ],
@@ -46,6 +46,15 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
       { name: "Profile", path: "/profile" },
     ],
   },
+];
+
+/** The parts of Billionaire's Corner. All reading and tracking lives here. */
+export const cornerLinks: SiteLink[] = [
+  { name: "Today", path: "/billionaires-corner" },
+  { name: "Reading plans", path: "/billionaires-corner/reading" },
+  { name: "Wealth", path: "/billionaires-corner/wealth" },
+  { name: "Book of the day", path: "/billionaires-corner/book-of-the-day" },
+  { name: "Library", path: "/books" },
 ];
 
 /** Only shown to the media team and admins. */

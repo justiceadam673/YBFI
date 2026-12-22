@@ -42,8 +42,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Built files have a new name whenever they change, so a stored copy is always right.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/images/") || url.pathname.startsWith("/icons/")) {
+  // Built files have a new name whenever they change and the Bible never changes, so a stored copy is always right.
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/images/") || url.pathname.startsWith("/bible/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE);
