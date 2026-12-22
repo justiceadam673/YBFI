@@ -3,34 +3,50 @@ import { HttpError } from "./http";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-/** Calls Google's Gemini API directly. The key stays on the server. */
+const MODELS = [...new Set([process.env.GEMINI_MODEL || "gemini-flash-lite-latest", "gemini-flash-latest"])];
+
+/** Calls Google's Gemini API directly. The key stays on the server. A busy or failing model hands over to the next one. */
 export async function askAi(system: string, messages: ChatMessage[], options: { maxTokens: number; temperature?: number }) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new HttpError(503, "The AI helper is not set up yet. Please try again later.");
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: options.maxTokens, temperature: options.temperature },
-    }),
-    signal: AbortSignal.timeout(55_000),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: options.maxTokens, temperature: options.temperature },
   });
-  if (!response.ok) {
-    console.error("Gemini error", response.status, await response.text());
-    if (response.status === 429) throw new HttpError(429, "GospelBuddy is busy. Please try again in a moment.");
-    throw new HttpError(502, "The AI helper could not answer. Please try again.");
+  let busy = false;
+  for (const model of MODELS) {
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body,
+        // Two tries have to fit in the route's 60 seconds.
+        signal: AbortSignal.timeout(27_000),
+      });
+      if (response.ok) {
+        const text = readAnswer(await response.json());
+        if (text) return text;
+        console.error("Gemini sent an empty answer", model);
+        continue;
+      }
+      console.error("Gemini error", model, response.status, await response.text());
+      busy ||= response.status === 429 || response.status === 503;
+    } catch (error) {
+      console.error("Gemini did not answer", model, error);
+      busy = true;
+    }
   }
-  const data = await response.json();
-  const text = (data.candidates?.[0]?.content?.parts ?? [])
+  if (busy) throw new HttpError(503, "GospelBuddy is busy. Please try again in a moment.");
+  throw new HttpError(502, "The AI helper could not answer. Please try again.");
+}
+
+function readAnswer(data: any): string {
+  return (data.candidates?.[0]?.content?.parts ?? [])
     .filter((part: any) => !part.thought)
     .map((part: any) => part.text ?? "")
     .join("")
     .trim();
-  if (!text) throw new HttpError(502, "The AI helper could not answer. Please try again.");
-  return text;
 }
 
 export const gospelBuddyPrompts: Record<string, string> = {
