@@ -13,7 +13,7 @@ import { TransitionLink } from "@/components/site/PageTransition";
 import { useAuth } from "@/hooks/useAuth";
 import { useSignedIn } from "@/hooks/useSignedIn";
 import { coverScale, flamePath } from "@/lib/flame";
-import { adminLinks, mainLinks, menuGroups, WHATSAPP_GROUP } from "@/lib/navigation";
+import { adminLinks, mainLinks, mediaLink, menuGroups, WHATSAPP_GROUP } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const tabIcons = [House, BookOpen, HandHeart, Headphones];
@@ -21,11 +21,14 @@ const tabIcons = [House, BookOpen, HandHeart, Headphones];
 const FullMenu = ({ origin, onClose }: { origin: { x: number; y: number }; onClose: () => void }) => {
   const pathname = usePathname();
   const reducedMotion = useCalmMotion();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isMedia } = useAuth();
   const full = coverScale(window.innerWidth, window.innerHeight);
   const closed = `path("${flamePath(origin.x, origin.y, 0)}")`;
   const open = `path("${flamePath(origin.x, origin.y, full)}")`;
-  const groups = isAdmin ? [...menuGroups, { title: "Admin", links: adminLinks }] : menuGroups;
+  const groups = menuGroups.map((group) =>
+    isMedia && group.title === "Take part" ? { ...group, links: [mediaLink, ...group.links] } : group
+  );
+  if (isAdmin) groups.push({ title: "Admin", links: adminLinks });
 
   return (
     <Dialog.Content asChild forceMount aria-describedby={undefined}>
@@ -98,6 +101,7 @@ const FullMenu = ({ origin, onClose }: { origin: { x: number; y: number }; onClo
 const Navbar = ({ signedIn: known }: { signedIn?: boolean }) => {
   const pathname = usePathname();
   const signedIn = useSignedIn(known);
+  const { isMedia } = useAuth();
   const [open, setOpen] = useState(false);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
 
@@ -121,7 +125,7 @@ const Navbar = ({ signedIn: known }: { signedIn?: boolean }) => {
 
           {signedIn && (
             <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-              {mainLinks.map((link) => (
+              {(isMedia ? [...mainLinks, mediaLink] : mainLinks).map((link) => (
                 <TransitionLink
                   key={link.path}
                   href={link.path}

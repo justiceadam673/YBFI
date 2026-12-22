@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getAccount, requireUser } from "@/server/auth";
+import { getAccount, isMedia, requireUser } from "@/server/auth";
 import { col, now, type Doc } from "@/server/db";
 import { deleteFiles } from "@/server/files";
 import { HttpError, readBody, route } from "@/server/http";
@@ -8,6 +8,7 @@ import { fields } from "@/server/resources";
 const view = (account: Doc) => ({
   user: { id: account._id, email: account.email ?? "" },
   is_admin: account.role === "admin",
+  is_media: isMedia(account),
   profile: {
     id: account._id,
     user_id: account._id,

@@ -9,6 +9,7 @@ export const GET = route(async () => {
     ...toPublic(user as typeof users[number]),
     user_id: user._id,
     is_admin: user.role === "admin",
+    media_team: user.media_team === true,
     has_password: Boolean(password_hash),
   }));
 });

@@ -48,7 +48,7 @@ export function toPublic(doc: Doc, hidden: readonly string[] = []) {
 
 async function ensureIndexes(db: Db) {
   const byDate = ["announcements", "messages", "gallery_images", "blog_posts", "books", "questions",
-    "donations", "contact_submissions", "visions_dreams", "prayer_requests", "testimonies"];
+    "donations", "contact_submissions", "visions_dreams", "media_tasks", "media_files", "prayer_requests", "testimonies"];
   await Promise.all([
     db.collection("users").createIndex({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: "string" } } }),
     db.collection("sessions").createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 }),

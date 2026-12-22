@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ChevronRight, Download, MapPin, Phone, Search, Shield, ShieldOff } from "lucide-react";
+import { ChevronRight, Clapperboard, Download, MapPin, Phone, Search, Shield, ShieldOff } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import MemberSignIn from "@/components/MemberSignIn";
@@ -29,10 +29,11 @@ interface Member {
   created_at: string;
   email?: string | null;
   is_admin?: boolean;
+  media_team?: boolean;
   has_password?: boolean;
 }
 
-type Filter = "all" | "admins" | "new" | "stuck";
+type Filter = "all" | "admins" | "media" | "new" | "stuck";
 
 const QUERY_KEY = ["admin-users"];
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -97,6 +98,17 @@ const AdminUsers = () => {
     onError: (error) => toast.error(error.message),
   });
 
+  const setMedia = useMutation({
+    mutationFn: (member: Member) => unwrap(api.put(`users/${member.user_id}/media-team`, { member: !member.media_team })),
+    onSuccess: (_, member) => {
+      queryClient.setQueryData<Member[]>(QUERY_KEY, (current) =>
+        current?.map((item) => (item.id === member.id ? { ...item, media_team: !member.media_team } : item))
+      );
+      toast.success(member.media_team ? `${nameOf(member)} is no longer on the media team.` : `${nameOf(member)} is now on the media team.`);
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
   const words = search.trim().toLowerCase();
   const found = data.filter(
     (member) =>
@@ -108,6 +120,7 @@ const AdminUsers = () => {
   const lists: Record<Filter, Member[]> = {
     all: found,
     admins: found.filter((member) => member.is_admin),
+    media: found.filter((member) => member.media_team),
     new: found.filter((member) => Date.parse(member.created_at) > weekAgo),
     stuck: found.filter(cannotSignIn),
   };
@@ -117,7 +130,7 @@ const AdminUsers = () => {
   return (
     <AdminPage
       title="Members"
-      intro="See everyone who has joined, help people sign in and choose who is an admin."
+      intro="See everyone who has joined, help people sign in and choose who is an admin or on the media team."
       actions={
         <Button
           size="lg"
@@ -147,6 +160,7 @@ const AdminUsers = () => {
             items={[
               { key: "all", label: "Everyone", count: lists.all.length },
               { key: "admins", label: "Admins", count: lists.admins.length },
+              { key: "media", label: "Media team", count: lists.media.length },
               { key: "new", label: "New this week", count: lists.new.length },
               { key: "stuck", label: "Need help signing in", count: lists.stuck.length },
             ]}
@@ -184,9 +198,10 @@ const AdminUsers = () => {
                   <span className="min-w-0 flex-1">
                     <span className="block text-lg font-bold leading-tight [overflow-wrap:anywhere]">{nameOf(member)}</span>
                     <span className="mt-1 block truncate text-sm text-muted-foreground">{member.email || "No email yet"}</span>
-                    {(member.is_admin || cannotSignIn(member)) && (
+                    {(member.is_admin || member.media_team || cannotSignIn(member)) && (
                       <span className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
                         {member.is_admin && <span className="rounded-full bg-brand px-3 py-1 text-white">Admin</span>}
+                        {member.media_team && <span className="rounded-full bg-sky px-3 py-1 text-sky-foreground">Media team</span>}
                         {cannotSignIn(member) && (
                           <span className="rounded-full bg-flame px-3 py-1 text-flame-foreground">
                             {member.email ? "No password yet" : "Needs an email"}
@@ -233,6 +248,10 @@ const AdminUsers = () => {
                 </div>
               )}
               <MemberSignIn key={open.user_id} member={open} onChanged={() => refetch()} />
+              <Button variant={open.media_team ? "outline" : "secondary"} disabled={setMedia.isPending} onClick={() => setMedia.mutate(open)}>
+                <Clapperboard />
+                {open.media_team ? "Remove from the media team" : "Add to the media team"}
+              </Button>
               {open.user_id !== user?.id && (
                 <Button variant={open.is_admin ? "outline" : "secondary"} onClick={() => setChangingRole(open)}>
                   {open.is_admin ? <ShieldOff /> : <Shield />}

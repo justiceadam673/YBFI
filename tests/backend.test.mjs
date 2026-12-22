@@ -336,3 +336,43 @@ test("Daily Walk accepts only known steps on the current day", async () => {
   // Several taps at once must not fail or create a second record.
   await Promise.all(["read", "read", "confess", "pray"].map((step) => ada.json("POST", "daily_walk", { day, step })));
 });
+
+test("the media workspace is only for its team", async () => {
+  const items = {
+    media_tasks: { title: "Flyer", kind: "flyer", due: "2026-12-27", link: "https://drive.google.com/x" },
+    media_services: { title: "Sunday service", date: "2026-12-27" },
+    media_files: { title: "Camp", url: "https://drive.google.com/x", kind: "photos" },
+  };
+  const benId = (await ben.json("GET", "me")).user.id;
+  await ben.json("PUT", `users/${benId}/media-team`, { member: true }, 403);
+  for (const path of [...Object.keys(items), "media/team"]) {
+    await visitor.json("GET", path, undefined, 401);
+    await ben.json("GET", path, undefined, 403);
+  }
+  await ben.json("POST", "media_tasks", items.media_tasks, 403);
+  await ben.json("POST", "media/caption", { about: "Sunday service", platform: "WhatsApp", tone: "Warm" }, 403);
+
+  await admin.json("PUT", `users/${benId}/media-team`, { member: true });
+  assert.deepEqual([(await ben.json("GET", "me")).is_media, (await ben.json("GET", "me")).is_admin], [true, false]);
+  const team = await ben.json("GET", "media/team");
+  assert.ok(team.some((person) => person.id === benId));
+  assert.ok(!JSON.stringify(team).includes("@example.com"));
+  await ben.json("POST", "announcements", { title: "T", content: "C" }, 403);
+
+  const made = {};
+  for (const [path, body] of Object.entries(items)) made[path] = await ben.json("POST", path, body);
+  assert.equal(made.media_tasks.stage, "idea");
+  await ben.json("POST", "media_files", { ...items.media_files, url: "javascript:alert(1)" }, 400);
+  await ben.json("PATCH", `media_tasks/${made.media_tasks.id}`, { stage: "elsewhere" }, 400);
+  assert.equal((await ben.json("PATCH", `media_tasks/${made.media_tasks.id}`, { stage: "doing" })).due, "2026-12-27");
+
+  // Two people save different parts of the same service at once.
+  const service = `media_services/${made.media_services.id}`;
+  await Promise.all([ben.json("PATCH", service, { check_power: true }), admin.json("PATCH", service, { crew_camera: benId })]);
+  const saved = (await ben.json("GET", "media_services")).find((item) => item.id === made.media_services.id);
+  assert.deepEqual([saved.check_power, saved.crew_camera, saved.check_sound], [true, benId, false]);
+
+  for (const path of Object.keys(items)) await ben.json("DELETE", `${path}/${made[path].id}`);
+  await admin.json("PUT", `users/${benId}/media-team`, { member: false });
+  await ben.json("GET", "media_tasks", undefined, 403);
+});

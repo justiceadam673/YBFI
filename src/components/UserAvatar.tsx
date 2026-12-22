@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, IdCard, LogOut, Megaphone, MessageCircleQuestion, UserRound, Users } from "lucide-react";
+import { CalendarPlus, Clapperboard, IdCard, LogOut, Megaphone, MessageCircleQuestion, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { usePageTransition } from "@/components/site/PageTransition";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
-import { adminLinks } from "@/lib/navigation";
+import { adminLinks, mediaLink } from "@/lib/navigation";
 
 const adminIcons: Record<string, typeof Users> = {
   "/admin-programs": CalendarPlus,
@@ -22,7 +22,7 @@ const adminIcons: Record<string, typeof Users> = {
 const UserAvatar = () => {
   const router = useRouter();
   const goTo = usePageTransition();
-  const { user, profile, isAdmin, signOut, isLoading } = useAuth();
+  const { user, profile, isAdmin, isMedia, signOut, isLoading } = useAuth();
 
   if (isLoading) return <div className="h-11 w-11 animate-pulse rounded-full bg-muted" />;
   if (!user) {
@@ -57,6 +57,11 @@ const UserAvatar = () => {
         <DropdownMenuItem onSelect={() => goTo("/profile", "Profile")}>
           <UserRound className="h-5 w-5" /> Profile
         </DropdownMenuItem>
+        {isMedia && (
+          <DropdownMenuItem onSelect={() => goTo(mediaLink.path, mediaLink.name)}>
+            <Clapperboard className="h-5 w-5" /> {mediaLink.name}
+          </DropdownMenuItem>
+        )}
         {isAdmin && (
           <>
             <DropdownMenuSeparator />
