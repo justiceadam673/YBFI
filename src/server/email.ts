@@ -2,6 +2,7 @@ import "server-only";
 import { createTransport } from "nodemailer";
 import { formatDayRange } from "@/lib/dates";
 import { MINISTRY_LOGO, MINISTRY_NAME, ministryLinks } from "@/lib/ministry";
+import { FLAME, INK, WHITE } from "@/lib/tagArt";
 import { tagArtFor } from "@/lib/tagDesigns";
 
 const esc = (value: unknown) =>
@@ -101,7 +102,9 @@ export function registrationReportEmail(title: string, rows: any[]) {
 export function tagEmail(r: any, program: any) {
   const photo = absolute(r.photo_url);
   // The colours of the tag on the site. Email programs can't draw its artwork.
-  const { base, onBase, accent, onAccent } = tagArtFor(r.participant_code, r.tag_design).palette;
+  const { base, onBase, accent, onAccent } = r.is_coordinator
+    ? { base: INK, onBase: WHITE, accent: FLAME, onAccent: INK }
+    : tagArtFor(r.participant_code, r.tag_design).palette;
   const line = (value?: string | null) => (value ? `<div>${esc(value)}</div>` : "");
   return {
     subject: `Your ${program.title} tag: ${r.participant_code}`,
@@ -110,11 +113,12 @@ export function tagEmail(r: any, program: any) {
 <table role="presentation" style="border-collapse:collapse;color:${onBase};"><tr><td style="padding:24px 0 0 28px;"><img src="${esc(absolute(MINISTRY_LOGO))}" width="44" height="44" alt="" style="display:block;border-radius:12px;"></td><td style="padding:24px 28px 0 12px;font-size:14px;font-weight:800;line-height:1.25;">${MINISTRY_NAME}</td></tr></table>
 ${photo ? `<div style="padding:24px 28px 0;"><img src="${esc(photo)}" width="140" height="140" alt="" style="display:block;border-radius:32px;object-fit:cover;"></div>` : ""}
 <div style="padding:24px 28px;"><h1 style="margin:0;font-size:34px;line-height:1.05;">${esc(r.name)}</h1><div style="margin-top:8px;font-size:16px;font-weight:700;">${esc(r.role || "Participant")}</div></div>
+${r.is_coordinator ? `<div style="background:${accent};color:${onAccent};padding:14px 28px 0;font-size:30px;font-weight:900;">COORDINATOR</div>` : ""}
 <div style="background:${accent};color:${onAccent};padding:18px 28px;font-size:14px;line-height:1.6;">
 <strong style="font-size:21px;line-height:1.2;">${esc(program.title)}</strong>
 ${line(program.start_date && formatDayRange(program.start_date, program.end_date))}${line(program.location)}</div>
 <div style="padding:22px 28px 28px;font-size:13px;line-height:1.7;">
-<div style="margin-bottom:18px;background:#ffffff;color:#0a0d24;border-radius:16px;padding:14px 16px;"><div style="font-size:12px;">Participant ID</div><div style="font-size:24px;font-weight:800;letter-spacing:1px;">${esc(r.participant_code)}</div></div>
+<div style="margin-bottom:18px;background:#ffffff;color:#0a0d24;border-radius:16px;padding:14px 16px;"><div style="font-size:12px;">${r.is_coordinator ? "Coordinator" : "Participant"} ID</div><div style="font-size:24px;font-weight:800;letter-spacing:1px;">${esc(r.participant_code)}</div></div>
 ${ministryLinks.map((link) => `<div>${link.label}: <strong>${esc(link.handle)}</strong></div>`).join("")}
 </div></div>
 <p style="max-width:380px;margin:20px auto 0;text-align:center;color:#475569;font-size:14px;">Your tag is approved. See it with its full design, and download it, on <a href="${siteUrl()}/registration" style="color:#1023d5;">the YBFI site</a>.</p>

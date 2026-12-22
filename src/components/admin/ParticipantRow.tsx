@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { Bell, Check, Eye, Mail, MoreHorizontal, Pencil, Phone, Trash2, X } from "lucide-react";
+import { Bell, Check, Crown, Eye, Mail, MoreHorizontal, Pencil, Phone, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Button } from "@/components/ui/button";
@@ -23,10 +23,11 @@ interface ParticipantRowProps {
   onEmailTag: () => void;
   onViewTag: () => void;
   onEdit: () => void;
+  onToggleCoordinator: () => void;
   onRemove: () => void;
 }
 
-export const ParticipantRow = ({ person, busy, onApprove, onNotify, onEmailTag, onViewTag, onEdit, onRemove }: ParticipantRowProps) => {
+export const ParticipantRow = ({ person, busy, onApprove, onNotify, onEmailTag, onViewTag, onEdit, onToggleCoordinator, onRemove }: ParticipantRowProps) => {
   const reducedMotion = useCalmMotion();
   const approved = isApproved(person);
   const email = realEmail(person);
@@ -66,6 +67,11 @@ export const ParticipantRow = ({ person, busy, onApprove, onNotify, onEmailTag, 
               {approved ? "Approved" : "Waiting"}
             </span>
           </div>
+          {person.is_coordinator && (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#0a0d24] px-3 py-1 text-sm font-bold text-flame ring-2 ring-flame">
+              <Crown className="h-4 w-4" aria-hidden="true" /> Coordinator
+            </p>
+          )}
           {person.programs?.title && <p className="mt-2 text-muted-foreground">{person.programs.title}</p>}
         </div>
       </div>
@@ -111,6 +117,9 @@ export const ParticipantRow = ({ person, busy, onApprove, onNotify, onEmailTag, 
             <DropdownMenuContent align="end" className="min-w-52">
               <DropdownMenuItem onSelect={onEdit}>
                 <Pencil className="h-4 w-4" /> Edit details and role
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={onToggleCoordinator}>
+                <Crown className="h-4 w-4" /> {person.is_coordinator ? "Remove as coordinator" : "Make coordinator"}
               </DropdownMenuItem>
               <DropdownMenuItem disabled={!email} onSelect={onEmailTag}>
                 <Mail className="h-4 w-4" /> {email ? "Email the tag" : "Add an email to send the tag"}

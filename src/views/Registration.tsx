@@ -13,6 +13,7 @@ import { RegisterForm, type RegisterValues } from "@/components/programs/Registe
 import { PageHeading } from "@/components/site/PageHeading";
 import { TransitionLink } from "@/components/site/PageTransition";
 import { TagArtwork } from "@/components/TagArtwork";
+import { CoordinatorArtwork } from "@/components/tags/CoordinatorTag";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +23,7 @@ import { unwrap } from "@/lib/community";
 import { formatDay, formatDayRange } from "@/lib/dates";
 import { DEFAULT_ROLE, isApproved, type Participant, toTagData } from "@/lib/participants";
 import { type Program, type ProgramStatus, programStatus } from "@/lib/programs";
+import { FLAME, INK, WHITE } from "@/lib/tagArt";
 import { tagArtFor } from "@/lib/tagDesigns";
 import { cn } from "@/lib/utils";
 
@@ -104,6 +106,7 @@ const ProgramPanel = ({ program, mine, flipped, onRegister, onViewTag }: Program
 };
 
 const TagCard = ({ person, onOpen }: { person: Participant; onOpen: () => void }) => {
+  const { is_coordinator: coordinator } = person;
   const art = tagArtFor(person.participant_code!, person.tag_design);
   return (
     <li>
@@ -111,13 +114,17 @@ const TagCard = ({ person, onOpen }: { person: Participant; onOpen: () => void }
         type="button"
         onClick={onOpen}
         className="group block w-full overflow-hidden rounded-[2rem] text-left focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary"
-        style={{ backgroundColor: art.palette.base, color: art.palette.onBase }}
+        style={{ backgroundColor: coordinator ? INK : art.palette.base, color: coordinator ? WHITE : art.palette.onBase }}
       >
         <span className="relative block h-56 overflow-hidden">
-          <TagArtwork art={art} className="transition-transform duration-1000 motion-safe:group-hover:scale-110" />
+          {coordinator ? (
+            <CoordinatorArtwork className="transition-transform duration-1000 motion-safe:group-hover:scale-110" />
+          ) : (
+            <TagArtwork art={art} className="transition-transform duration-1000 motion-safe:group-hover:scale-110" />
+          )}
         </span>
-        <span className="block px-6 py-3 font-extrabold" style={{ backgroundColor: art.palette.accent, color: art.palette.onAccent }}>
-          {person.role || DEFAULT_ROLE}
+        <span className="block px-6 py-3 font-extrabold" style={{ backgroundColor: coordinator ? FLAME : art.palette.accent, color: coordinator ? INK : art.palette.onAccent }}>
+          {coordinator ? "COORDINATOR" : person.role || DEFAULT_ROLE}
         </span>
         <span className="block p-6">
           <span className="block text-2xl font-extrabold leading-tight [overflow-wrap:anywhere]">
@@ -257,7 +264,11 @@ const Registration = () => {
               <DialogHeader>
                 <DialogTitle className="text-3xl">{openTag.isNew ? "You are registered" : "Your tag"}</DialogTitle>
                 <DialogDescription>
-                  {openTag.isNew ? "Add your photo and choose a design you like." : "Add your photo, choose a design, then bring your tag with you."}
+                  {openTag.isNew
+                    ? "Add your photo and choose a design you like."
+                    : openTag.person.is_coordinator
+                      ? "This is the coordinators' tag. Add your photo, then bring it with you."
+                      : "Add your photo, choose a design, then bring your tag with you."}
                 </DialogDescription>
               </DialogHeader>
               <ParticipantTag data={toTagData(openTag.person)} onSaved={() => mine.refetch()} />
