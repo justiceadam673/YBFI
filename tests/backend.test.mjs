@@ -337,6 +337,58 @@ test("Daily Walk accepts only known steps on the current day", async () => {
   await Promise.all(["read", "read", "confess", "pray"].map((step) => ada.json("POST", "daily_walk", { day, step })));
 });
 
+test("reading plans belong to one member and count in the tracker", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const later = inDays(364);
+  await visitor.json("GET", "reading_plans", undefined, 401);
+  await visitor.json("GET", "tracker", undefined, 401);
+  await ada.json("POST", "reading_plans", { kind: "bible", scope: "custom", start_day: day, end_day: later }, 400);
+  await ada.json("POST", "reading_plans", { kind: "bible", scope: "whole", start_day: later, end_day: day }, 400);
+  await ada.json("POST", "reading_plans", { kind: "bible", scope: "whole", start_day: day, end_day: inDays(2000) }, 400);
+  await ada.json("POST", "reading_plans", { kind: "book", title: "Book", start_day: day, end_day: later }, 400);
+
+  const bible = await ada.json("POST", "reading_plans", { kind: "bible", scope: "whole", start_day: day, end_day: later });
+  assert.deepEqual([bible.total, bible.position, "user_id" in bible], [1189, 0, false]);
+  const book = await ada.json("POST", "reading_plans", { kind: "book", title: "Book", author: "", total: 90, start_day: day, end_day: inDays(29) });
+  assert.equal((await ben.json("GET", "reading_plans")).length, 0);
+  await ben.json("POST", `reading_plans/${bible.id}/progress`, { day, position: 3 }, 404);
+  await ben.json("PATCH", `reading_plans/${bible.id}`, { action: "restart", today: day }, 404);
+  await ben.json("DELETE", `reading_plans/${bible.id}`);
+  assert.equal((await ada.json("GET", "reading_plans")).length, 2);
+
+  const chapters = async () => (await ada.json("GET", "tracker")).days[day].plans[bible.id];
+  const read = (position, expected) => ada.json("POST", `reading_plans/${bible.id}/progress`, { day, position }, expected);
+  await read(4);
+  await read(4);
+  assert.deepEqual(await chapters(), { habit: "bible", count: 4 });
+  await read(2);
+  assert.equal((await chapters()).count, 2);
+  await read(1190, 400);
+  await ada.json("POST", `reading_plans/${bible.id}/progress`, { day: "2020-01-01", position: 3 }, 400);
+  const shorter = await ada.json("PATCH", `reading_plans/${bible.id}`, { action: "length", today: day, end_day: inDays(29) });
+  assert.deepEqual([shorter.end_day, shorter.position, shorter.anchor.position], [inDays(29), 2, 0]);
+  assert.ok((await ada.json("POST", `reading_plans/${book.id}/progress`, { day, position: 90 })).finished_at);
+  assert.equal((await ada.json("PATCH", `reading_plans/${book.id}`, { action: "restart", today: day })).finished_at, null);
+
+  await ada.json("DELETE", `reading_plans/${bible.id}`);
+  assert.equal((await chapters()).count, 2);
+});
+
+test("the habit tracker keeps to its rules", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const { habits } = await ben.json("GET", "tracker");
+  await ben.json("POST", "tracker", { day, key: "prayer", count: 1 });
+  await ben.json("POST", "tracker", { day: inDays(-1), key: "prayer", count: 1 });
+  await ben.json("POST", "tracker", { day: inDays(-5), key: "prayer", count: 1 }, 400);
+  await ben.json("POST", "tracker", { day, key: "prayer.x", count: 1 }, 400);
+  await ben.json("POST", "tracker", { day, key: "unknown", count: 1 }, 404);
+  await ben.json("PUT", "tracker", { day, habits: [] }, 400);
+  await ben.json("PUT", "tracker", { day, habits: [habits[0], habits[0]] }, 400);
+  await ben.json("PUT", "tracker", { day, habits: habits.map((habit) => ({ ...habit, goal: 3 })) });
+  const saved = await ben.json("GET", "tracker");
+  assert.deepEqual([saved.habits[0].goal, saved.days[day].goals.prayer.goal, saved.days[inDays(-1)].goals.prayer.goal], [3, 3, 1]);
+});
+
 test("the media workspace is only for its team", async () => {
   const items = {
     media_tasks: { title: "Flyer", kind: "flyer", due: "2026-12-27", link: "https://drive.google.com/x" },

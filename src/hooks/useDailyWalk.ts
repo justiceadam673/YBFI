@@ -1,26 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useToday } from "@/hooks/useToday";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import { dayKey, getDevotional, getStreak, DAILY_STEPS, type DailyProgress, type DailyStep } from "@/lib/dailyWalk";
 
 export const useDailyWalk = (initialProgress: DailyProgress, serverDay: string) => {
-  const [todayKey, setTodayKey] = useState(serverDay);
+  const todayKey = useToday(serverDay);
   const [progress, setProgress] = useState(initialProgress);
-
-  // The server may be on a different calendar day, and an installed app can
-  // stay open overnight, so follow the member's own clock.
-  useEffect(() => {
-    const refresh = () => setTodayKey(dayKey(new Date()));
-    refresh();
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("focus", refresh);
-    return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
 
   const today = useMemo(() => new Date(`${todayKey}T00:00:00`), [todayKey]);
   const doneSteps = useMemo(() => progress[todayKey] ?? [], [progress, todayKey]);

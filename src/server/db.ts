@@ -69,6 +69,8 @@ async function ensureIndexes(db: Db) {
     db.collection("program_registrations").createIndex({ member_key: 1 }, { unique: true, partialFilterExpression: { member_key: { $type: "string" } } }),
     db.collection("prayer_encouragements").createIndex({ prayer_id: 1, created_at: 1 }),
     db.collection("daily_walk").createIndex({ user_id: 1, day: 1 }, { unique: true }),
+    db.collection("tracker_days").createIndex({ user_id: 1, day: 1 }, { unique: true }),
+    db.collection("reading_plans").createIndex({ user_id: 1, created_at: 1 }),
     ...byDate.map((name) => db.collection(name).createIndex({ created_at: -1 })),
   ]);
 }

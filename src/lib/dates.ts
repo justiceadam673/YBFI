@@ -24,3 +24,23 @@ export const formatDayRange = (start: string, end?: string | null) => {
   if (from.year !== to.year) return `${formatDay(start)} to ${formatDay(end)}`;
   return from.month === to.month ? `${from.day} to ${formatDay(end)}` : `${from.day} ${from.month} to ${formatDay(end)}`;
 };
+
+const DAY_MS = 86_400_000;
+const dayTime = (day: string) => Date.parse(`${day}T00:00:00Z`);
+
+/** Moves a yyyy-MM-dd day by a number of days. */
+export const addDays = (day: string, count: number) => new Date(dayTime(day) + count * DAY_MS).toISOString().slice(0, 10);
+
+/** Whole days from one yyyy-MM-dd day to another. */
+export const daysBetween = (from: string, to: string) => Math.round((dayTime(to) - dayTime(from)) / DAY_MS);
+
+/** The Monday of the week a yyyy-MM-dd day is in. */
+export const weekStart = (day: string) => addDays(day, -((new Date(dayTime(day)).getUTCDay() + 6) % 7));
+
+export const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(dayTime(value));
+
+/** The member's own calendar day, or the day before it, wherever they live. */
+export const isTodayOrYesterday = (day: string, at = Date.now()) => {
+  const age = at - dayTime(day);
+  return isDay(day) && age > -14 * 3_600_000 && age < 60 * 3_600_000;
+};

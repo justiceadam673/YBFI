@@ -17,6 +17,8 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
     title: "Grow",
     links: [
       { name: "Daily Walk", path: "/daily" },
+      { name: "Reading plans", path: "/plans" },
+      { name: "Billionaire's Corner", path: "/billionaires-corner" },
       { name: "Messages", path: "/messages" },
       { name: "Books", path: "/books" },
       { name: "Blog", path: "/blog" },
