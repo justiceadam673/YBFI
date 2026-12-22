@@ -7,5 +7,6 @@ export interface HomeUpdates {
     location: string | null;
     start_date: string;
     registration_deadline: string;
+    registration_opens_at: string | null;
   } | null;
 }

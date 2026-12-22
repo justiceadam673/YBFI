@@ -5,6 +5,9 @@ export interface SiteLink {
 
 export const WHATSAPP_GROUP = "https://chat.whatsapp.com/DzxsuHOQQpo6II0RK22VN0";
 
+/** Open to everyone, signed in or not. */
+export const visionLink: SiteLink = { name: "Our Vision", path: "/vision" };
+
 export const mainLinks: SiteLink[] = [
   { name: "Home", path: "/" },
   { name: "Daily Walk", path: "/daily" },
@@ -26,6 +29,7 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
   {
     title: "Together",
     links: [
+      visionLink,
       { name: "Prayer", path: "/prayer-requests" },
       { name: "Testimonies", path: "/testimonies" },
       { name: "Visions & Dreams", path: "/visions-dreams" },

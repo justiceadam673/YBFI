@@ -12,11 +12,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
+import { coreValues, visionStatement } from "@/lib/vision";
 
 const faqs = [
   {
     question: "What is Young Builders Foundation International?",
-    answer: "Young Builders Foundation International is a youth-focused organization dedicated to empowering young people through faith-based mentorship, leadership development, and community engagement. We provide a supportive environment where youth can grow spiritually, develop their talents, and build lasting relationships.",
+    answer: `Young Builders Foundation International is a family of young people growing in the Word of Faith. This is our vision: ${visionStatement.purpose} ${visionStatement.mission} Our core values are ${coreValues.slice(0, -1).map((value) => value.name).join(", ")} and ${coreValues[coreValues.length - 1].name}.`,
   },
   {
     question: "Who can join the foundation?",

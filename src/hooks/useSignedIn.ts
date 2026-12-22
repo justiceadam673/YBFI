@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 
-const PUBLIC_PATHS = ["/", "/auth", "/reset-password"];
+const PUBLIC_PATHS = ["/", "/auth", "/reset-password", "/vision"];
 
 /**
  * Whether to show the member menus. The session loads in the browser, so until
