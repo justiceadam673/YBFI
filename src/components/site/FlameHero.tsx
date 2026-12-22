@@ -109,7 +109,7 @@ export const FlameHero = () => {
             We are a family of young people growing in the Word of Faith and the power of God.
           </p>
           <TransitionLink
-            href="/auth"
+            href="/auth?join"
             label="Welcome"
             className="shrink-0 rounded-full bg-flame px-8 py-4 text-lg font-bold text-flame-foreground transition-transform duration-300 hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
           >

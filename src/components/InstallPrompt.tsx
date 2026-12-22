@@ -76,7 +76,7 @@ const InstallPrompt = () => {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 z-50 md:hidden animate-fade-in">
+    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 md:hidden animate-fade-in">
       <div className="bg-card border shadow-lg rounded-2xl p-4">
         <div className="flex items-start gap-3">
           <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">

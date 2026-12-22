@@ -650,7 +650,7 @@ const GospelBuddy = () => {
                 {/* History Button */}
                 <Sheet open={showHistory} onOpenChange={setShowHistory}>
                   <SheetTrigger asChild>
-                    <Button variant="outline" size="lg" className="gap-2 glass-card border-border/50 hover:shadow-elegant transition-all">
+                    <Button variant="outline" size="lg" className="gap-2 glass-card text-foreground border-border/50 hover:shadow-elegant transition-all">
                       <History className="h-5 w-5" />
                       <span className="hidden sm:inline">History</span>
                       {conversations.length > 0 && (
@@ -720,7 +720,7 @@ const GospelBuddy = () => {
                 {/* Favorites Button */}
                 <Sheet open={showFavorites} onOpenChange={setShowFavorites}>
                   <SheetTrigger asChild>
-                    <Button variant="outline" size="lg" className="gap-2 glass-card border-border/50 hover:shadow-elegant transition-all">
+                    <Button variant="outline" size="lg" className="gap-2 glass-card text-foreground border-border/50 hover:shadow-elegant transition-all">
                       <Star className="h-5 w-5 text-yellow-500" />
                       <span className="hidden sm:inline">Favorites</span>
                       {favorites.length > 0 && (
@@ -1030,7 +1030,7 @@ const GospelBuddy = () => {
           </Card>
 
           {/* Input Area */}
-          <div className="sticky bottom-0 bg-background/95 backdrop-blur-sm py-3 rounded-2xl">
+          <div className="sticky bottom-16 lg:bottom-0 bg-background/95 backdrop-blur-sm py-3 rounded-2xl">
             <form onSubmit={handleSubmit} className="flex gap-3">
               <Button
                 type="button"

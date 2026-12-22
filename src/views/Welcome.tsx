@@ -134,7 +134,7 @@ const Welcome = ({ devotional, program, testimonies }: WelcomeProps) => {
                   {program.location && <span className="block text-white/85">{program.location}</span>}
                 </p>
                 <TransitionLink
-                  href="/auth"
+                  href="/auth?join"
                   label="Welcome"
                   className="rounded-full bg-white px-8 py-4 text-lg font-bold text-brand transition-transform duration-300 hover:scale-105"
                 >
