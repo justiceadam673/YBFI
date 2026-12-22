@@ -5,6 +5,8 @@ import Image from "next/image";
 import { format } from "date-fns";
 import { motion, useScroll, useTransform } from "motion/react";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
+import { formatMoment } from "@/lib/dates";
+import { opensLater } from "@/lib/programs";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { ContactSection } from "@/components/site/ContactSection";
@@ -144,6 +146,9 @@ const Welcome = ({ devotional, program, testimonies }: WelcomeProps) => {
                 <p className="text-xl">
                   {format(new Date(program.start_date), "EEEE, d MMMM yyyy")}
                   {program.location && <span className="block text-white/85">{program.location}</span>}
+                  {opensLater(program.registration_opens_at) && (
+                    <span className="mt-2 block font-semibold">Registration opens {formatMoment(program.registration_opens_at)}</span>
+                  )}
                 </p>
                 <TransitionLink
                   href="/auth?join"

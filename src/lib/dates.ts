@@ -24,3 +24,19 @@ export const formatDayRange = (start: string, end?: string | null) => {
   if (from.year !== to.year) return `${formatDay(start)} to ${formatDay(end)}`;
   return from.month === to.month ? `${from.day} to ${formatDay(end)}` : `${from.day} ${from.month} to ${formatDay(end)}`;
 };
+
+/** Moments, such as when registration opens, are stored in UTC and always shown in Nigerian time. */
+const nigeriaClock = (moment: string) => new Date(Date.parse(moment) + 3_600_000).toISOString();
+
+export const momentParts = (moment: string) => {
+  const clock = nigeriaClock(moment);
+  const hour = Number(clock.slice(11, 13));
+  return { ...dayParts(clock), time: `${hour % 12 || 12}:${clock.slice(14, 16)} ${hour < 12 ? "am" : "pm"}` };
+};
+
+/** A stored moment as "4 Jan 2027, 9:00 am". */
+export const formatMoment = (moment: string) => `${formatDay(nigeriaClock(moment))}, ${momentParts(moment).time}`;
+
+/** To and from the value of a date and time box, which holds Nigerian time. */
+export const toMomentInput = (moment: string) => nigeriaClock(moment).slice(0, 16);
+export const fromMomentInput = (value: string) => new Date(`${value}:00+01:00`).toISOString();
