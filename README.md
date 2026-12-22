@@ -34,3 +34,7 @@ Admins write to many people at `/admin-outreach`. `src/server/mailings.ts` sends
 ## Admins
 
 Each admin signs in with their own account; there are no shared passwords. To make the first admin, set `ADMIN_SETUP_CODE`, sign in, open Manage Users and enter the code. The code stops working once an admin exists. After that, admins are added and removed in Manage Users.
+
+## Letters
+
+Admins turn any letter into a YBFI letter at `/admin-letters`. Letters are never stored; only the contact details at the foot are, in the `settings` collection. `src/lib/letterDesign.ts` holds the sizes and colours that the PDF and the Word file share. The top of the page is a picture, `public/letter/header.png`, made from `design/letter-header.html`. The Archivo files in `public/letter` have extra joined glyphs for Yoruba letters with both a dot and an accent.
