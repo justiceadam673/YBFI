@@ -483,7 +483,7 @@ const VisionsDreams = () => {
       <PageHeading
         title="Visions & Dreams"
         intro="Record and reflect on what God has shown us through dreams and visions."
-        className="bg-[hsl(234_55%_9%)] text-white"
+        className="bg-ink text-white"
       />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

@@ -181,11 +181,11 @@
 
   /* Glass morphism effect */
   .glass {
-    @apply bg-background/80 backdrop-blur-xl border border-border/50;
+    @apply bg-card;
   }
 
   .glass-card {
-    @apply bg-card/90 backdrop-blur-lg border border-border/30 shadow-soft;
+    @apply bg-card;
   }
 
   /* Elegant text styles */
@@ -261,6 +261,10 @@
   /* Brand blue stays the same in light and dark, so white text on it is always readable. */
   .bg-brand {
     background-color: hsl(234 86% 45%);
+  }
+
+  .bg-ink {
+    background-color: hsl(234 55% 9%);
   }
 
   .text-brand {

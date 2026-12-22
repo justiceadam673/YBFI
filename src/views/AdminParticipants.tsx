@@ -1,629 +1,248 @@
 "use client";
 
-import { api } from "@/lib/api";
-import { useState, useEffect } from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Search, UserPlus } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { toast } from "sonner";
+import { ParticipantForm, type ParticipantValues } from "@/components/admin/ParticipantForm";
+import { ParticipantRow } from "@/components/admin/ParticipantRow";
+import ParticipantTag from "@/components/ParticipantTag";
+import { AdminPage, CountFilters } from "@/components/site/AdminPage";
+import { ConfirmDialog } from "@/components/site/ConfirmDialog";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "@/hooks/use-toast";
-import { format } from "date-fns";
-import { Search, Loader2, IdCard, User, Mail, Phone, Calendar, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library, Trash2, Bell } from "lucide-react";
-import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
+import { api } from "@/lib/api";
+import { unwrap } from "@/lib/community";
+import { isApproved, type Participant, toTagData } from "@/lib/participants";
 
-interface ProgramOption {
-  id: string;
-  title: string;
-  image_url: string | null;
-  start_date: string;
-  end_date: string;
-  location: string | null;
-}
+type Filter = "waiting" | "approved" | "all";
+type OpenDialog = { kind: "walk-in" } | { kind: "edit" | "tag" | "remove"; person: Participant };
 
+const QUERY_KEY = ["admin-participants"];
+const ALL_PROGRAMS = "all";
 
-interface ParticipantRecord {
-  id: string;
-  participant_code: string | null;
-  name: string;
-  email: string;
-  phone: string;
-  gender: string;
-  denomination: string | null;
-  special_request: string | null;
-  photo_url: string | null;
-  role: string | null;
-  tag_status: string | null;
-  tag_sent_at: string | null;
-  tag_notified_at?: string | null;
-  created_at: string;
-  program_id: string;
-  programs?: { title: string; image_url: string | null; start_date: string; end_date: string; location: string | null } | null;
-}
-
-const statusBadge = (status: string | null) =>
-  status === "approved"
-    ? "bg-emerald-600/15 text-emerald-600 border-emerald-600/30"
-    : status === "rejected"
-    ? "bg-destructive/15 text-destructive border-destructive/30"
-    : "bg-amber-500/15 text-amber-600 border-amber-500/30";
-
-const toTagData = (r: ParticipantRecord): ParticipantTagData => ({
-  registrationId: r.id,
-  name: r.name,
-  email: r.email,
-  phone: r.phone,
-  gender: r.gender,
-  denomination: r.denomination,
-  programTitle: r.programs?.title || "YBFI Program",
-  programImageUrl: r.programs?.image_url,
-  startDate: r.programs?.start_date,
-  endDate: r.programs?.end_date,
-  location: r.programs?.location,
-  participantCode: r.participant_code || "—",
-  photoUrl: r.photo_url,
-  role: r.role,
-  tagStatus: r.tag_status,
-});
+const emptyText: Record<Filter, string> = {
+  waiting: "Nobody is waiting for approval.",
+  approved: "No approved participants yet.",
+  all: "No registrations yet.",
+};
 
 const AdminParticipants = () => {
-  const [query, setQuery] = useState("");
-  const [searching, setSearching] = useState(false);
-  const [results, setResults] = useState<ParticipantRecord[]>([]);
-  const [hasSearched, setHasSearched] = useState(false);
+  const queryClient = useQueryClient();
+  const [chosenFilter, setFilter] = useState<Filter | null>(null);
+  const [search, setSearch] = useState("");
+  const [programId, setProgramId] = useState(ALL_PROGRAMS);
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const close = () => setDialog(null);
 
-  const [pending, setPending] = useState<ParticipantRecord[]>([]);
-  const [loadingPending, setLoadingPending] = useState(false);
-  const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [previewTag, setPreviewTag] = useState<ParticipantTagData | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ParticipantRecord | null>(null);
-  const [editRecord, setEditRecord] = useState<ParticipantRecord | null>(null);
-  const [editForm, setEditForm] = useState({
-    name: "", email: "", phone: "", gender: "", denomination: "", special_request: "", role: "",
+  const { data = [], isPending, isError, refetch } = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: () => unwrap(api.get<Participant[]>("registrations")),
   });
-  const [savingEdit, setSavingEdit] = useState(false);
+  const { data: programs = [] } = useQuery({
+    queryKey: ["admin-programs"],
+    queryFn: () => unwrap(api.get<{ id: string; title: string }[]>("programs?all=1")),
+  });
 
-  // Walk-in (offline) registration by admin
-  const [programOptions, setProgramOptions] = useState<ProgramOption[]>([]);
-  const [creating, setCreating] = useState(false);
-  const emptyWalkIn = {
-    program_id: "", name: "", email: "", phone: "", gender: "Male",
-    denomination: "", role: "Participant", special_request: "",
-  };
-  const [walkIn, setWalkIn] = useState(emptyWalkIn);
+  const setPeople = (change: (people: Participant[]) => Participant[]) =>
+    queryClient.setQueryData<Participant[]>(QUERY_KEY, (current) => change(current ?? []));
+  const showError = (error: Error) => toast.error(error.message);
 
-  const fetchProgramOptions = async () => {
-    const { data } = await api.get("programs?all=1");
-    setProgramOptions((data || []) as ProgramOption[]);
-  };
+  const update = useMutation({
+    mutationFn: ({ person, changes }: { person: Participant; changes: Record<string, unknown>; done: string }) =>
+      unwrap(api.patch<Participant>(`registrations/${person.id}`, changes)),
+    onSuccess: (saved, { done }) => {
+      setPeople((people) => people.map((person) => (person.id === saved.id ? saved : person)));
+      toast.success(done);
+    },
+    onError: showError,
+  });
 
-  const createWalkIn = async () => {
-    if (!walkIn.program_id || !walkIn.name.trim() || !walkIn.phone.trim()) {
-      toast({ title: "Missing fields", description: "Program, name and phone are required.", variant: "destructive" });
-      return;
-    }
-    
-    setCreating(true);
-    const { data, error } = await api.post<ParticipantRecord>("registrations", { walk_in: true, ...walkIn });
-    if (error) {
-      toast({ title: "Could not register", description: error.message, variant: "destructive" });
-    } else {
-      const record = data;
-      setPending((prev) => [record, ...prev]);
-      setRoleDrafts((p) => ({ ...p, [record.id]: record.role || "Participant" }));
-      setWalkIn(emptyWalkIn);
-      toast({ title: "Registered", description: `Tag ${record.participant_code} generated.` });
-      setPreviewTag(toTagData(record));
-    }
-    setCreating(false);
-  };
+  const emailTag = useMutation({
+    mutationFn: (person: Participant) => unwrap(api.post<{ tag_sent_at: string }>(`registrations/${person.id}/email-tag`)),
+    onSuccess: ({ tag_sent_at }, person) => {
+      setPeople((people) => people.map((item) => (item.id === person.id ? { ...item, tag_sent_at } : item)));
+      toast.success(`Tag emailed to ${person.email}`);
+    },
+    onError: showError,
+  });
 
+  const register = useMutation({
+    mutationFn: (values: ParticipantValues) => unwrap(api.post<Participant>("registrations", { walk_in: true, ...values })),
+    onSuccess: (person) => {
+      setPeople((people) => [person, ...people]);
+      toast.success(`${person.name} is registered.`);
+      setDialog({ kind: "tag", person });
+    },
+    onError: showError,
+  });
 
-  const openEdit = (r: ParticipantRecord) => {
-    setEditRecord(r);
-    setEditForm({
-      name: r.name || "",
-      email: r.email || "",
-      phone: r.phone || "",
-      gender: r.gender || "",
-      denomination: r.denomination || "",
-      special_request: r.special_request || "",
-      role: r.role || "Participant",
-    });
-  };
+  const remove = useMutation({
+    mutationFn: (person: Participant) =>
+      unwrap(api.remove<{ emailed: boolean }>(`registrations/${person.id}${isApproved(person) ? "?notify=1" : ""}`)),
+    onSuccess: ({ emailed }, person) => {
+      setPeople((people) => people.filter((item) => item.id !== person.id));
+      toast.success(emailed ? `${person.name} was removed and told by email.` : `${person.name} was removed. No email was sent.`);
+      close();
+    },
+    onError: showError,
+  });
 
-  const saveEdit = async () => {
-    if (!editRecord) return;
-    if (!editForm.name.trim() || !editForm.email.trim() || !editForm.phone.trim()) {
-      toast({ title: "Name, email and phone are required", variant: "destructive" });
-      return;
-    }
-    setSavingEdit(true);
-    const patch = {
-      name: editForm.name.trim(),
-      email: editForm.email.trim(),
-      phone: editForm.phone.trim(),
-      gender: editForm.gender.trim(),
-      denomination: editForm.denomination.trim() || null,
-      special_request: editForm.special_request.trim() || null,
-      role: editForm.role.trim() || "Participant",
-    };
-    const { error } = await api.patch(`registrations/${editRecord.id}`, patch);
-    if (error) {
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    } else {
-      applyLocalUpdate(editRecord.id, patch as Partial<ParticipantRecord>);
-      setRoleDrafts((p) => ({ ...p, [editRecord.id]: patch.role }));
-      toast({ title: "Saved", description: "Registration details updated." });
-      setEditRecord(null);
-    }
-    setSavingEdit(false);
-  };
+  const saveEdit = (person: Participant, { program_id: _, ...values }: ParticipantValues) =>
+    update.mutate({ person, changes: values, done: "Details saved." }, { onSuccess: close });
 
-
-  useEffect(() => {
-    fetchPending();
-    fetchProgramOptions();
-  }, []);
-
-  const fetchPending = async () => {
-    setLoadingPending(true);
-    const { data, error } = await api.get<ParticipantRecord[]>("registrations");
-    if (error) {
-      toast({ title: "Could not load registrations", description: error.message, variant: "destructive" });
-    } else {
-      const records = data;
-      setPending(records);
-      setRoleDrafts(Object.fromEntries(records.map((r) => [r.id, r.role || "Participant"])));
-    }
-    setLoadingPending(false);
-  };
-
-  const handleSearch = async () => {
-    const term = query.trim();
-    if (!term) {
-      toast({ title: "Enter a participant code or name to search", variant: "destructive" });
-      return;
-    }
-    setSearching(true);
-    setHasSearched(true);
-    try {
-      const { data, error } = await api.get<ParticipantRecord[]>(`registrations?q=${encodeURIComponent(term)}`);
-      if (error) throw error;
-      setResults(data);
-    } catch (err: any) {
-      toast({ title: "Search failed", description: err.message, variant: "destructive" });
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  const rejectRegistration = async (r: ParticipantRecord) => {
-    setBusyId(r.id);
-    const { error } = await api.remove(`registrations/${r.id}`);
-    if (error) {
-      toast({ title: "Reject failed", description: error.message, variant: "destructive" });
-    } else {
-      setPending((prev) => prev.filter((x) => x.id !== r.id));
-      setResults((prev) => prev.filter((x) => x.id !== r.id));
-      toast({ title: "Rejected", description: "The registration has been removed." });
-    }
-    setBusyId(null);
-  };
-
-  const deleteRegistration = async (r: ParticipantRecord) => {
-    setBusyId(r.id);
-    const { data, error } = await api.remove<{ emailed: boolean }>(`registrations/${r.id}?notify=1`);
-    if (error) {
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    } else {
-      setPending((prev) => prev.filter((x) => x.id !== r.id));
-      setResults((prev) => prev.filter((x) => x.id !== r.id));
-      toast({ title: "Deleted", description: data.emailed ? "Registration removed and the participant was emailed." : "Registration removed. No email was sent to the participant." });
-    }
-    setBusyId(null);
-    setDeleteTarget(null);
-  };
-
-  const applyLocalUpdate = (id: string, patch: Partial<ParticipantRecord>) => {
-    setPending((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-    setResults((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-  };
-
-  const updateRegistration = async (r: ParticipantRecord, patch: Partial<ParticipantRecord>) => {
-    setBusyId(r.id);
-    const { error } = await api.patch(`registrations/${r.id}`, patch);
-    if (error) {
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
-    } else {
-      applyLocalUpdate(r.id, patch);
-      toast({ title: "Saved", description: "Registration updated." });
-    }
-    setBusyId(null);
-  };
-
-  const notifyParticipant = async (r: ParticipantRecord) => {
-    setBusyId(r.id);
-    const { data, error } = await api.patch<ParticipantRecord>(`registrations/${r.id}`, { notify: true });
-    if (error) {
-      toast({ title: "Could not notify", description: error.message, variant: "destructive" });
-    } else {
-      applyLocalUpdate(r.id, { tag_notified_at: data.tag_notified_at });
-      toast({ title: "Participant notified", description: `${r.name} will see their tag on their next visit.` });
-    }
-    setBusyId(null);
-  };
-
-  const sendTagEmail = async (r: ParticipantRecord) => {
-    const email = (r.email || "").trim();
-    if (!email || email.endsWith("@walkin.ybfi") || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast({
-        title: "No valid email",
-        description: "This participant has no real email address. Add one with Edit details first.",
-        variant: "destructive",
-      });
-      return;
-    }
-    setBusyId(r.id);
-    try {
-      const { data, error } = await api.post<{ tag_sent_at: string }>(`registrations/${r.id}/email-tag`);
-      if (error) throw error;
-      applyLocalUpdate(r.id, { tag_sent_at: data.tag_sent_at });
-      toast({ title: "Tag sent", description: `Emailed to ${email}` });
-    } catch (err: any) {
-      toast({ title: "Could not send tag", description: err.message, variant: "destructive" });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const renderRow = (r: ParticipantRecord) => (
-    <Card key={r.id} className="overflow-hidden">
-      <CardContent className="flex flex-col gap-4 p-5 sm:flex-row">
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-          {r.photo_url ? (
-            <img src={r.photo_url} alt={r.name} className="h-full w-full object-cover" />
-          ) : (
-            <User className="h-10 w-10 text-muted-foreground" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <IdCard className="h-4 w-4 shrink-0 text-primary" />
-            <Badge variant="secondary" className="font-mono">{r.participant_code || "—"}</Badge>
-            <Badge className={statusBadge(r.tag_status)}>
-              {r.tag_status === "approved" ? "Approved" : r.tag_status === "rejected" ? "Rejected" : "Pending"}
-            </Badge>
-            <Badge variant="outline">{r.role || "Participant"}</Badge>
-          </div>
-          <h3 className="truncate font-serif text-lg font-semibold">{r.name}</h3>
-          {r.programs?.title && <p className="truncate text-sm text-muted-foreground">{r.programs.title}</p>}
-          <div className="space-y-1 text-xs text-muted-foreground">
-            <p className="flex items-center gap-1.5"><Mail className="h-3 w-3" /> <span className="truncate">{r.email}</span></p>
-            <p className="flex items-center gap-1.5"><Phone className="h-3 w-3" /> {r.phone}</p>
-            <p className="flex items-center gap-1.5"><Calendar className="h-3 w-3" /> {format(new Date(r.created_at), "MMM d, yyyy")}</p>
-            {r.tag_notified_at && (
-              <p className="flex items-center gap-1.5 text-primary"><Bell className="h-3 w-3" /> Notified {format(new Date(r.tag_notified_at), "MMM d, yyyy")}</p>
-            )}
-            {r.tag_sent_at && (
-              <p className="flex items-center gap-1.5 text-emerald-600"><Send className="h-3 w-3" /> Tag emailed {format(new Date(r.tag_sent_at), "MMM d, yyyy")}</p>
-            )}
-          </div>
-
-          {/* Role editing */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Input
-              className="h-9 w-52"
-              value={roleDrafts[r.id] ?? r.role ?? "Participant"}
-              onChange={(e) => setRoleDrafts((p) => ({ ...p, [r.id]: e.target.value }))}
-              placeholder="Role"
-            />
-            <Button size="sm" variant="outline" disabled={busyId === r.id}
-              onClick={() => updateRegistration(r, { role: (roleDrafts[r.id] || "Participant").trim() || "Participant" })}>
-              Save role
-            </Button>
-            <Button size="sm" variant="ghost" disabled={busyId === r.id}
-              onClick={() => { setRoleDrafts((p) => ({ ...p, [r.id]: "Participant" })); updateRegistration(r, { role: "Participant" }); }}>
-              Set to Participant
-            </Button>
-          </div>
-
-          {/* Approval actions */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {(r.tag_status || "pending") === "pending" ? (
-              <>
-                <Button size="sm" disabled={busyId === r.id} onClick={() => updateRegistration(r, { tag_status: "approved" })}>
-                  <Check className="mr-1 h-4 w-4" /> Approve
-                </Button>
-                <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => rejectRegistration(r)}>
-                  <X className="mr-1 h-4 w-4" /> Reject
-                </Button>
-              </>
-            ) : (
-              <span className="text-xs font-medium text-muted-foreground">
-                {r.tag_status === "approved" ? "Approved — decision locked" : "Rejected — decision locked"}
-              </span>
-            )}
-
-            <Button size="sm" variant="outline" onClick={() => openEdit(r)}>
-              <Pencil className="mr-1 h-4 w-4" /> Edit details
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setPreviewTag(toTagData(r))}>
-              <Eye className="mr-1 h-4 w-4" /> View tag
-            </Button>
-            <Button size="sm" variant="secondary" disabled={busyId === r.id} onClick={() => sendTagEmail(r)}>
-              {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
-              Email tag
-            </Button>
-            <Button
-              size="sm"
-              variant="default"
-              disabled={busyId === r.id || r.tag_status !== "approved"}
-              title={r.tag_status !== "approved" ? "Approve the tag first" : "Show the tag to the participant on their next visit"}
-              onClick={() => notifyParticipant(r)}
-            >
-              {busyId === r.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Bell className="mr-1 h-4 w-4" />}
-              Notify
-            </Button>
-            {r.tag_status === "approved" && (
-              <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => setDeleteTarget(r)}>
-                <Trash2 className="mr-1 h-4 w-4" /> Delete
-              </Button>
-            )}
-
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+  const words = search.trim().toLowerCase();
+  const found = data.filter(
+    (person) =>
+      (programId === ALL_PROGRAMS || person.program_id === programId) &&
+      (!words ||
+        [person.name, person.participant_code, person.email, person.phone, person.role].some((value) =>
+          value?.toLowerCase().includes(words)
+        ))
   );
+  const waiting = found.filter((person) => !isApproved(person));
+  const approved = found.filter(isApproved);
+  // Open on whoever needs a decision, and stay there while they are being approved.
+  const [startFilter, setStartFilter] = useState<Filter | null>(null);
+  if (!isPending && !startFilter) setStartFilter(waiting.length ? "waiting" : "all");
+  const filter = chosenFilter ?? startFilter ?? "waiting";
+  const shown = { waiting, approved, all: found }[filter];
+
+  const busyId = update.isPending ? update.variables.person.id : emailTag.isPending ? emailTag.variables.id : null;
+  const removing = dialog?.kind === "remove" ? dialog.person : null;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
-      <main className="container mx-auto max-w-4xl flex-1 px-4 py-10">
-        <div className="mb-8 text-center">
-          <h1 className="font-serif text-3xl font-bold text-foreground">Participants & Tag Approvals</h1>
-          <p className="mt-2 text-muted-foreground">
-            Approve registrations, correct roles, preview tags, and email tags to participants.
-          </p>
+    <AdminPage
+      title="Participants"
+      intro="Approve registrations, set roles and send people their tags."
+      actions={
+        <Button size="lg" className="bg-flame text-flame-foreground hover:bg-flame/85" onClick={() => setDialog({ kind: "walk-in" })}>
+          <UserPlus /> Register a walk-in
+        </Button>
+      }
+    >
+      {isPending ? (
+        <p className="py-20 text-lg text-muted-foreground">Loading participants...</p>
+      ) : isError ? (
+        <div className="py-20">
+          <p className="text-lg">We could not load the participants.</p>
+          <Button className="mt-4" onClick={() => refetch()}>
+            Try again
+          </Button>
         </div>
+      ) : (
+        <>
+          <CountFilters
+            label="Show participants"
+            value={filter}
+            onChange={setFilter}
+            items={[
+              { key: "waiting", label: "Waiting", count: waiting.length },
+              { key: "approved", label: "Approved", count: approved.length },
+              { key: "all", label: "Everyone", count: found.length },
+            ]}
+          />
 
-          <Tabs defaultValue="approvals">
-            <TabsList className="mx-auto mb-8 grid w-full max-w-2xl grid-cols-2 gap-1 sm:grid-cols-4">
-              <TabsTrigger value="approvals" className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4" /> Approvals
-              </TabsTrigger>
-              <TabsTrigger value="walkin" className="flex items-center gap-2">
-                <UserPlus className="h-4 w-4" /> Walk-in
-              </TabsTrigger>
-              <TabsTrigger value="catalog" className="flex items-center gap-2">
-                <Library className="h-4 w-4" /> Catalog
-              </TabsTrigger>
-              <TabsTrigger value="search" className="flex items-center gap-2">
-                <Search className="h-4 w-4" /> Lookup
-              </TabsTrigger>
-            </TabsList>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                type="search"
+                aria-label="Search participants"
+                placeholder="Search by name, code, phone or role"
+                className="pl-12"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+            {programs.length > 1 && (
+              <Select value={programId} onValueChange={setProgramId}>
+                <SelectTrigger aria-label="Programme" className="sm:w-72">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_PROGRAMS}>All programmes</SelectItem>
+                  {programs.map((program) => (
+                    <SelectItem key={program.id} value={program.id}>
+                      {program.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
 
-            <TabsContent value="walkin">
-              <Card className="mx-auto max-w-xl">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5 text-primary" /> Register a walk-in participant</CardTitle>
-                  <CardDescription>
-                    For people without an account on the platform. Their tag is generated and approved instantly.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="space-y-1.5">
-                    <Label>Program *</Label>
-                    <Select value={walkIn.program_id} onValueChange={(v) => setWalkIn((p) => ({ ...p, program_id: v }))}>
-                      <SelectTrigger><SelectValue placeholder="Select a live program" /></SelectTrigger>
-                      <SelectContent className="bg-background">
-                        {programOptions.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Full Name *</Label>
-                    <Input value={walkIn.name} onChange={(e) => setWalkIn((p) => ({ ...p, name: e.target.value }))} placeholder="Participant's full name" />
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label>Phone *</Label>
-                      <Input value={walkIn.phone} onChange={(e) => setWalkIn((p) => ({ ...p, phone: e.target.value }))} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Email (optional)</Label>
-                      <Input type="email" value={walkIn.email} onChange={(e) => setWalkIn((p) => ({ ...p, email: e.target.value }))} placeholder="Leave blank if none" />
-                    </div>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label>Gender</Label>
-                      <Select value={walkIn.gender} onValueChange={(v) => setWalkIn((p) => ({ ...p, gender: v }))}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-background">
-                          <SelectItem value="Male">Male</SelectItem>
-                          <SelectItem value="Female">Female</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Denomination</Label>
-                      <Input value={walkIn.denomination} onChange={(e) => setWalkIn((p) => ({ ...p, denomination: e.target.value }))} />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Role</Label>
-                    <Input value={walkIn.role} onChange={(e) => setWalkIn((p) => ({ ...p, role: e.target.value }))} placeholder="Participant, Usher, Media..." />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Notes</Label>
-                    <Textarea rows={2} value={walkIn.special_request} onChange={(e) => setWalkIn((p) => ({ ...p, special_request: e.target.value }))} />
-                  </div>
-                  <Button className="w-full" onClick={createWalkIn} disabled={creating}>
-                    {creating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <IdCard className="mr-2 h-4 w-4" />}
-                    Register & generate tag
-                  </Button>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="catalog" className="space-y-5">
-              {loadingPending ? (
-                <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-              ) : (
-                (() => {
-                  const approved = pending.filter((r) => r.tag_status === "approved");
-                  return approved.length === 0 ? (
-                    <p className="text-center text-muted-foreground">No approved tags yet.</p>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm text-muted-foreground">{approved.length} approved tag{approved.length === 1 ? "" : "s"} in the catalog</p>
-                        <Button variant="outline" size="sm" onClick={fetchPending}>Refresh</Button>
-                      </div>
-                      {approved.map(renderRow)}
-                    </>
-                  );
-                })()
-              )}
-            </TabsContent>
-
-
-            <TabsContent value="approvals" className="space-y-5">
-              {loadingPending ? (
-                <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-              ) : pending.length === 0 ? (
-                <p className="text-center text-muted-foreground">No registrations yet.</p>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-muted-foreground">
-                      {pending.filter((r) => (r.tag_status || "pending") === "pending").length} awaiting approval · {pending.length} total
-                    </p>
-                    <Button variant="outline" size="sm" onClick={fetchPending}>Refresh</Button>
-                  </div>
-                  {pending.map(renderRow)}
-                </>
-              )}
-            </TabsContent>
-
-            <TabsContent value="search">
-              <div className="mx-auto mb-8 flex max-w-xl gap-2">
-                <Input
-                  placeholder="Search by unique code or name..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+          {shown.length === 0 && (
+            <p className="py-16 text-2xl font-bold">{words ? "Nobody matches your search here." : emptyText[filter]}</p>
+          )}
+          <ul className="mt-6 space-y-4 overflow-x-clip">
+            <AnimatePresence initial={false} mode="popLayout">
+              {shown.map((person) => (
+                <ParticipantRow
+                  key={person.id}
+                  person={person}
+                  busy={busyId === person.id}
+                  onApprove={() => update.mutate({ person, changes: { tag_status: "approved" }, done: `${person.name} is approved.` })}
+                  onNotify={() =>
+                    update.mutate({ person, changes: { notify: true }, done: `${person.name} will see their tag on their next visit.` })
+                  }
+                  onEmailTag={() => emailTag.mutate(person)}
+                  onViewTag={() => setDialog({ kind: "tag", person })}
+                  onEdit={() => setDialog({ kind: "edit", person })}
+                  onRemove={() => setDialog({ kind: "remove", person })}
                 />
-                <Button onClick={handleSearch} disabled={searching}>
-                  {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                  <span className="ml-1 hidden sm:inline">Search</span>
-                </Button>
-              </div>
-              {hasSearched && !searching && results.length === 0 && (
-                <p className="text-center text-muted-foreground">No participants found.</p>
-              )}
-              <div className="space-y-5">{results.map(renderRow)}</div>
-            </TabsContent>
-          </Tabs>
-      </main>
+              ))}
+            </AnimatePresence>
+          </ul>
+        </>
+      )}
 
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Delete registration?</DialogTitle>
-            <DialogDescription>
-              {deleteTarget
-                ? `${deleteTarget.name}'s registration and tag (${deleteTarget.participant_code || "—"}) will be permanently removed from the lookup and from their My Tags page. They will be notified by email and can register again.`
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-            <Button
-              variant="destructive"
-              disabled={!!deleteTarget && busyId === deleteTarget.id}
-              onClick={() => deleteTarget && deleteRegistration(deleteTarget)}
-            >
-              {deleteTarget && busyId === deleteTarget.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1 h-4 w-4" />}
-              Delete & notify
-            </Button>
-          </div>
+      <Dialog open={dialog !== null && dialog.kind !== "remove"} onOpenChange={(open) => !open && close()}>
+        <DialogContent>
+          {dialog?.kind === "walk-in" && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Register a walk-in</DialogTitle>
+                <DialogDescription>For someone without an account. Their tag is approved straight away.</DialogDescription>
+              </DialogHeader>
+              <ParticipantForm programs={programs} saving={register.isPending} onSave={(values) => register.mutate(values)} />
+            </>
+          )}
+          {dialog?.kind === "edit" && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Edit {dialog.person.name}</DialogTitle>
+                <DialogDescription>Changes also show on their tag.</DialogDescription>
+              </DialogHeader>
+              <ParticipantForm person={dialog.person} saving={update.isPending} onSave={(values) => saveEdit(dialog.person, values)} />
+            </>
+          )}
+          {dialog?.kind === "tag" && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Participant tag</DialogTitle>
+                <DialogDescription>{dialog.person.programs?.title ?? "Preview and download."}</DialogDescription>
+              </DialogHeader>
+              <ParticipantTag data={toTagData(dialog.person)} allowUpload={false} allowDownload />
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!previewTag} onOpenChange={(open) => { if (!open) setPreviewTag(null); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Participant Tag</DialogTitle>
-            <DialogDescription>Preview and download this participant's tag.</DialogDescription>
-          </DialogHeader>
-          {previewTag && <ParticipantTag data={previewTag} allowUpload={false} allowDownload />}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!editRecord} onOpenChange={(open) => { if (!open) setEditRecord(null); }}>
-        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Registration</DialogTitle>
-            <DialogDescription>Update this participant's details. Changes reflect on their tag.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>Full Name *</Label>
-              <Input value={editForm.name} onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))} />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Email *</Label>
-                <Input type="email" value={editForm.email} onChange={(e) => setEditForm((p) => ({ ...p, email: e.target.value }))} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Phone *</Label>
-                <Input value={editForm.phone} onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))} />
-              </div>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Gender</Label>
-                <Input value={editForm.gender} onChange={(e) => setEditForm((p) => ({ ...p, gender: e.target.value }))} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Denomination</Label>
-                <Input value={editForm.denomination} onChange={(e) => setEditForm((p) => ({ ...p, denomination: e.target.value }))} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Role</Label>
-              <Input value={editForm.role} onChange={(e) => setEditForm((p) => ({ ...p, role: e.target.value }))} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Special Request / Notes</Label>
-              <Textarea rows={3} value={editForm.special_request} onChange={(e) => setEditForm((p) => ({ ...p, special_request: e.target.value }))} />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setEditRecord(null)}>Cancel</Button>
-              <Button onClick={saveEdit} disabled={savingEdit}>
-                {savingEdit ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Save changes
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Footer />
-    </div>
+      <ConfirmDialog
+        open={removing !== null}
+        destructive
+        busy={remove.isPending}
+        title={removing && !isApproved(removing) ? `Reject ${removing.name}?` : `Delete ${removing?.name ?? "this registration"}?`}
+        description="This removes the registration and the tag for good. They can register again."
+        confirmLabel={removing && !isApproved(removing) ? "Reject registration" : "Delete registration"}
+        onConfirm={() => removing && remove.mutate(removing)}
+        onClose={close}
+      />
+    </AdminPage>
   );
 };
 

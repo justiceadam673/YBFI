@@ -1,4 +1,6 @@
 import "server-only";
+import { formatDayRange } from "@/lib/dates";
+import { makeTagArt } from "@/lib/tagArt";
 
 const esc = (value: unknown) =>
   String(value ?? "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -81,21 +83,22 @@ export function registrationReportEmail(title: string, rows: any[]) {
 
 export function tagEmail(r: any, program: any) {
   const photo = absolute(r.photo_url);
+  // The colours of the tag on the site. Email programs can't draw its artwork.
+  const { base, onBase, accent, onAccent } = makeTagArt(r.participant_code).palette;
   const line = (value?: string | null) => (value ? `<div>${esc(value)}</div>` : "");
   return {
     subject: `Your ${program.title} tag: ${r.participant_code}`,
-    html: `<!DOCTYPE html><html><body style="margin:0;padding:32px 16px;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
-<div style="max-width:420px;margin:0 auto;border-radius:24px;overflow:hidden;background:#020617;color:#fff;">
-<div style="padding:28px 24px;text-align:center;">
-<div style="font-size:11px;letter-spacing:4px;color:#fcd34d;font-weight:700;">YBFI</div>
-<p style="margin:8px 0 0;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#cbd5e1;">${esc(program.title)}</p>
-<p style="margin:12px 0 0;"><span style="display:inline-block;border:1px solid #fcd34d;color:#fde68a;border-radius:999px;padding:6px 14px;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700;">${esc(r.role || "Participant")}</span></p>
-${photo ? `<p style="margin:18px 0 0;"><img src="${esc(photo)}" width="120" height="120" alt="" style="border-radius:50%;object-fit:cover;border:3px solid #fcd34d;"></p>` : ""}
-<h1 style="margin:16px 0 0;font-size:26px;">${esc(r.name)}</h1>
-<div style="margin:18px 0 0;font-size:13px;color:#e2e8f0;line-height:1.8;">${line(r.email)}${line(r.phone)}${line([program.start_date, program.end_date].filter(Boolean).join(" to "))}${line(program.location)}</div>
-<div style="margin:22px 0 0;border:1px solid #334155;background:#0f172a;border-radius:16px;padding:14px;"><div style="font-size:10px;letter-spacing:3px;color:#fcd34d;text-transform:uppercase;font-weight:700;">Participant ID</div><div style="margin-top:6px;font-family:monospace;font-size:20px;letter-spacing:3px;font-weight:700;">${esc(r.participant_code)}</div></div>
+    html: `<!DOCTYPE html><html><body style="margin:0;padding:32px 16px;background:#eef2f9;font-family:Archivo,'Segoe UI',Arial,sans-serif;">
+<div style="max-width:380px;margin:0 auto;border-radius:28px;overflow:hidden;background:${base};color:${onBase};">
+${photo ? `<div style="padding:28px 28px 0;"><img src="${esc(photo)}" width="140" height="140" alt="" style="display:block;border-radius:32px;object-fit:cover;"></div>` : ""}
+<h1 style="margin:0;padding:24px 28px;font-size:34px;line-height:1.05;">${esc(r.name)}</h1>
+<div style="background:${accent};color:${onAccent};padding:12px 28px;font-size:18px;font-weight:800;">${esc(r.role || "Participant")}</div>
+<div style="padding:22px 28px 28px;font-size:14px;line-height:1.7;">
+<strong style="font-size:16px;">${esc(program.title)}</strong>
+${line(program.start_date && formatDayRange(program.start_date, program.end_date))}${line(program.location)}${line(r.phone)}
+<div style="margin-top:20px;background:#ffffff;color:#0a0d24;border-radius:16px;padding:14px 16px;"><div style="font-size:12px;">Participant ID</div><div style="font-size:24px;font-weight:800;letter-spacing:1px;">${esc(r.participant_code)}</div></div>
 </div></div>
-<p style="max-width:420px;margin:20px auto 0;text-align:center;color:#475569;font-size:13px;">Your tag has been approved. You can also view and download it on <a href="${siteUrl()}/registration">the platform</a>.</p>
+<p style="max-width:380px;margin:20px auto 0;text-align:center;color:#475569;font-size:14px;">Your tag is approved. See it with its full design, and download it, on <a href="${siteUrl()}/registration" style="color:#1023d5;">the YBFI site</a>.</p>
 </body></html>`,
   };
 }

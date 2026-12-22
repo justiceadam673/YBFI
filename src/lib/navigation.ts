@@ -45,8 +45,9 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
 ];
 
 export const adminLinks: SiteLink[] = [
+  { name: "Programmes", path: "/admin-programs" },
+  { name: "Participants", path: "/admin-participants" },
   { name: "Answer Q&A", path: "/admin-qa" },
   { name: "Announcements", path: "/admin-announcements" },
   { name: "Manage users", path: "/admin-users" },
-  { name: "Participants", path: "/admin-participants" },
 ];

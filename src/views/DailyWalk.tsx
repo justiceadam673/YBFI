@@ -21,7 +21,7 @@ type Scene = DailyStep | "finished";
 const scenes: Record<Scene, { name: string; colours: string; button: string }> = {
   read: { name: "Read", colours: "bg-sky text-sky-foreground", button: "bg-brand text-white" },
   confess: { name: "Confess", colours: "bg-brand text-white", button: "bg-flame text-flame-foreground" },
-  pray: { name: "Pray", colours: "bg-[hsl(234_55%_9%)] text-white", button: "bg-flame text-flame-foreground" },
+  pray: { name: "Pray", colours: "bg-ink text-white", button: "bg-flame text-flame-foreground" },
   finished: { name: "Finished", colours: "bg-flame text-flame-foreground", button: "bg-brand text-white" },
 };
 
