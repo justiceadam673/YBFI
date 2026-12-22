@@ -42,9 +42,14 @@ export const MORE_HABITS: Habit[] = [
 
 export const isCore = (key: string) => CORE_HABITS.some((habit) => habit.key === key);
 
+/** The lowest goals the super admin set for one member, in place of the usual ones. */
+export type LeastGoals = Record<string, number>;
+
+export const leastGoal = (habit: Habit, least: LeastGoals) => least[habit.key] ?? habit.goal;
+
 /** The member's habits with every core habit in place, at its lowest goal or above. */
-export const withCore = (habits: Habit[]): Habit[] => [
-  ...CORE_HABITS.map((core) => ({ ...core, goal: Math.max(core.goal, habits.find((habit) => habit.key === core.key && habit.unit === core.unit)?.goal ?? 0) })),
+export const withCore = (habits: Habit[], least: LeastGoals = {}): Habit[] => [
+  ...CORE_HABITS.map((core) => ({ ...core, goal: Math.max(leastGoal(core, least), habits.find((habit) => habit.key === core.key && habit.unit === core.unit)?.goal ?? 0) })),
   ...habits.filter((habit) => !isCore(habit.key)),
 ];
 
@@ -98,6 +103,7 @@ export const COMMITMENT_DAYS = 365;
 export interface Tracker {
   commitment: Commitment | null;
   habits: Habit[];
+  least: LeastGoals;
   /** From this day the habits may be made easier. */
   easier_from: string | null;
   days: Record<string, TrackerDay>;

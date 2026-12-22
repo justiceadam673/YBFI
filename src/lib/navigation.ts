@@ -57,6 +57,9 @@ export const cornerLinks: SiteLink[] = [
   { name: "Library", path: "/books" },
 ];
 
+/** Only shown to the super admin and the admins of the Corner. */
+export const cornerMembersLink: SiteLink = { name: "Members", path: "/billionaires-corner/members" };
+
 /** Only shown to the media team and admins. */
 export const mediaLink: SiteLink = { name: "Media team", path: "/media" };
 

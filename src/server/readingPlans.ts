@@ -164,3 +164,39 @@ export const removePlan = async (userId: string, id: string) => {
   }
   await (await plans()).deleteOne({ _id: id });
 };
+
+export type PlanCorrection = { title: string; total: number; position: number; end_day: string; read_at: string | null; stopped: boolean };
+
+/** What the super admin and the Corner's admins do: any change to a plan, without the member's own limits. */
+export const correctPlan = async (userId: string, id: string, today: string, input: PlanCorrection) => {
+  const plan = toPlan(await findPlan(userId, id));
+  // The Bible has as many chapters as it has.
+  const total = plan.kind === "bible" ? plan.total : input.total;
+  if (input.position > total) throw new HttpError(400, `This plan ends at ${total}.`);
+  const from = plan.start_day > today ? plan.start_day : today;
+  const goesOn = !input.stopped && input.position < total;
+  if (goesOn && !isActive(plan) && (await listPlans(userId)).some((other) => other.id !== id && other.kind === plan.kind && isActive(other))) {
+    throw new HttpError(400, `This member already follows another ${plan.kind === "bible" ? "Bible" : "book"} plan. Stop or finish that one first.`);
+  }
+  const moved = input.position !== plan.position || total !== plan.total;
+  if (goesOn && input.end_day !== plan.end_day && input.end_day < from) throw new HttpError(400, "Please choose a finish date that has not passed.");
+  return change(userId, id, {
+    title: input.title,
+    total,
+    position: input.position,
+    end_day: input.end_day,
+    read_at: input.read_at,
+    ...(moved ? { anchor: { day: from, position: input.position }, day_start: null } : {}),
+    ...(!moved && input.end_day !== plan.end_day ? { anchor: { day: from, position: startOfDay(plan, today) } } : {}),
+    finished_at: input.position === total ? plan.finished_at ?? now() : null,
+    stopped_at: input.stopped ? plan.stopped_at ?? now() : null,
+    stop_reason: input.stopped ? plan.stop_reason ?? "Stopped by an admin." : null,
+  });
+};
+
+/** Deletes a plan of any age, with the notes written in it. */
+export const deletePlan = async (userId: string, id: string) => {
+  await findPlan(userId, id);
+  await (await notes()).deleteMany({ user_id: userId, plan_id: id });
+  await (await plans()).deleteOne({ _id: id, user_id: userId });
+};

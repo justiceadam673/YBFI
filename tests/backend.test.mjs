@@ -2,7 +2,7 @@
  * Checks the backend of a running copy of the site, including who may do what.
  *
  * It creates and changes data, so only run it against an empty test database:
- *   MONGODB_DB=ybfi_test ADMIN_SETUP_CODE=setup-test-code SITE_URL=http://localhost:3000 INSECURE_COOKIES=1 npm start
+ *   MONGODB_DB=ybfi_test ADMIN_SETUP_CODE=setup-test-code SUPER_ADMIN_EMAIL=super@example.com SITE_URL=http://localhost:3000 INSECURE_COOKIES=1 npm start
  *   npm test
  */
 import assert from "node:assert/strict";
@@ -452,6 +452,91 @@ test("the money record is private, in dollars, and counts giving and saving", as
   assert.equal((await ben.json("GET", "wealth")).entries.length, 2);
   await ben.json("DELETE", `wealth/${given.id}`);
   assert.equal((await ben.json("GET", "tracker")).days[day]?.money.giving, undefined);
+});
+
+test("only the super admin sees reasons, and only the Corner's admins correct a member's record", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const boss = person();
+  await boss.json("POST", "auth/signup", { email: process.env.SUPER_ADMIN_EMAIL ?? "super@example.com", password: PASSWORD, display_name: "Super" });
+  const me = await boss.json("GET", "me");
+  assert.deepEqual([me.is_admin, me.corner_role], [true, "super"]);
+  const users = await boss.json("GET", "users");
+  const idOf = (name) => users.find((user) => user.email === email(name)).id;
+  const [benId, adaId] = [idOf("ben"), idOf("ada")];
+  const path = `corner/members/${benId}`;
+  const list = `corner/members?day=${day}`;
+  const act = (action, values = {}, expected) => boss.json("PATCH", path, { action, ...values }, expected);
+
+  // Ordinary admins and members see nothing, and can't get in through a password link or by changing roles.
+  for (const [who, status] of [[visitor, 401], [ada, 403], [ben, 403], [admin, 403]]) {
+    await who.json("GET", list, undefined, status);
+    await who.json("GET", path, undefined, status);
+    await who.json("PATCH", path, { action: "sign-again" }, status);
+    await who.json("PUT", `corner/admins/${adaId}`, { admin: true }, status);
+  }
+  await admin.json("POST", `users/${benId}/password-link`, {}, 403);
+  await admin.json("POST", `users/${me.user.id}/password-link`, {}, 403);
+  await admin.json("PUT", `users/${me.user.id}/role`, { role: "user" }, 403);
+  await boss.json("POST", `users/${benId}/password-link`, {});
+
+  await ben.json("POST", "reading_plans", { kind: "book", title: "Book", author: "", total: 90, read_at: "21:00", start_day: day, end_day: inDays(8) });
+  await ben.json("POST", "wealth", { kind: "income", day, amount: 777, currency: "USD" });
+  const before = await boss.json("GET", path);
+  assert.equal(before.tracker.days[inDays(-1)].review, NOTE);
+  assert.equal(before.tracker.commitment.why, NOTE);
+  const plan = before.plans[0];
+  const planValues = { id: plan.id, today: day, title: "Book", total: 90, position: 0, end_day: plan.end_day, read_at: "21:00", stopped: false };
+  await act("plan", { ...planValues, stopped: true });
+
+  // A chosen admin sees habits, plans and money, without a trace of reasons or email.
+  await boss.json("PUT", `corner/admins/${adaId}`, { admin: true });
+  const shown = await ada.json("GET", path);
+  assert.deepEqual([shown.can_edit, shown.wealth.entries.some((entry) => entry.amount === 777), shown.person.email, shown.plans.length, shown.tracker.days[day].counts.prayer], [true, true, null, 1, 30]);
+  for (const secret of [NOTE, "Stopped by", email("ben")]) assert.ok(!JSON.stringify(shown).includes(secret), secret);
+  const overview = await ada.json("GET", list);
+  assert.deepEqual([overview.members.some((member) => member.id === benId), overview.admins], [true, null]);
+  assert.ok(!JSON.stringify(overview).includes("@"));
+  const help = (values, expected) => ada.json("PATCH", path, values, expected);
+  await help({ action: "day", day: inDays(-1), counts: { prayer: 12 }, review: "" }, 403);
+  await help({ action: "commitment", name: "Ben", why: "Mine", goal_usd: 1 }, 403);
+  const helped = await help({ action: "day", day: inDays(-1), counts: { prayer: 12 } });
+  assert.deepEqual([helped.tracker.days[inDays(-1)].counts.prayer, JSON.stringify(helped).includes(NOTE)], [12, false]);
+  assert.equal((await help({ action: "commitment", name: "Ben", goal_usd: 15000 })).tracker.commitment.goal_usd, 15000);
+  const kept = await boss.json("GET", path);
+  assert.deepEqual([kept.tracker.days[inDays(-1)].review, kept.tracker.commitment.why], [NOTE, NOTE], "an admin's change keeps the reasons");
+  // Nobody but the super admin corrects an admin's own record or the super admin's.
+  for (const [who, id] of [[ada, adaId], [boss, me.user.id]]) {
+    await who.json("POST", "tracker/commitment", { name: "Name", why: NOTE, goal_usd: 10000, signed_day: day });
+    assert.equal((await ada.json("GET", `corner/members/${id}`)).can_edit, false);
+    await ada.json("PATCH", `corner/members/${id}`, { action: "sign-again" }, 403);
+  }
+  await ada.json("GET", `${path}/notes/${plan.id}`, undefined, 403);
+  await admin.json("POST", `users/${adaId}/password-link`, {}, 403);
+  assert.deepEqual((await boss.json("GET", list)).admins.map((person) => person.id), [adaId]);
+
+  // Corrections pass the member's own limits, but not what makes sense.
+  assert.equal((await act("plan", { ...planValues, end_day: inDays(80), position: 40 })).plans[0].position, 40);
+  await act("plan", { ...planValues, end_day: inDays(-2) }, 400);
+  await act("plan", { ...planValues, position: 91 }, 400);
+  await act("day", { day: inDays(-20), counts: { prayer: 45, unknown: 3 }, review: "Travelling" });
+  await act("day", { day: inDays(3), counts: {}, review: "" }, 400);
+  await act("day", { day, counts: { "prayer.x": 1 }, review: "" }, 400);
+  const past = (await ben.json("GET", "tracker")).days[inDays(-20)];
+  assert.deepEqual([past.counts, past.review], [{ prayer: 45 }, "Travelling"]);
+  const eased = await act("habits", { today: day, habits: before.tracker.habits.map((habit) => (habit.key === "prayer" ? { ...habit, goal: 10 } : habit)) });
+  assert.deepEqual([eased.tracker.least, eased.tracker.habits.find((habit) => habit.key === "prayer").goal], [{ prayer: 10 }, 10]);
+  assert.equal((await act("commitment", { name: "Ben", why: NOTE, goal_usd: 20000 })).tracker.commitment.goal_usd, 20000);
+  const income = before.wealth.entries.find((entry) => entry.amount === 777);
+  const corrected = await act("money", { id: income.id, entry: { kind: "income", day, amount: 1500, currency: "NGN", rate: 1500 } });
+  assert.equal(corrected.wealth.entries.find((entry) => entry.id === income.id).usd, 1);
+  await act("delete-money", { id: income.id });
+  assert.equal((await act("delete-plan", { id: plan.id })).plans.length, 0);
+  assert.equal((await act("add-plan", { plan: { kind: "bible", scope: "gospels", read_at: "05:00", start_day: day, end_day: inDays(20) } })).plans.length, 1);
+  assert.equal((await act("sign-again")).tracker.commitment, null);
+  assert.ok((await boss.json("GET", list)).members.some((member) => member.id === benId && !member.signed));
+
+  await boss.json("PUT", `corner/admins/${adaId}`, { admin: false });
+  await ada.json("GET", path, undefined, 403);
 });
 
 test("letters are only for admins, and the letterhead keeps what was saved", async () => {

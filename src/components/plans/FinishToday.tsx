@@ -24,6 +24,7 @@ export const FinishToday = ({ plan, today, position, onDone }: { plan: ReadingPl
       <label className="block font-bold">
         What did you learn, and what will you do about it today?
         <Textarea required minLength={LEAST_WORDS.note} maxLength={MOST_WORDS} rows={5} className="mt-3 font-normal" value={note} onChange={(event) => setNote(event.target.value)} />
+        <span className="mt-2 block text-sm font-normal text-muted-foreground">Only you and the super admin can read this.</span>
       </label>
       <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
         {save.isPending ? "Saving..." : "Finish today's reading"}

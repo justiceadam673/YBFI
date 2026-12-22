@@ -16,6 +16,7 @@ const Reason = ({ label, value, onChange }: { label: string; value: string; onCh
   <label className="block font-bold">
     {label}
     <Textarea required minLength={LEAST_WORDS.reason} maxLength={MOST_WORDS} rows={3} className="mt-3 font-normal" value={value} onChange={(event) => onChange(event.target.value)} />
+    <span className="mt-2 block text-sm font-normal text-muted-foreground">Only you and the super admin can read this.</span>
   </label>
 );
 

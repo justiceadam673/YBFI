@@ -4,9 +4,9 @@ import { HttpError } from "@/server/http";
 import { getDailyProgress } from "@/server/community";
 import { moneyHabits } from "@/server/wealth";
 import { addDays, formatDay } from "@/lib/dates";
-import { EASIER_AFTER_DAYS, isEasier, withCore, type Commitment, type Habit, type Tracker, type TrackerDay } from "@/lib/habits";
+import { EASIER_AFTER_DAYS, isCore, isEasier, withCore, type Commitment, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
 
-type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; easier_from?: string };
+type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; least?: LeastGoals; easier_from?: string };
 type TrackerDayDoc = Doc & { user_id: string; day: string } & Partial<Omit<TrackerDay, "walk" | "money">>;
 
 /** Enough for a year of full days. */
@@ -17,8 +17,14 @@ const trackerDays = () => col<TrackerDayDoc>("tracker_days");
 
 const findTracker = async (userId: string) => {
   const doc = await (await trackers()).findOne({ _id: userId });
-  return { commitment: doc?.commitment ?? null, easier_from: doc?.easier_from ?? null, habits: withCore(doc?.habits ?? []) };
+  const least = doc?.least ?? {};
+  return { commitment: doc?.commitment ?? null, easier_from: doc?.easier_from ?? null, least, habits: withCore(doc?.habits ?? [], least) };
 };
+
+/** Everyone who has ever signed the commitment. */
+export const cornerMemberIds = async () => (await (await trackers()).find({}, { projection: { _id: 1 } }).toArray()).map((doc) => doc._id);
+
+export const isInCorner = async (userId: string) => (await (await trackers()).countDocuments({ _id: userId }, { limit: 1 })) > 0;
 
 export const getTracker = async (userId: string): Promise<Tracker> => {
   const first = addDays(new Date().toISOString().slice(0, 10), -DAYS_IN_VIEW);
@@ -58,8 +64,8 @@ export const saveReview = (userId: string, day: string, review: string) => setOn
 
 /** Changes the habits from this day on. Raising is always allowed; making them easier has to wait. */
 export const saveHabits = async (userId: string, day: string, wanted: Habit[]) => {
-  const { habits: before, easier_from } = await findTracker(userId);
-  const habits = withCore(wanted);
+  const { habits: before, easier_from, least } = await findTracker(userId);
+  const habits = withCore(wanted, least);
   const easier = isEasier(before, habits);
   if (easier && easier_from && day < easier_from) {
     throw new HttpError(400, `You can raise a goal or add a habit today. You can lower or remove one from ${formatDay(easier_from)}.`);
@@ -72,4 +78,38 @@ export const saveHabits = async (userId: string, day: string, wanted: Habit[]) =
 export const signCommitment = async (userId: string, commitment: Commitment) => {
   const easier_from = addDays(commitment.signed_day, EASIER_AFTER_DAYS);
   await (await trackers()).updateOne({ _id: userId }, { $set: { commitment, easier_from } }, { upsert: true });
+};
+
+/*
+ * What the super admin and the Corner's admins do to a member's record. None of the member's own limits apply.
+ */
+
+/** Sets the counts and the reason of any day. */
+export const correctDay = async (userId: string, day: string, counts: Record<string, number>, review?: string) => {
+  const { habits } = await findTracker(userId);
+  const known = Object.entries(counts).filter(([key]) => habits.some((habit) => habit.key === key));
+  await setOnDay(userId, day, { ...Object.fromEntries(known.map(([key, count]) => [`counts.${key}`, count])), ...(review === undefined ? {} : { review: review || null }) });
+};
+
+/** Sets the habits from this day on. A core goal that changes becomes the least the member may choose. */
+export const correctHabits = async (userId: string, day: string, wanted: Habit[]) => {
+  const { habits: before, least: old } = await findTracker(userId);
+  const changed = wanted.filter((habit) => isCore(habit.key) && before.find((item) => item.key === habit.key)?.goal !== habit.goal);
+  const least = { ...old, ...Object.fromEntries(changed.map((habit) => [habit.key, habit.goal])) };
+  const habits = withCore(wanted, least);
+  await (await trackers()).updateOne({ _id: userId }, { $set: { habits, least } });
+  await (await trackerDays()).updateOne({ user_id: userId, day }, { $set: { goals: goalsOf(habits) } });
+};
+
+export const correctCommitment = async (userId: string, { name, why, goal_usd }: Pick<Commitment, "name" | "goal_usd"> & { why?: string }) => {
+  const result = await (await trackers()).updateOne(
+    { _id: userId, commitment: { $exists: true } },
+    { $set: { "commitment.name": name, "commitment.goal_usd": goal_usd, ...(why === undefined ? {} : { "commitment.why": why }) } },
+  );
+  if (!result.matchedCount) throw new HttpError(400, "This member has not signed yet.");
+};
+
+/** The member has to sign again before they can go on. Their records stay. */
+export const clearCommitment = async (userId: string) => {
+  await (await trackers()).updateOne({ _id: userId }, { $unset: { commitment: "" } });
 };

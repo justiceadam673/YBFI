@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { col, newId, now, type Doc } from "./db";
 import { HttpError } from "./http";
+import type { CornerRole } from "@/lib/corner";
 
 const COOKIE = "ybfi_session";
 const SESSION_DAYS = 30;
@@ -17,6 +18,8 @@ export type CurrentUser = {
   role: "admin" | "user";
   /** May use the media team's workspace. Admins always may. */
   is_media: boolean;
+  /** What they may do with other members' records in Billionaire's Corner. */
+  corner_role: CornerRole | null;
 };
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -65,7 +68,17 @@ export const getAccount = cache(async (): Promise<Doc | null> => {
   return (await col("users")).findOne({ _id: session.user_id });
 });
 
-export const isMedia = (account: Doc) => account.role === "admin" || account.media_team === true;
+/** The one account named in the SUPER_ADMIN_EMAIL setting. Emails are unique and members can't change theirs. */
+export const isSuperAdmin = (account: Doc) => {
+  const email = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+  return Boolean(email) && account.email === email;
+};
+
+export const isAdmin = (account: Doc) => account.role === "admin" || isSuperAdmin(account);
+
+export const isMedia = (account: Doc) => isAdmin(account) || account.media_team === true;
+
+export const cornerRole = (account: Doc): CornerRole | null => (isSuperAdmin(account) ? "super" : account.corner_admin === true ? "admin" : null);
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const account = await getAccount();
@@ -75,8 +88,9 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     email: account.email ?? null,
     display_name: account.display_name ?? null,
     avatar_url: account.avatar_url ?? null,
-    role: account.role === "admin" ? "admin" : "user",
+    role: isAdmin(account) ? "admin" : "user",
     is_media: isMedia(account),
+    corner_role: cornerRole(account),
   };
 }
 
@@ -95,6 +109,19 @@ export async function requireAdmin(): Promise<CurrentUser> {
 export async function requireMedia(): Promise<CurrentUser> {
   const user = await requireUser();
   if (!user.is_media) throw new HttpError(403, "Only the media team can do this.");
+  return user;
+}
+
+/** The super admin, or someone they chose to follow the members of Billionaire's Corner. */
+export async function requireCornerAdmin(): Promise<CurrentUser & { corner_role: CornerRole }> {
+  const user = await requireUser();
+  if (!user.corner_role) throw new HttpError(403, "Only the super admin and the Corner's admins can do this.");
+  return { ...user, corner_role: user.corner_role };
+}
+
+export async function requireSuperAdmin(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (user.corner_role !== "super") throw new HttpError(403, "Only the super admin can do this.");
   return user;
 }
 

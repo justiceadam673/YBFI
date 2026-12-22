@@ -118,6 +118,8 @@ test("core habits stay, and only easier changes count as easier", () => {
   const start = withCore([]);
   assert.deepEqual(withCore([{ ...prayer, goal: 5 }]), start);
   assert.equal(withCore([{ ...prayer, goal: 90 }])[1].goal, 90);
+  // The super admin can set another least goal for one member.
+  assert.deepEqual([5, 90].map((goal) => withCore([{ ...prayer, goal }], { prayer: 10 })[1].goal), [10, 90]);
   const extra = MORE_HABITS[0];
   assert.equal(isEasier(start, [...start, extra]), false);
   assert.equal(isEasier([...start, extra], start), true);

@@ -19,13 +19,23 @@ export const getWealth = async (userId: string): Promise<Wealth> => {
 
 export type NewEntry = { kind: MoneyEntry["kind"]; day: string; amount: number; currency: Currency; rate: number | null; note: string | null };
 
-export const addEntry = async (userId: string, { rate, ...entry }: NewEntry) => {
+const inDollars = ({ rate, ...entry }: NewEntry) => {
   if (entry.currency === "NGN" && !rate) throw new HttpError(400, "Please enter how many naira make one dollar.");
+  return { ...entry, usd: Math.round((entry.currency === "NGN" ? entry.amount / rate! : entry.amount) * 100) / 100 };
+};
+
+export const addEntry = async (userId: string, input: NewEntry) => {
+  const entry = inDollars(input);
   const money = await entries();
   if ((await money.countDocuments({ user_id: userId })) >= MAX_ENTRIES) throw new HttpError(400, "Your money record is full.");
-  const usd = Math.round((entry.currency === "NGN" ? entry.amount / rate! : entry.amount) * 100) / 100;
-  await money.insertOne({ _id: newId(), user_id: userId, ...entry, usd, created_at: now() });
-  if (rate) await (await col("trackers")).updateOne({ _id: userId }, { $set: { naira_rate: rate } }, { upsert: true });
+  await money.insertOne({ _id: newId(), user_id: userId, ...entry, created_at: now() });
+  if (input.rate) await (await col("trackers")).updateOne({ _id: userId }, { $set: { naira_rate: input.rate } }, { upsert: true });
+};
+
+/** Only the super admin and the Corner's admins correct an entry. Members delete it and write a new one. */
+export const correctEntry = async (userId: string, id: string, input: NewEntry) => {
+  const result = await (await entries()).updateOne({ _id: id, user_id: userId }, { $set: inDollars(input) });
+  if (!result.matchedCount) throw new HttpError(404, "This entry is no longer here.");
 };
 
 export const removeEntry = async (userId: string, id: string) => {

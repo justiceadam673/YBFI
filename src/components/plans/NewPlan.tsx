@@ -29,10 +29,12 @@ interface NewPlanProps {
   today: string;
   /** Fills in the title and author. */
   book?: SuggestedBook | null;
+  /** Where the plan is saved: the reader's own plans, unless the super admin makes it for a member. */
+  onSave?: (plan: Record<string, unknown>) => Promise<unknown>;
   onDone: () => void;
 }
 
-export const NewPlan = ({ kind, today, book, onDone }: NewPlanProps) => {
+export const NewPlan = ({ kind, today, book, onSave, onDone }: NewPlanProps) => {
   const refresh = useRefreshPlans();
   const [scope, setScope] = useState<BibleScope>("whole");
   const [books, setBooks] = useState<string[]>([]);
@@ -56,16 +58,12 @@ export const NewPlan = ({ kind, today, book, onDone }: NewPlanProps) => {
   const create = useMutation({
     mutationFn: () => {
       const dates = { start_day: start, end_day: finishDay(start, length.count, length.unit), read_at: readAt };
-      return unwrap(
-        api.post<ReadingPlan>(
-          "reading_plans",
-          kind === "bible" ? { kind, scope, books, ...dates } : { kind, title, author, total, ...dates }
-        )
-      );
+      const plan = kind === "bible" ? { kind, scope, books, ...dates } : { kind, title, author, total, ...dates };
+      return onSave ? onSave(plan) : unwrap(api.post<ReadingPlan>("reading_plans", plan));
     },
-    onSuccess: async (plan) => {
+    onSuccess: async () => {
       await refresh();
-      toast.success(`Your plan is ready: ${plan.title}.`);
+      toast.success("The plan is ready.");
       onDone();
     },
     onError: (error) => toast.error(error.message),
@@ -189,15 +187,17 @@ export const NewPlan = ({ kind, today, book, onDone }: NewPlanProps) => {
           <Input id="plan-start" type="date" required min={today} value={start} onChange={(event) => setStart(event.target.value)} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="plan-time">I will read every day at</Label>
+          <Label htmlFor="plan-time">{onSave ? "Read every day at" : "I will read every day at"}</Label>
           <Input id="plan-time" type="time" required value={readAt} onChange={(event) => setReadAt(event.target.value)} />
         </div>
       </div>
       <LengthPicker legend="How long should it take?" start={start || today} left={total} kind={kind} value={length} onChange={setLength} />
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-card p-4">
-        <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0 accent-[hsl(234_86%_45%)]" />
-        <span>I will finish this plan before I start another. I know it can get more time only once, and only with a reason.</span>
-      </label>
+      {!onSave && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-card p-4">
+          <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0 accent-[hsl(234_86%_45%)]" />
+          <span>I will finish this plan before I start another. I know it can get more time only once, and only with a reason.</span>
+        </label>
+      )}
       <Button type="submit" size="lg" className="w-full" disabled={create.isPending}>
         {create.isPending ? "Making your plan..." : "Start this plan"}
       </Button>
