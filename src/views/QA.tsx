@@ -2,8 +2,9 @@
 
 import { api } from "@/lib/api";
 import { useState } from "react";
-import { HelpCircle, Send, Sparkles, MessageCircle, User } from "lucide-react";
+import { HelpCircle, Send, MessageCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -126,26 +127,11 @@ const QA = () => {
       
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-accent/5 to-secondary/10" />
-          <div className="absolute top-20 right-20 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-10 left-20 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
-          
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6 animate-fade-in">
-                <Sparkles className="w-4 h-4" />
-                Get Answers
-              </div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 animate-fade-in">
-                Questions & <span className="text-gradient">Answers</span>
-              </h1>
-              <p className="text-lg md:text-xl text-muted-foreground animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                Find answers to common questions about Young Builders Foundation
-              </p>
-            </div>
-          </div>
-        </section>
+        <PageHeading
+          title="Q&A"
+          intro="Answers to common questions about Young Builders Foundation."
+          className="bg-sky text-sky-foreground"
+        />
 
         {/* Content */}
         <section className="py-12 container mx-auto px-4">

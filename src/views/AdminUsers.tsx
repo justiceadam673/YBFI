@@ -13,23 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
-import {
-  Users,
-  Search,
-  Shield,
-  ShieldOff,
-  Download,
-  UserCheck,
-  UserX,
-  Calendar,
-  MapPin,
-  Phone,
-  Mail,
-  Loader2,
-  TrendingUp,
-  Clock,
-  Crown,
-} from 'lucide-react';
+import { Users, Search, Shield, ShieldOff, Download, Calendar, MapPin, Phone, Loader2, TrendingUp, Clock, Crown } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -192,7 +176,7 @@ const AdminUsers = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-background via-background to-primary/5">
+    <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       
       {/* Hero Section */}

@@ -154,7 +154,7 @@ const UserAvatar = () => {
           >
             <Avatar className="h-9 w-9">
               <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.display_name || 'User'} />
-              <AvatarFallback className="bg-gradient-divine text-white text-sm font-medium">
+              <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
                 {getInitials(profile?.display_name)}
               </AvatarFallback>
             </Avatar>
@@ -211,7 +211,7 @@ const UserAvatar = () => {
               <div className="relative group">
                 <Avatar className="h-24 w-24">
                   <AvatarImage src={profile?.avatar_url || undefined} />
-                  <AvatarFallback className="bg-gradient-divine text-white text-2xl">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-2xl">
                     {getInitials(editForm.display_name)}
                   </AvatarFallback>
                 </Avatar>

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -12,19 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
-import {
-  User,
-  Mail,
-  Phone,
-  MapPin,
-  Calendar,
-  Save,
-  Loader2,
-  Sparkles,
-  Shield,
-  Settings,
-  LogOut,
-} from "lucide-react";
+import { User, Mail, Phone, MapPin, Calendar, Save, Loader2, Sparkles, Shield, LogOut } from "lucide-react";
 import { format } from "date-fns";
 
 const Profile = () => {
@@ -95,26 +84,11 @@ const Profile = () => {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-accent/5 to-secondary/10" />
-          <div className="absolute top-20 right-20 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-10 left-20 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
-
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6 animate-fade-in">
-                <Settings className="w-4 h-4" />
-                Account Settings
-              </div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 animate-fade-in">
-                Your <span className="text-gradient">Profile</span>
-              </h1>
-              <p className="text-lg md:text-xl text-muted-foreground animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                Manage your account settings and personal information
-              </p>
-            </div>
-          </div>
-        </section>
+        <PageHeading
+          title="Profile"
+          intro="Manage your account and personal details."
+          className="bg-sky text-sky-foreground"
+        />
 
         {/* Profile Content */}
         <section className="py-12 container mx-auto px-4">

@@ -6,6 +6,7 @@ import { api, uploadFile } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -406,18 +407,11 @@ const Registration = () => {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative py-20 overflow-hidden">
-        <div className="absolute inset-0 gradient-hero opacity-90" />
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyem0wLTRWMjhIMjR2Mmgxek0yNCAzNmgxMnYtMkgyNHYyeiIvPjwvZz48L2c+PC9zdmc+')] opacity-30" />
-        <div className="relative max-w-4xl mx-auto text-center px-4">
-          <h1 className="font-display text-4xl md:text-5xl font-bold text-primary-foreground mb-4">
-            Program Registration
-          </h1>
-          <p className="text-lg text-primary-foreground/80 max-w-2xl mx-auto">
-            Browse upcoming programs and register to participate. Stay connected and grow with us.
-          </p>
-        </div>
-      </section>
+      <PageHeading
+        title="Registration"
+        intro="Find an upcoming programme and register to take part."
+        className="bg-brand text-white"
+      />
 
       <main className="max-w-6xl mx-auto px-4 py-12">
         <Tabs defaultValue="register" className="w-full">

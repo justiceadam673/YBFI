@@ -5,6 +5,7 @@ import { api, uploadFile } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { PenLine, ArrowLeft, MessageCircle, Sparkles, Send, Calendar, User } from "lucide-react";
+import { PenLine, ArrowLeft, MessageCircle, Send, Calendar, User } from "lucide-react";
 
 interface BlogPost {
   id: string;
@@ -253,25 +254,11 @@ const Blog = () => {
       <main className="flex-1">
         {/* Hero Section */}
         {!selectedPost && (
-          <section className="relative py-20 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-accent/5 to-secondary/10" />
-            <div className="absolute top-20 left-20 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float" />
-            <div className="absolute bottom-10 right-20 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
-            
-            <div className="container mx-auto px-4 relative z-10">
-              <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-                <div className="text-center md:text-left max-w-2xl">
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6 animate-fade-in">
-                    <Sparkles className="w-4 h-4" />
-                    Insights & Inspiration
-                  </div>
-                  <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 animate-fade-in">
-                    Our <span className="text-gradient">Blog</span>
-                  </h1>
-                  <p className="text-lg md:text-xl text-muted-foreground animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                    Discover articles, teachings, and insights for spiritual growth
-                  </p>
-                </div>
+          <PageHeading
+            title="Blog"
+            intro="Articles and teachings to help you grow."
+            className="bg-sky text-sky-foreground"
+          >
                 {isAdmin && <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                   <DialogTrigger asChild>
                     <Button size="lg" className="gap-2 shadow-elegant hover:shadow-gold transition-all animate-fade-in" style={{ animationDelay: '0.3s' }}>
@@ -315,9 +302,7 @@ const Blog = () => {
                     </div>
                   </DialogContent>
                 </Dialog>}
-              </div>
-            </div>
-          </section>
+          </PageHeading>
         )}
 
         {/* Content */}

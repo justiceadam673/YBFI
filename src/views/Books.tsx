@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Download, BookOpen, Upload, MessageSquare, Star, Sparkles, Library, User } from "lucide-react";
+import { Download, BookOpen, Upload, MessageSquare, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 
 const PdfPage = dynamic(() => import("@/components/PdfPage"), { ssr: false });
@@ -196,25 +197,11 @@ const Books = () => {
       
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-accent/5 to-secondary/10" />
-          <div className="absolute top-20 left-20 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-10 right-20 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
-          
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-              <div className="text-center md:text-left max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6 animate-fade-in">
-                  <Library className="w-4 h-4" />
-                  Digital Library
-                </div>
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 animate-fade-in">
-                  Books <span className="text-gradient">Library</span>
-                </h1>
-                <p className="text-lg md:text-xl text-muted-foreground animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                  Download and read our collection of inspiring books
-                </p>
-              </div>
+        <PageHeading
+          title="Books"
+          intro="Read and download books that build your faith."
+          className="bg-flame text-flame-foreground"
+        >
               {isAdmin && <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
                 <DialogTrigger asChild>
                   <Button size="lg" className="gap-2 shadow-elegant hover:shadow-gold transition-all animate-fade-in" style={{ animationDelay: '0.3s' }}>
@@ -284,9 +271,7 @@ const Books = () => {
                     </div>
                 </DialogContent>
               </Dialog>}
-            </div>
-          </div>
-        </section>
+        </PageHeading>
 
         {/* Books Grid */}
         <section className="py-12 container mx-auto px-4">

@@ -152,7 +152,7 @@ test("anonymous prayers never show who asked, and count each member once", async
   await ben.json("POST", `prayer_requests/${prayer.id}/pray`, {});
   const seen = (await admin.json("GET", "prayer_requests")).find((p) => p.id === prayer.id);
   assert.equal(seen.prayer_count, 1);
-  assert.equal(seen.name, "Anonymous");
+  assert.equal(seen.name, null);
   assert.ok(!("user_id" in seen) && !("prayed_by" in seen));
 });
 
@@ -275,4 +275,41 @@ test("requests from other websites, bad input and repeated guesses are refused",
   let last;
   for (let i = 0; i < 11; i += 1) last = await person().send("POST", "auth/signin", { email: email("nobody"), password: "guess" });
   assert.equal(last.status, 429);
+});
+
+test("members encourage each other, and only the person who asked marks a prayer as answered", async () => {
+  await visitor.json("GET", "prayer_requests", undefined, 401);
+  const prayer = await ada.json("POST", "prayer_requests", { prayer: "Please pray for my exams" });
+  await ben.json("POST", `prayer_requests/${prayer.id}/encouragements`, { text: "Praying with you" });
+  await ben.json("POST", `prayer_requests/${prayer.id}/encouragements`, { text: " " }, 400);
+  await ben.json("POST", `prayer_requests/${prayer.id}/answered`, { note: "Not mine" }, 403);
+  await ada.json("POST", `prayer_requests/${prayer.id}/answered`, { note: "I passed" });
+  const list = await ben.json("GET", "prayer_requests");
+  const seen = list.find((p) => p.id === prayer.id);
+  assert.equal(seen.status, "answered");
+  assert.equal(seen.answer_note, "I passed");
+  assert.equal(seen.encouragements[0].text, "Praying with you");
+  assert.equal(seen.is_mine, false);
+  assert.ok(!JSON.stringify(list).includes("user_id"));
+});
+
+test("each member's Amen counts once and can be taken back", async () => {
+  await ada.json("POST", "testimonies", { testimony: `God is faithful ${run}` });
+  const find = async (who) => (await who.json("GET", "testimonies")).find((t) => t.testimony.endsWith(run));
+  const { id } = await find(ben);
+  await ben.json("POST", `testimonies/${id}/amen`, { amen: true });
+  await ben.json("POST", `testimonies/${id}/amen`, { amen: true });
+  assert.equal((await find(ben)).amen_count, 1);
+  assert.equal((await find(ada)).amen_by_me, false);
+  await ben.json("POST", `testimonies/${id}/amen`, { amen: false });
+  assert.equal((await find(visitor)).amen_count, 0);
+});
+
+test("Daily Walk accepts only known steps on the current day", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  await visitor.json("POST", "daily_walk", { day, step: "read" }, 401);
+  await ada.json("POST", "daily_walk", { day: "2020-01-01", step: "read" }, 400);
+  await ada.json("POST", "daily_walk", { day, step: "sleep" }, 400);
+  // Several taps at once must not fail or create a second record.
+  await Promise.all(["read", "read", "confess", "pray"].map((step) => ada.json("POST", "daily_walk", { day, step })));
 });

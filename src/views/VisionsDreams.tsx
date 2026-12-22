@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -474,53 +475,16 @@ const VisionsDreams = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+    <div className="min-h-screen bg-background">
       <Navbar />
       <audio ref={audioRef} loop />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 via-primary/10 to-indigo-600/20" />
-        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle at 25px 25px, hsl(var(--primary) / 0.1) 2px, transparent 0)', backgroundSize: '50px 50px' }} />
-        
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <div className="text-center animate-fade-in">
-            <div className="flex items-center justify-center gap-3 mb-6">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-purple-500/30">
-                <Moon className="h-8 w-8 text-purple-400" />
-              </div>
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-yellow-500/20 to-amber-500/20 border border-yellow-500/30">
-                <Sparkles className="h-8 w-8 text-yellow-400 animate-pulse" />
-              </div>
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 border border-blue-500/30">
-                <Sun className="h-8 w-8 text-blue-400" />
-              </div>
-            </div>
-            <h1 className="text-4xl md:text-6xl font-bold mb-4">
-              <span className="bg-gradient-to-r from-purple-400 via-primary to-indigo-400 bg-clip-text text-transparent">
-                Visions & Dreams
-              </span>
-            </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-              A sacred space to record and reflect on the revelations God has given us through dreams and visions
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full glass">
-                <Book className="h-4 w-4 text-primary" />
-                <span>AI Scripture Suggestions</span>
-              </div>
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full glass">
-                <Music className="h-4 w-4 text-purple-400" />
-                <span>Background Music</span>
-              </div>
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full glass">
-                <ImageIcon className="h-4 w-4 text-blue-400" />
-                <span>Visual Backgrounds</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHeading
+        title="Visions & Dreams"
+        intro="Record and reflect on what God has shown us through dreams and visions."
+        className="bg-[hsl(234_55%_9%)] text-white"
+      />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
@@ -553,7 +517,7 @@ const VisionsDreams = () => {
 
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="gap-2 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90">
+              <Button className="gap-2 bg-primary">
                 <Plus className="h-4 w-4" />
                 Record New
               </Button>

@@ -15,9 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import {
-  Search, Loader2, IdCard, User, Mail, Phone, Calendar, Lock, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library, Trash2, Bell,
-} from "lucide-react";
+import { Search, Loader2, IdCard, User, Mail, Phone, Calendar, Check, X, Send, Eye, ShieldCheck, Pencil, UserPlus, Library, Trash2, Bell } from "lucide-react";
 import ParticipantTag, { ParticipantTagData } from "@/components/ParticipantTag";
 
 interface ProgramOption {

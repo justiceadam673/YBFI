@@ -1,19 +1,9 @@
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Smartphone,
-  Monitor,
-  Apple,
-  Share,
-  MoreVertical,
-  Plus,
-  Download,
-  ArrowRight,
-  Check,
-  Sparkles,
-} from "lucide-react";
+import { Smartphone, Monitor, Apple, Share, MoreVertical, Plus, Download, ArrowRight, Check } from "lucide-react";
 
 const InstallApp = () => {
   const steps = {
@@ -47,26 +37,17 @@ const InstallApp = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+    <div className="min-h-screen bg-background">
       <Navbar />
 
+      <PageHeading
+        title="Install App"
+        intro="Add YBFI to your home screen and open it like any other app."
+        className="bg-sky text-sky-foreground"
+      />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <Sparkles className="h-8 w-8 text-primary animate-pulse" />
-            <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary via-purple-500 to-blue-500 bg-clip-text text-transparent">
-              Install YBFI App
-            </h1>
-            <Sparkles className="h-8 w-8 text-primary animate-pulse" />
-          </div>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Add YBFI to your home screen for the best experience - works offline and loads instantly!
-          </p>
-        </div>
-
         {/* Benefits */}
-        <Card className="mb-8 bg-gradient-to-r from-primary/10 to-purple-500/10 border-primary/20">
+        <Card className="mb-8 bg-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Download className="h-5 w-5 text-primary" />

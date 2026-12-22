@@ -4,6 +4,8 @@ import { api } from "@/lib/api";
 import { useState, useEffect } from 'react';
 import { useRouter } from "next/navigation";
 import { z } from 'zod';
+import { motion } from 'motion/react';
+import { Flame } from '@/components/site/Flame';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Mail, Lock, User, Sparkles, ArrowRight } from 'lucide-react';
+import { Loader2, Mail, Lock, User, ArrowRight } from 'lucide-react';
 
 const logo = "/images/ybf-logo.jpeg";
 
@@ -35,6 +37,11 @@ const Auth = () => {
   const { signIn, signUp, user, isLoading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('signin');
+
+  // Links that invite new people to join open the sign-up form.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('join') !== null) setActiveTab('signup');
+  }, []);
 
   // Sign in form state
   const [signInEmail, setSignInEmail] = useState('');
@@ -157,48 +164,32 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
-      {/* Left side - Decorative */}
-      <div className="hidden lg:flex lg:w-1/2 gradient-divine relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.15),transparent_50%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(255,255,255,0.1),transparent_40%)]" />
-        
-        <div className="relative z-10 flex flex-col items-center justify-center w-full p-12 text-white">
-          <div className="animate-float mb-8">
-            <img src={logo} alt="YBFI Logo" className="h-24 w-24 rounded-2xl shadow-2xl" />
-          </div>
-          <h1 className="text-4xl font-display font-bold text-center mb-4">
-            Young Builders Foundation International
-          </h1>
-          <p className="text-xl text-white/90 text-center max-w-md">
-            Building Believers through the Word of Faith
-          </p>
-          
-          <div className="mt-12 grid grid-cols-3 gap-8 text-center">
-            <div className="animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              <Sparkles className="h-8 w-8 mx-auto mb-2 text-accent" />
-              <p className="text-sm text-white/80">Gospel</p>
-            </div>
-            <div className="animate-fade-in" style={{ animationDelay: '0.4s' }}>
-              <Sparkles className="h-8 w-8 mx-auto mb-2 text-accent" />
-              <p className="text-sm text-white/80">Growth</p>
-            </div>
-            <div className="animate-fade-in" style={{ animationDelay: '0.6s' }}>
-              <Sparkles className="h-8 w-8 mx-auto mb-2 text-accent" />
-              <p className="text-sm text-white/80">Gold</p>
-            </div>
-          </div>
+      {/* The large panel: beside the form on a computer, above it on a phone */}
+      <div className="relative flex flex-col justify-between gap-6 overflow-hidden bg-brand p-6 text-white lg:w-1/2 lg:p-12">
+        <div className="flex items-center gap-3">
+          <img src={logo} alt="" className="h-11 w-11 rounded-lg" />
+          <p className="font-semibold leading-tight">Young Builders Foundation International</p>
         </div>
+        <h1 className="relative z-10">
+          {["Gospel", "Growth", "Gold"].map((word, index) => (
+            <motion.span
+              key={word}
+              className="type-massive block text-[17vw] lg:text-[min(9.5vw,20svh)]"
+              initial={{ fontStretch: "62%", x: -80, opacity: 0 }}
+              animate={{ fontStretch: "125%", x: 0, opacity: 1 }}
+              transition={{ duration: 1.1, delay: 0.15 + index * 0.12, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {word}
+            </motion.span>
+          ))}
+        </h1>
+        <Flame className="absolute -right-6 bottom-6 h-40 text-white lg:-right-16 lg:bottom-auto lg:top-1/2 lg:h-[70svh] lg:-translate-y-1/2" />
+        <p className="relative z-10 hidden text-xl lg:block">Building believers through the Word of Faith.</p>
       </div>
 
       {/* Right side - Auth form */}
       <div className="flex-1 flex items-center justify-center p-6 bg-background">
         <div className="w-full max-w-md">
-          {/* Mobile logo */}
-          <div className="lg:hidden flex flex-col items-center mb-8">
-            <img src={logo} alt="YBFI Logo" className="h-16 w-16 rounded-xl shadow-lg mb-4" />
-            <h1 className="text-2xl font-display font-bold text-foreground">YBFI</h1>
-          </div>
-
           <Card className="border-0 shadow-elevated glass-card">
             <CardHeader className="text-center pb-2">
               <CardTitle className="text-2xl font-display">
