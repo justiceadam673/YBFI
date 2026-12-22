@@ -1,5 +1,8 @@
+"use client";
+
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X, ChevronDown, Bot, Download, Heart, Users, User, ClipboardList, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,11 +13,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import ThemeToggle from "@/components/ThemeToggle";
 import UserAvatar from "@/components/UserAvatar";
-import logo from "@/assets/ybf-logo.jpeg";
+
+const logo = "/images/ybf-logo.jpeg";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const location = useLocation();
+  const pathname = usePathname();
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -42,14 +46,14 @@ const Navbar = () => {
     },
   ];
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => pathname === path;
 
   return (
     <nav className='sticky top-0 z-50 glass border-b'>
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
         <div className='flex justify-between items-center h-16'>
           <Link
-            to='/'
+            href='/'
             className='flex items-center gap-3 hover:opacity-80 transition-smooth'
           >
             <img src={logo} alt='YBF Logo' className='h-10 w-auto rounded-lg shadow-soft' />
@@ -59,7 +63,7 @@ const Navbar = () => {
           </Link>
 
           <div className='hidden lg:flex items-center gap-1'>
-            <Link to='/'>
+            <Link href='/'>
               <Button
                 variant={isActive("/") ? "default" : "ghost"}
                 className='transition-smooth'
@@ -76,39 +80,39 @@ const Navbar = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent className='bg-background border shadow-lg'>
                 <DropdownMenuItem asChild>
-                  <Link to='/messages' className='w-full cursor-pointer'>
+                  <Link href='/messages' className='w-full cursor-pointer'>
                     Messages
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/books' className='w-full cursor-pointer'>
+                  <Link href='/books' className='w-full cursor-pointer'>
                     Books
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/blog' className='w-full cursor-pointer'>
+                  <Link href='/blog' className='w-full cursor-pointer'>
                     Blog
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/visions-dreams' className='w-full cursor-pointer'>
+                  <Link href='/visions-dreams' className='w-full cursor-pointer'>
                     Visions & Dreams
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/prayer-requests' className='w-full cursor-pointer flex items-center gap-2'>
+                  <Link href='/prayer-requests' className='w-full cursor-pointer flex items-center gap-2'>
                     <Heart className="h-4 w-4 text-red-500" />
                     Prayer Requests
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/gospel-buddy' className='w-full cursor-pointer flex items-center gap-2'>
+                  <Link href='/gospel-buddy' className='w-full cursor-pointer flex items-center gap-2'>
                     <Bot className="h-4 w-4 text-primary" />
                     GospelBuddy.AI
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/install' className='w-full cursor-pointer flex items-center gap-2'>
+                  <Link href='/install' className='w-full cursor-pointer flex items-center gap-2'>
                     <Download className="h-4 w-4 text-green-500" />
                     Install App
                   </Link>
@@ -116,7 +120,7 @@ const Navbar = () => {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Link to='/gallery'>
+            <Link href='/gallery'>
               <Button
                 variant={isActive("/gallery") ? "default" : "ghost"}
                 className='transition-smooth'
@@ -125,7 +129,7 @@ const Navbar = () => {
               </Button>
             </Link>
 
-            <Link to='/testimonies'>
+            <Link href='/testimonies'>
               <Button
                 variant={isActive("/testimonies") ? "default" : "ghost"}
                 className='transition-smooth'
@@ -134,7 +138,7 @@ const Navbar = () => {
               </Button>
             </Link>
 
-            <Link to='/qa'>
+            <Link href='/qa'>
               <Button
                 variant={isActive("/qa") ? "default" : "ghost"}
                 className='transition-smooth'
@@ -151,13 +155,13 @@ const Navbar = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent className='bg-background border shadow-lg'>
                 <DropdownMenuItem asChild>
-                  <Link to='/registration' className='w-full cursor-pointer flex items-center gap-2'>
+                  <Link href='/registration' className='w-full cursor-pointer flex items-center gap-2'>
                     <ClipboardList className="h-4 w-4" />
                     Registration
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/partner' className='w-full cursor-pointer flex items-center gap-2'>
+                  <Link href='/partner' className='w-full cursor-pointer flex items-center gap-2'>
                     <Heart className="h-4 w-4" />
                     Support
                   </Link>
@@ -173,23 +177,23 @@ const Navbar = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent className='bg-background border shadow-lg'>
                 <DropdownMenuItem asChild>
-                  <Link to='/admin-qa' className='w-full cursor-pointer'>
+                  <Link href='/admin-qa' className='w-full cursor-pointer'>
                     Admin Q&A
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/admin-announcements' className='w-full cursor-pointer'>
+                  <Link href='/admin-announcements' className='w-full cursor-pointer'>
                     Admin News
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/admin-users' className='w-full cursor-pointer flex items-center gap-2'>
+                  <Link href='/admin-users' className='w-full cursor-pointer flex items-center gap-2'>
                     <Users className="h-4 w-4" />
                     Manage Users
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to='/admin-participants' className='w-full cursor-pointer flex items-center gap-2'>
+                  <Link href='/admin-participants' className='w-full cursor-pointer flex items-center gap-2'>
                     <Search className="h-4 w-4" />
                     Participant Lookup
                   </Link>
@@ -247,7 +251,7 @@ const Navbar = () => {
               ) : (
                 <Link
                   key={link.path}
-                  to={link.path}
+                  href={link.path}
                   onClick={() => setIsOpen(false)}
                 >
                   <Button

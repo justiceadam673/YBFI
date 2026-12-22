@@ -1,5 +1,7 @@
+"use client";
+
+import { api } from "@/lib/api";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -28,16 +30,10 @@ const TagNotice = () => {
     if (!user) return;
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from("program_registrations")
-        .select("id, name, email, phone, gender, denomination, participant_code, photo_url, role, tag_status, programs(title, image_url, start_date, end_date, location)")
-        .eq("user_id", user.id)
-        .eq("tag_status", "approved")
-        .not("tag_notified_at", "is", null)
-        .is("tag_notice_seen_at", null)
-        .order("tag_notified_at", { ascending: false })
-        .limit(1);
-      const record = (data || [])[0] as unknown as Row | undefined;
+      const { data } = await api.get<(Row & { tag_notified_at: string | null; tag_notice_seen_at: string | null })[]>("registrations?mine=1");
+      const record = (data ?? [])
+        .filter((r) => r.tag_status === "approved" && r.tag_notified_at && !r.tag_notice_seen_at)
+        .sort((a, b) => b.tag_notified_at!.localeCompare(a.tag_notified_at!))[0];
       if (!cancelled && record) {
         setRow(record);
         setOpen(true);
@@ -51,16 +47,14 @@ const TagNotice = () => {
   const dismiss = async () => {
     setOpen(false);
     if (row) {
-      await supabase
-        .from("program_registrations")
-        .update({ tag_notice_seen_at: new Date().toISOString() } as any)
-        .eq("id", row.id);
+      await api.patch(`registrations/${row.id}`, { notice_seen: true });
     }
   };
 
   if (!row) return null;
 
   const tag: ParticipantTagData = {
+    registrationId: row.id,
     name: row.name,
     email: row.email,
     phone: row.phone,

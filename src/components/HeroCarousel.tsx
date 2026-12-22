@@ -1,9 +1,12 @@
+"use client";
+
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import image1 from "@/assets/gallery/youth-outdoor-1.jpg";
-import image2 from "@/assets/gallery/youth-outdoor-2.jpg";
-import image3 from "@/assets/gallery/mentoring.jpg";
+
+const image1 = "/images/gallery/youth-outdoor-1.jpg";
+const image2 = "/images/gallery/youth-outdoor-2.jpg";
+const image3 = "/images/gallery/mentoring.jpg";
 
 const slides = [
   {

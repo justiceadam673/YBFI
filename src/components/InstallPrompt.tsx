@@ -1,5 +1,7 @@
+"use client";
+
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Download, X } from "lucide-react";
 
@@ -91,7 +93,7 @@ const InstallPrompt = () => {
                   Install Now
                 </Button>
               ) : (
-                <Link to="/install">
+                <Link href="/install">
                   <Button size="sm" className="text-xs h-8">
                     {isIOS ? "How to Install" : "Install Now"}
                   </Button>
