@@ -1,4 +1,5 @@
 import "server-only";
+import { createTransport } from "nodemailer";
 import { formatDayRange } from "@/lib/dates";
 import { makeTagArt } from "@/lib/tagArt";
 
@@ -12,19 +13,34 @@ export const siteUrl = () =>
 
 const absolute = (url?: string | null) => (url ? new URL(url, siteUrl()).toString() : null);
 
-export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY);
+// Gmail comes first: Resend only reaches members once a domain is verified there.
+const gmail = () => {
+  const user = process.env.GMAIL_USER?.trim();
+  // Google shows app passwords in groups of four with spaces.
+  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  return user && pass ? { user, pass } : null;
+};
+
+export const emailConfigured = () => Boolean(gmail() || process.env.RESEND_API_KEY);
 
 export async function sendEmail(to: string, message: { subject: string; html: string }) {
-  if (!emailConfigured()) throw new Error("Email is not set up yet (RESEND_API_KEY is missing).");
+  const subject = message.subject.replace(/[\r\n]+/g, " ");
+  const account = gmail();
+  if (account) {
+    try {
+      await createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: account, connectionTimeout: 10_000, socketTimeout: 20_000 })
+        .sendMail({ from: { name: "YBFI", address: account.user }, to: { name: "", address: to }, subject, html: message.html });
+      return;
+    } catch (error) {
+      console.error("Gmail refused an email", error);
+      throw new Error("The email service refused this message.");
+    }
+  }
+  if (!process.env.RESEND_API_KEY) throw new Error("Email is not set up yet.");
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.EMAIL_FROM || "YBFI <onboarding@resend.dev>",
-      to: [to],
-      subject: message.subject.replace(/[\r\n]+/g, " "),
-      html: message.html,
-    }),
+    body: JSON.stringify({ from: process.env.EMAIL_FROM || "YBFI <onboarding@resend.dev>", to: [to], subject, html: message.html }),
   });
   if (!response.ok) {
     console.error("Resend refused an email", response.status, await response.text());
