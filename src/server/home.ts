@@ -16,6 +16,7 @@ type ProgramDoc = {
   location: string | null;
   start_date: string;
   registration_deadline: string;
+  registration_opens_at?: string | null;
   is_active: boolean;
 };
 
@@ -51,6 +52,7 @@ export const getHomeUpdates = async (): Promise<HomeUpdates> => {
           location: next.location ?? null,
           start_date: next.start_date,
           registration_deadline: next.registration_deadline,
+          registration_opens_at: next.registration_opens_at ?? null,
         }
       : null,
   };

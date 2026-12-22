@@ -5,6 +5,8 @@ import { format } from "date-fns";
 import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
+import { formatMoment } from "@/lib/dates";
+import { opensLater } from "@/lib/programs";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { ContactSection } from "@/components/site/ContactSection";
@@ -142,7 +144,11 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording
                   label="Registration"
                   kind={format(new Date(program.start_date), "d MMMM")}
                   title={program.title}
-                  detail={program.location}
+                  detail={
+                    opensLater(program.registration_opens_at)
+                      ? `Registration opens ${formatMoment(program.registration_opens_at)}`
+                      : program.location
+                  }
                 />
               )}
               {recording && (
