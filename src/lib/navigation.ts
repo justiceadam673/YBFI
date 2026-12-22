@@ -52,6 +52,7 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
 export const cornerLinks: SiteLink[] = [
   { name: "Today", path: "/billionaires-corner" },
   { name: "Reading plans", path: "/billionaires-corner/reading" },
+  { name: "Learning manual", path: "/billionaires-corner/manual" },
   { name: "Wealth", path: "/billionaires-corner/wealth" },
   { name: "Book of the day", path: "/billionaires-corner/book-of-the-day" },
   { name: "Library", path: "/books" },
@@ -70,5 +71,6 @@ export const adminLinks: SiteLink[] = [
   { name: "Announcements", path: "/admin-announcements" },
   { name: "Email and WhatsApp", path: "/admin-outreach" },
   { name: "Letters", path: "/admin-letters" },
+  { name: "Learning manual", path: "/admin-manual" },
   { name: "Manage users", path: "/admin-users" },
 ];

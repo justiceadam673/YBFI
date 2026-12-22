@@ -1,4 +1,5 @@
 import type { Tracker } from "@/lib/habits";
+import type { MemberReport } from "@/lib/manual";
 import type { ReadingPlan } from "@/lib/readingPlans";
 import type { Wealth } from "@/lib/wealth";
 
@@ -42,5 +43,7 @@ export interface MemberRecord {
   tracker: Tracker;
   plans: ReadingPlan[];
   wealth: Wealth;
+  /** What they wrote on the chapters of the learning manual. Every leader of the Corner reads these. */
+  reports: MemberReport[];
   can_edit: boolean;
 }
