@@ -62,8 +62,9 @@ const ChapterForm = ({ chapter, text: startText, recordings, onSaved }: { chapte
     setRecording(id);
     const next = recordings.find((item) => item.id === id);
     if (!next) return;
-    if (!title) setTitle(next.title);
-    if (!speaker) setSpeaker(next.speaker ?? "");
+    // Follows the recording, unless someone typed their own.
+    if (!title || title === chosen?.title) setTitle(next.title);
+    if (!speaker || speaker === chosen?.speaker) setSpeaker(next.speaker ?? "");
     // Never writes over text that is already there.
     if (next.text === "ready" && !text.trim()) load.mutate(id);
   };
