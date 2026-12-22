@@ -1,0 +1,278 @@
+/*
+ * Checks the backend of a running copy of the site, including who may do what.
+ *
+ * It creates and changes data, so only run it against an empty test database:
+ *   MONGODB_DB=ybfi_test ADMIN_SETUP_CODE=setup-test-code SITE_URL=http://localhost:3000 INSECURE_COOKIES=1 npm start
+ *   npm test
+ */
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { before, test } from "node:test";
+
+const BASE = process.env.TEST_URL ?? "http://localhost:3000";
+const SETUP_CODE = process.env.ADMIN_SETUP_CODE ?? "setup-test-code";
+const run = randomBytes(4).toString("hex");
+
+function person() {
+  let cookie = "";
+  const send = async (method, path, body, headers = {}) => {
+    const raw = body instanceof Uint8Array;
+    const response = await fetch(`${BASE}/api/${path}`, {
+      method,
+      headers: { cookie, "x-forwarded-for": run, ...(body ? { "Content-Type": raw ? "application/octet-stream" : "application/json" } : {}), ...headers },
+      body: body ? (raw ? body : JSON.stringify(body)) : undefined,
+    });
+    const set = response.headers.getSetCookie().find((c) => c.startsWith("ybfi_session="));
+    if (set) cookie = set.split(";")[0];
+    return response;
+  };
+  return {
+    send,
+    json: async (method, path, body, expected = 200) => {
+      const response = await send(method, path, body);
+      const data = await response.json();
+      assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(data)}`);
+      return data;
+    },
+  };
+}
+
+const visitor = person(), admin = person(), ada = person(), ben = person();
+const email = (name) => `${name}-${run}@example.com`;
+const PASSWORD = "correct horse";
+
+async function upload(who, kind, type, bytes) {
+  const { id, chunks } = await who.json("POST", "files", { kind, name: "My file (1).bin", type, size: bytes.length });
+  const size = 2 * 1024 * 1024;
+  for (let n = 0; n < chunks; n += 1) await who.json("PUT", `files/${id}/${n}`, bytes.subarray(n * size, (n + 1) * size));
+  return (await who.json("POST", `files/${id}/finish`, {})).url;
+}
+
+const inDays = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const newProgram = (extra = {}) => admin.json("POST", "programs", {
+  title: `Camp ${run}`, start_date: inDays(20), end_date: inDays(22), registration_deadline: inDays(0), max_participants: null, ...extra,
+});
+const form = (program, extra = {}) => ({ program_id: program.id, name: "Ada Obi", email: email("ada"), phone: "0800", gender: "Female", ...extra });
+
+before(async () => {
+  for (const [who, name] of [[admin, "admin"], [ada, "ada"], [ben, "ben"]]) {
+    await who.json("POST", "auth/signup", { email: email(name), password: PASSWORD, display_name: name });
+  }
+  // On a database that already has an admin this would fail, which is the point of the test database.
+  await admin.json("POST", "setup", { code: SETUP_CODE });
+});
+
+test("sign-up, sign-in and sign-out", async () => {
+  const me = await ada.json("GET", "me");
+  assert.equal(me.user.email, email("ada"));
+  assert.equal(me.is_admin, false);
+  assert.ok(!JSON.stringify(me).includes("password"));
+  await person().json("POST", "auth/signup", { email: email("ada").toUpperCase(), password: PASSWORD, display_name: "Copy" }, 409);
+  await person().json("POST", "auth/signin", { email: email("ada"), password: "wrong" }, 401);
+  await person().json("POST", "auth/signin", { email: { $gt: "" }, password: "x" }, 400);
+  const second = person();
+  await second.json("POST", "auth/signin", { email: ` ${email("ada").toUpperCase()} `, password: PASSWORD });
+  await second.json("POST", "auth/signout", {});
+  assert.equal(await second.json("GET", "me"), null);
+});
+
+test("the setup code works once", async () => {
+  await ada.json("POST", "setup", { code: SETUP_CODE }, 403);
+  assert.equal((await ada.json("GET", "setup")).needs_admin, false);
+});
+
+test("private records are not readable by visitors or members", async () => {
+  for (const path of ["donations", "questions", "contact_submissions", "users", "registrations", "programs?all=1"]) {
+    await visitor.json("GET", path, undefined, 401);
+    await ada.json("GET", path, undefined, 403);
+    await admin.json("GET", path);
+  }
+  for (const path of ["sessions", "constructor", "file_chunks", "admin_passwords"]) await admin.json("GET", path, undefined, 404);
+});
+
+test("only admins publish", async () => {
+  const items = {
+    announcements: { title: "T", content: "C" },
+    messages: { title: "T", date: "2026-01-01", audio_url: "/audio/day-1-takeover.mp3" },
+    blog_posts: { title: "T", content: "C", author_name: "A" },
+    books: { title: "T", author: "A", cover_image_url: "/images/ybf-logo.jpeg", file_url: "/audio/x.pdf" },
+    gallery_images: { image_url: "/images/ybf-logo.jpeg" },
+  };
+  for (const [path, body] of Object.entries(items)) {
+    await visitor.json("POST", path, body, 401);
+    await ada.json("POST", path, body, 403);
+    const { id } = await admin.json("POST", path, body);
+    assert.ok((await visitor.json("GET", path)).some((item) => item.id === id));
+    await ada.json("DELETE", `${path}/${id}`, undefined, 403);
+    await admin.json("DELETE", `${path}/${id}`);
+  }
+  await admin.json("POST", "gallery_images", { image_url: "https://elsewhere.example/x.png" }, 400);
+});
+
+test("a partial change leaves the other fields alone", async () => {
+  const post = await admin.json("POST", "messages", { title: "T", date: "2026-01-01", speaker: "S", audio_url: "/audio/a.mp3", is_voice_note: true });
+  const changed = await admin.json("PATCH", `messages/${post.id}`, { title: "New" });
+  assert.deepEqual([changed.title, changed.speaker, changed.is_voice_note, changed.audio_url], ["New", "S", true, "/audio/a.mp3"]);
+});
+
+test("comments carry the member's own name", async () => {
+  const post = await admin.json("POST", "blog_posts", { title: "T", content: "C", author_name: "A" });
+  await visitor.json("POST", "blog_comments", { post_id: post.id, comment: "Hi" }, 401);
+  const comment = await ada.json("POST", "blog_comments", { post_id: post.id, comment: "Hi", name: "Pastor", user_id: "x" });
+  assert.equal(comment.name, "ada");
+  assert.ok(!("user_id" in comment));
+  await ben.json("DELETE", `blog_comments/${comment.id}`, undefined, 403);
+  await ada.json("POST", "blog_comments", { post_id: "missing", comment: "Hi" }, 404);
+  await admin.json("DELETE", `blog_posts/${post.id}`);
+  assert.equal((await visitor.json("GET", `blog_comments?post_id=${post.id}`)).length, 0);
+});
+
+test("donations and questions", async () => {
+  const gift = await visitor.json("POST", "donations", { donor_name: "D", donor_email: "d@example.com", donor_phone: "1", amount: 500, payment_method: "opay", status: "confirmed" });
+  assert.equal(gift.status, "pending");
+  await visitor.json("POST", "donations", { donor_name: "D", donor_email: "d@example.com", donor_phone: "1", amount: -5, payment_method: "opay" }, 400);
+  const question = await visitor.json("POST", "questions", { name: "Q", email: "q@example.com", question: "Why?", answer: "fake" });
+  assert.equal(question.answer, null);
+  await ada.json("PATCH", `questions/${question.id}`, { answer: "x" }, 403);
+  assert.ok((await admin.json("PATCH", `questions/${question.id}`, { answer: "Because" })).answered_at);
+});
+
+test("visions can only be changed by their author or an admin", async () => {
+  const vision = await ada.json("POST", "visions_dreams", { title: "T", description: "D", category: "dream", status: "waiting", date_received: "2026-01-01" });
+  await visitor.json("GET", "visions_dreams", undefined, 401);
+  const seen = (who) => who.json("GET", "visions_dreams").then((all) => all.find((v) => v.id === vision.id).can_edit);
+  assert.deepEqual([await seen(ada), await seen(ben), await seen(admin)], [true, false, true]);
+  await ben.json("PATCH", `visions_dreams/${vision.id}`, { status: "fulfilled" }, 403);
+  assert.equal((await ada.json("PATCH", `visions_dreams/${vision.id}`, { status: "fulfilled" })).description, "D");
+});
+
+test("anonymous prayers never show who asked, and count each member once", async () => {
+  const prayer = await ada.json("POST", "prayer_requests", { prayer: "Please pray", is_anonymous: true });
+  await ben.json("POST", `prayer_requests/${prayer.id}/pray`, {});
+  await ben.json("POST", `prayer_requests/${prayer.id}/pray`, {});
+  const seen = (await admin.json("GET", "prayer_requests")).find((p) => p.id === prayer.id);
+  assert.equal(seen.prayer_count, 1);
+  assert.equal(seen.name, "Anonymous");
+  assert.ok(!("user_id" in seen) && !("prayed_by" in seen));
+});
+
+test("registration: tag, one per person, limit and deadline", async () => {
+  const program = await newProgram({ max_participants: 2 });
+  const mine = await ada.json("POST", "registrations", form(program, { tag_status: "approved", photo_url: "/images/x.png" }));
+  assert.match(mine.participant_code, /^EMER-FAO/);
+  assert.equal(mine.tag_status, "pending");
+  assert.equal(mine.photo_url, null);
+  assert.equal(mine.programs.title, program.title);
+  await ada.json("POST", "registrations", form(program), 409);
+
+  // Two people go for the last place at the same moment.
+  const cara = person();
+  await cara.json("POST", "auth/signup", { email: email("cara"), password: PASSWORD, display_name: "cara" });
+  const race = await Promise.all([ben, cara].map((who) => who.send("POST", "registrations", form(program))));
+  assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await ada.json("GET", "programs")).find((p) => p.id === program.id).registration_count, 2);
+
+  const closed = await newProgram({ registration_deadline: inDays(-3) });
+  await ada.json("POST", "registrations", form(closed), 409);
+  const custom = await newProgram({ custom_fields: [{ id: "size", label: "Shirt size", required: true }] });
+  await ada.json("POST", "registrations", form(custom), 400);
+  assert.deepEqual((await ada.json("POST", "registrations", form(custom, { custom_field_values: { size: "M", extra: "x" } }))).custom_field_values, { size: "M" });
+});
+
+test("members can't approve themselves; admins can approve, notify and remove", async () => {
+  const program = await newProgram();
+  const mine = await ada.json("POST", "registrations", form(program));
+  await ada.json("PATCH", `registrations/${mine.id}`, { tag_status: "approved" }, 403);
+  await ada.json("PATCH", `registrations/${mine.id}`, { role: "Pastor" }, 403);
+  await ben.json("PATCH", `registrations/${mine.id}`, { notice_seen: true }, 403);
+  await admin.json("PATCH", `registrations/${mine.id}`, { notify: true }, 400);
+  await admin.json("PATCH", `registrations/${mine.id}`, { tag_status: "approved" });
+  assert.ok((await admin.json("PATCH", `registrations/${mine.id}`, { notify: true })).tag_notified_at);
+  assert.ok((await ada.json("PATCH", `registrations/${mine.id}`, { notice_seen: true })).tag_notice_seen_at);
+  assert.equal((await admin.json("GET", `registrations?q=${mine.participant_code}`)).length, 1);
+  assert.equal((await admin.json("GET", "registrations?q=.*")).length, 0);
+
+  const walkIn = await admin.json("POST", "registrations", { walk_in: true, program_id: program.id, name: "Walk In", phone: "1", gender: "Male", email: "" });
+  assert.equal(walkIn.tag_status, "approved");
+  assert.ok(!(await admin.json("GET", "registrations?mine=1")).some((r) => r.id === walkIn.id));
+  await ada.json("POST", "registrations", { walk_in: true, program_id: program.id, name: "X", phone: "1", gender: "Male" }, 403);
+
+  await ada.json("DELETE", `registrations/${mine.id}`, undefined, 403);
+  await admin.json("DELETE", `registrations/${mine.id}`);
+  await ada.json("POST", "registrations", form(program));
+  await admin.json("DELETE", `programs/${program.id}`);
+  assert.equal((await admin.json("GET", `registrations?program_id=${program.id}`)).length, 0);
+});
+
+test("files: rules, pieces, ranges and clean-up", async () => {
+  const bytes = new Uint8Array(randomBytes(5 * 1024 * 1024 + 123));
+  await visitor.json("POST", "files", { kind: "avatar", name: "a", type: "image/png", size: 5 }, 401);
+  await ada.json("POST", "files", { kind: "gallery", name: "a", type: "image/png", size: 5 }, 403);
+  await ada.json("POST", "files", { kind: "avatar", name: "a.svg", type: "image/svg+xml", size: 5 }, 400);
+  await ada.json("POST", "files", { kind: "avatar", name: "a.png", type: "image/png", size: 6 * 1024 * 1024 }, 400);
+  const started = await ada.json("POST", "files", { kind: "avatar", name: "a.png", type: "image/png", size: 10 });
+  await ben.json("PUT", `files/${started.id}/0`, new Uint8Array(10), 404);
+  await ada.json("PUT", `files/${started.id}/0`, new Uint8Array(9), 400);
+  await ada.json("POST", `files/${started.id}/finish`, {}, 400);
+
+  const url = await upload(admin, "message", "audio/mpeg", bytes);
+  const full = await fetch(BASE + url);
+  assert.equal(full.headers.get("content-type"), "audio/mpeg");
+  assert.deepEqual(new Uint8Array(await full.arrayBuffer()), bytes);
+  for (const [range, from, to] of [["0-99", 0, 99], ["2097100-2097200", 2097100, 2097200], ["5000000-", 5000000, bytes.length - 1], ["-50", bytes.length - 50, bytes.length - 1]]) {
+    const part = await fetch(BASE + url, { headers: { Range: `bytes=${range}` } });
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get("content-range"), `bytes ${from}-${to}/${bytes.length}`);
+    assert.deepEqual(new Uint8Array(await part.arrayBuffer()), bytes.subarray(from, to + 1));
+  }
+  assert.equal((await fetch(BASE + url, { headers: { Range: `bytes=${bytes.length}-` } })).status, 416);
+
+  const message = await admin.json("POST", "messages", { title: "T", date: "2026-01-01", audio_url: url });
+  await admin.json("DELETE", `messages/${message.id}`);
+  assert.equal((await fetch(BASE + url)).status, 404);
+});
+
+test("profiles: members change only allowed fields", async () => {
+  const me = await ben.json("PATCH", "me", { bio: "Hello", role: "admin", email: "x@example.com" });
+  assert.equal(me.profile.bio, "Hello");
+  assert.equal(me.is_admin, false);
+  assert.equal(me.user.email, email("ben"));
+  const photo = await upload(ben, "avatar", "image/png", new Uint8Array(randomBytes(500)));
+  await ben.json("PATCH", "me", { avatar_url: photo });
+  assert.equal((await ben.json("GET", "me")).profile.avatar_url, photo);
+});
+
+test("admins manage roles and password links", async () => {
+  const members = await admin.json("GET", "users");
+  assert.ok(!JSON.stringify(members).includes("password_hash"));
+  const id = members.find((m) => m.email === email("ben")).id;
+  const adminId = members.find((m) => m.email === email("admin")).id;
+  await ada.json("PUT", `users/${id}/role`, { role: "admin" }, 403);
+  await admin.json("PUT", `users/${adminId}/role`, { role: "user" }, 400);
+  await admin.json("PUT", `users/${id}/role`, { role: "admin" });
+  await ben.json("GET", "donations");
+  await admin.json("PUT", `users/${id}/role`, { role: "user" });
+  await ben.json("GET", "donations", undefined, 403);
+
+  await ada.json("POST", `users/${id}/password-link`, {}, 403);
+  const { url } = await admin.json("POST", `users/${id}/password-link`, {});
+  const token = new URL(url).searchParams.get("token");
+  await visitor.json("POST", "auth/reset", { token, password: "short" }, 400);
+  await person().json("POST", "auth/reset", { token, password: "a brand new one" });
+  await person().json("POST", "auth/reset", { token, password: "a brand new one" }, 400);
+  assert.equal(await ben.json("GET", "me"), null, "old sign-ins end when the password changes");
+  await ben.json("POST", "auth/signin", { email: email("ben"), password: PASSWORD }, 401);
+  await ben.json("POST", "auth/signin", { email: email("ben"), password: "a brand new one" });
+});
+
+test("requests from other websites, bad input and repeated guesses are refused", async () => {
+  assert.equal((await ada.send("POST", "testimonies", { testimony: "x" }, { origin: "https://evil.example" })).status, 403);
+  assert.equal((await ada.send("POST", "auth/signout", {}, { origin: "null" })).status, 403);
+  assert.ok(await ada.json("GET", "me"));
+  await ada.json("POST", "testimonies", {}, 400);
+  await visitor.json("GET", "cron/reminders", undefined, 401);
+  await visitor.json("POST", "gospel-buddy", { message: "Hi", mode: "questions" }, 401);
+  let last;
+  for (let i = 0; i < 11; i += 1) last = await person().send("POST", "auth/signin", { email: email("nobody"), password: "guess" });
+  assert.equal(last.status, 429);
+});
