@@ -6,6 +6,7 @@ export interface Encouragement {
   name: string;
   text: string;
   created_at: string;
+  can_remove: boolean;
 }
 
 export interface PrayerRequest {
@@ -15,6 +16,7 @@ export interface PrayerRequest {
   prayer_count: number;
   prayed_by_me: boolean;
   is_mine: boolean;
+  can_remove: boolean;
   status: "open" | "answered";
   answer_note: string | null;
   answered_at: string | null;
@@ -28,6 +30,7 @@ export interface Testimony {
   testimony: string;
   amen_count: number;
   amen_by_me: boolean;
+  can_remove: boolean;
   created_at: string;
 }
 

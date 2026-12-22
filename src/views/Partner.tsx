@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
+import { useSessionSync } from "@/hooks/useSignedIn";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ const copy = async (text: string, what: string) => {
   }
 };
 
-const GiftPage = () => {
+const GiftPage = ({ signedIn }: { signedIn: boolean }) => {
   const { user, profile } = useAuth();
   const [values, setValues] = useState({
     name: profile?.display_name ?? "",
@@ -84,6 +85,7 @@ const GiftPage = () => {
 
   return (
     <PageFrame
+      signedIn={signedIn}
       title="Support"
       intro="Your giving helps us spread the gospel and change lives."
       colour="bg-flame text-flame-foreground"
@@ -177,9 +179,10 @@ const GiftPage = () => {
 };
 
 /** Starts again once the account has loaded, so that its details fill the form. */
-const Partner = () => {
+const Partner = ({ signedIn }: { signedIn: boolean }) => {
+  useSessionSync(signedIn);
   const { user } = useAuth();
-  return <GiftPage key={user?.id ?? "loading"} />;
+  return <GiftPage key={user?.id ?? "visitor"} signedIn={signedIn} />;
 };
 
 export default Partner;

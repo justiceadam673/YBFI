@@ -10,6 +10,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { Flame } from "@/components/site/Flame";
 import { PageHeading } from "@/components/site/PageHeading";
+import { RemoveButton } from "@/components/site/RemoveButton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -94,8 +95,18 @@ const PrayerItem = ({ item }: { item: PrayerRequest }) => {
         {item.encouragements.length > 0 && (
           <ul className="mt-6 max-w-3xl space-y-3 border-l-4 border-primary pl-5">
             {item.encouragements.map((note) => (
-              <li key={note.id} className="[overflow-wrap:anywhere]">
-                <strong>{note.name}</strong> {note.text}
+              <li key={note.id} className="flex items-start justify-between gap-3 [overflow-wrap:anywhere]">
+                <span className="min-w-0">
+                  <strong>{note.name}</strong> {note.text}
+                </span>
+                {note.can_remove && (
+                  <RemoveButton
+                    path={`prayer_requests/${item.id}/encouragements/${note.id}`}
+                    what="encouragement"
+                    queryKey={QUERY_KEY}
+                    className="-my-2 shrink-0"
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -119,6 +130,14 @@ const PrayerItem = ({ item }: { item: PrayerRequest }) => {
             >
               Mark as answered
             </button>
+          )}
+          {item.can_remove && (
+            <RemoveButton
+              path={`prayer_requests/${item.id}`}
+              what="prayer request"
+              description="Its encouragements go too. You can't undo this."
+              queryKey={QUERY_KEY}
+            />
           )}
         </div>
 

@@ -21,10 +21,8 @@ const findTracker = async (userId: string) => {
   return { commitment: doc?.commitment ?? null, easier_from: doc?.easier_from ?? null, least, habits: withCore(doc?.habits ?? [], least) };
 };
 
-/** Everyone who has ever signed the commitment. */
-export const cornerMemberIds = async () => (await (await trackers()).find({}, { projection: { _id: 1 } }).toArray()).map((doc) => doc._id);
-
-export const isInCorner = async (userId: string) => (await (await trackers()).countDocuments({ _id: userId }, { limit: 1 })) > 0;
+/** Whether someone recorded anything in the Corner, even if they are no longer in it. */
+export const hasRecord = async (userId: string) => (await (await trackers()).countDocuments({ _id: userId }, { limit: 1 })) > 0;
 
 export const getTracker = async (userId: string): Promise<Tracker> => {
   const first = addDays(new Date().toISOString().slice(0, 10), -DAYS_IN_VIEW);
@@ -97,7 +95,7 @@ export const correctHabits = async (userId: string, day: string, wanted: Habit[]
   const changed = wanted.filter((habit) => isCore(habit.key) && before.find((item) => item.key === habit.key)?.goal !== habit.goal);
   const least = { ...old, ...Object.fromEntries(changed.map((habit) => [habit.key, habit.goal])) };
   const habits = withCore(wanted, least);
-  await (await trackers()).updateOne({ _id: userId }, { $set: { habits, least } });
+  await (await trackers()).updateOne({ _id: userId }, { $set: { habits, least } }, { upsert: true });
   await (await trackerDays()).updateOne({ user_id: userId, day }, { $set: { goals: goalsOf(habits) } });
 };
 

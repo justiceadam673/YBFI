@@ -29,7 +29,7 @@ interface AuthContextType {
   /** Set for the super admin and the admins of Billionaire's Corner. */
   cornerRole: CornerRole | null;
   signIn: (email: string, password: string) => Outcome;
-  signUp: (email: string, password: string, displayName: string) => Outcome;
+  signUp: (email: string, password: string, displayName: string, phone: string) => Outcome;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<Pick<Profile, "display_name" | "bio" | "phone" | "location" | "avatar_url">>) => Outcome;
   refresh: () => Promise<void>;
@@ -65,8 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!error) await refresh();
       return { error };
     },
-    signUp: async (email, password, displayName) => {
-      const { error } = await api.post("auth/signup", { email, password, display_name: displayName });
+    signUp: async (email, password, displayName, phone) => {
+      const { error } = await api.post("auth/signup", { email, password, display_name: displayName, phone });
       if (!error) await refresh();
       return { error };
     },

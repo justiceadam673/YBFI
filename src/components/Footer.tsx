@@ -4,7 +4,7 @@ import { Mail, Phone } from "lucide-react";
 import { StretchText } from "@/components/site/StretchText";
 import { TransitionLink } from "@/components/site/PageTransition";
 import { useSignedIn } from "@/hooks/useSignedIn";
-import { menuGroups, visionLink, WHATSAPP_GROUP } from "@/lib/navigation";
+import { menuGroups, privacyLink, supportLink, visionLink, WHATSAPP_GROUP } from "@/lib/navigation";
 
 const Footer = ({ signedIn: known }: { signedIn?: boolean }) => {
   const signedIn = useSignedIn(known);
@@ -24,14 +24,21 @@ const Footer = ({ signedIn: known }: { signedIn?: boolean }) => {
             >
               Read our vision and values
             </TransitionLink>
+            <TransitionLink
+              href={supportLink.path}
+              label={supportLink.name}
+              className="mt-2 block w-fit font-semibold text-flame underline underline-offset-4 hover:text-white"
+            >
+              Give to support the work
+            </TransitionLink>
             <address className="mt-6 space-y-2 not-italic text-white/80">
               <a href="mailto:justiceadam673@gmail.com" className="flex items-center gap-2 hover:text-flame">
                 <Mail className="h-4 w-4 shrink-0" />
                 justiceadam673@gmail.com
               </a>
-              <a href="tel:+2349018281266" className="flex items-center gap-2 hover:text-flame">
+              <a href="tel:+2347031847818" className="flex items-center gap-2 hover:text-flame">
                 <Phone className="h-4 w-4 shrink-0" />
-                +234 901 828 1266
+                +234 703 184 7818
               </a>
             </address>
             <a
@@ -63,6 +70,9 @@ const Footer = ({ signedIn: known }: { signedIn?: boolean }) => {
 
         <p className="mt-14 text-sm text-white/75">
           © {new Date().getFullYear()} Young Builders Foundation International
+          <TransitionLink href={privacyLink.path} label="Privacy" className="ml-4 inline-block underline underline-offset-4 hover:text-white">
+            {privacyLink.name}
+          </TransitionLink>
         </p>
       </div>
       <div aria-hidden="true" className="-mb-[4vw] mt-6 text-center">

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import Footer from "@/components/Footer";
@@ -21,15 +21,21 @@ interface AdminPageProps {
 /** The frame every admin page shares: the dark heading, links between admin pages, then the content. */
 export const AdminPage = ({ title, intro, actions, children }: AdminPageProps) => {
   const pathname = usePathname();
+  const links = useRef<HTMLElement>(null);
+  // On a phone the links don't all fit, so bring the current one into view.
+  useEffect(() => {
+    const current = links.current?.querySelector<HTMLElement>("[aria-current=page]");
+    if (links.current && current) links.current.scrollLeft = current.offsetLeft - links.current.offsetLeft - 20;
+  }, [pathname]);
   return (
     <>
       <Navbar />
       <main className="min-h-svh">
         <div className="bg-ink text-white">
-          <PageHeading title={title} intro={intro} titleClassName="text-[clamp(2.5rem,9.5vw,9rem)]">
+          <PageHeading title={title} intro={intro} titleClassName="text-[clamp(1.9rem,9.5vw,9rem)]">
             {actions}
           </PageHeading>
-          <nav aria-label="Admin pages" className="overflow-x-auto border-t border-white/20 [scrollbar-width:none]">
+          <nav ref={links} aria-label="Admin pages" className="overflow-x-auto border-t border-white/20 [scrollbar-width:none]">
             <ul className="mx-auto flex max-w-7xl gap-2 px-5 py-4 sm:px-8">
               {adminLinks.map((link) => {
                 const current = pathname === link.path;

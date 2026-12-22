@@ -10,6 +10,9 @@ import type { Wealth } from "@/lib/wealth";
  */
 export type CornerRole = "super" | "admin";
 
+/** Where someone stands who is not a leader of the Corner. Nothing is stored until they ask. */
+export type CornerAccess = "asked" | "approved" | "declined";
+
 /** The one place where members read who sees their records, before they sign. Never remove it, or write that the records are private. */
 export const WHO_CAN_SEE = "Your YBFI leaders walk with you. They can see your records here and help correct them.";
 
@@ -19,6 +22,12 @@ export interface CornerPerson {
   photo: string | null;
   /** Only the super admin gets this. */
   email: string | null;
+}
+
+/** Someone who wants to join and waits for an answer. */
+export interface CornerRequest extends CornerPerson {
+  note: string | null;
+  asked_at: string;
 }
 
 /** One line in the list of members. */
@@ -33,6 +42,7 @@ export interface CornerMember extends CornerPerson {
 }
 
 export interface CornerOverview {
+  requests: CornerRequest[];
   members: CornerMember[];
   /** The people the super admin chose. Only the super admin gets this list. */
   admins: CornerPerson[] | null;
@@ -46,4 +56,6 @@ export interface MemberRecord {
   /** What they wrote on the chapters of the learning manual. Every leader of the Corner reads these. */
   reports: MemberReport[];
   can_edit: boolean;
+  /** False for the leaders of the Corner, who are in it because of their role. */
+  can_remove: boolean;
 }

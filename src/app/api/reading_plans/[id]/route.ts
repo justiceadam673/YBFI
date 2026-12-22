@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireUser } from "@/server/auth";
+import { requireCornerMember } from "@/server/auth";
 import { isCurrentDay } from "@/server/community";
 import { readBody, route } from "@/server/http";
 import { changeLength, removePlan, stopPlan } from "@/server/readingPlans";
@@ -19,11 +19,11 @@ const input = z.discriminatedUnion("action", [
 ]);
 
 export const PATCH = route<{ id: string }>(async (request, { id }) => {
-  const user = await requireUser();
+  const user = await requireCornerMember();
   const body = await readBody(request, input);
   return body.action === "length" ? changeLength(user.id, id, body.today, body.end_day, body.reason) : stopPlan(user.id, id, body.reason);
 });
 
 export const DELETE = route<{ id: string }>(async (_request, { id }) => {
-  await removePlan((await requireUser()).id, id);
+  await removePlan((await requireCornerMember()).id, id);
 });

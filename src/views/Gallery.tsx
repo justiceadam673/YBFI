@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import { PageFrame } from "@/components/site/PageFrame";
+import { RemoveButton } from "@/components/site/RemoveButton";
 import { Rise } from "@/components/site/Rise";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +18,8 @@ import { jpegName, toJpeg } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
 interface Picture {
+  /** Set on pictures an admin added. The built-in ones have none. */
+  id?: string;
   src: string;
   title: string | null;
 }
@@ -45,7 +48,7 @@ const Gallery = () => {
     queryKey: QUERY_KEY,
     queryFn: () => unwrap(api.get<{ id: string; image_url: string; title: string | null }[]>("gallery_images")),
   });
-  const pictures: Picture[] = [...data.map((item) => ({ src: item.image_url, title: item.title })), ...builtIn];
+  const pictures: Picture[] = [...data.map((item) => ({ id: item.id, src: item.image_url, title: item.title })), ...builtIn];
 
   const upload = useMutation({
     mutationFn: async (picture: File) => {
@@ -129,6 +132,9 @@ const Gallery = () => {
               <div className="flex items-center justify-between gap-4 px-2 pb-1">
                 <DialogTitle className="min-w-0 pr-0 text-xl [overflow-wrap:anywhere]">{open.title ?? "A moment at YBFI"}</DialogTitle>
                 <div className="flex shrink-0 gap-2">
+                  {isAdmin && open.id && (
+                    <RemoveButton path={`gallery_images/${open.id}`} what="picture" queryKey={QUERY_KEY} onRemoved={() => setOpenIndex(null)} />
+                  )}
                   <Button variant="secondary" size="icon" aria-label="Previous picture" onClick={() => move(-1)}>
                     <ChevronLeft />
                   </Button>

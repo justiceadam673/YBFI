@@ -28,7 +28,7 @@ export const api = {
   post: <T = any>(path: string, body: unknown = {}) => call<T>("POST", path, body),
   put: <T = any>(path: string, body: unknown) => call<T>("PUT", path, body),
   patch: <T = any>(path: string, body: unknown) => call<T>("PATCH", path, body),
-  remove: <T = any>(path: string) => call<T>("DELETE", path),
+  remove: <T = any>(path: string, body?: unknown) => call<T>("DELETE", path, body),
 };
 
 /** Uploads a file in pieces and returns the address to store with the record. */

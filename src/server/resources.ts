@@ -10,7 +10,7 @@ import { CREW, DRIVE_KIND, driveFolderId, FILE_KINDS, SERVICE_CHECKS, STAGES, TA
  * Each one says who may read and write it; the server checks this on every call.
  * Anything not listed here has its own route.
  */
-type Access = "anyone" | "member" | "owner" | "media" | "admin";
+type Access = "anyone" | "member" | "corner" | "owner" | "media" | "admin";
 
 export type Resource = {
   read: Access;
@@ -49,6 +49,9 @@ const keysOf = (items: readonly { key: string }[]) => items.map((item) => item.k
 
 export const fields = { text, optional, email, day, file, optionalFile };
 
+/** Tells the page whether to offer a delete button. */
+const removable = (item: any, doc: Doc, user: CurrentUser | null) => ({ ...item, can_remove: canChange("owner", doc, user) });
+
 const memberName = (key: string) => (user: CurrentUser | null) => ({ user_id: user!.id, [key]: nameOf(user!) });
 
 export const resources: Record<string, Resource> = {
@@ -75,18 +78,18 @@ export const resources: Record<string, Resource> = {
   blog_comments: {
     read: "anyone", create: "member", remove: "owner",
     input: z.object({ post_id: text(60), comment: text(3000) }),
-    stamp: memberName("name"), hidden: ["user_id"], filters: ["post_id"], sort: { created_at: 1 },
+    stamp: memberName("name"), hidden: ["user_id"], view: removable, filters: ["post_id"], sort: { created_at: 1 },
   },
   books: {
-    read: "anyone", create: "admin", update: "admin", remove: "admin",
+    read: "corner", create: "admin", update: "admin", remove: "admin",
     input: z.object({ title: text(300), author: text(200), description: optional(5000), cover_image_url: file, file_url: file }),
     files: ["cover_image_url", "file_url"],
     children: { collection: "book_reviews", field: "book_id" },
   },
   book_reviews: {
-    read: "anyone", create: "member", remove: "owner",
+    read: "corner", create: "corner", remove: "owner",
     input: z.object({ book_id: text(60), review: text(3000), rating: z.number().int().min(1).max(5) }),
-    stamp: memberName("user_name"), hidden: ["user_id"], filters: ["book_id"],
+    stamp: memberName("user_name"), hidden: ["user_id"], view: removable, filters: ["book_id"],
   },
   questions: {
     read: "admin", create: "anyone", update: "admin", remove: "admin",
@@ -99,8 +102,10 @@ export const resources: Record<string, Resource> = {
     hidden: ["user_id"],
   },
   contact_submissions: {
-    read: "admin", create: "anyone", remove: "admin",
+    read: "admin", create: "anyone", update: "admin", remove: "admin",
     input: z.object({ name: text(200), email, message: text(5000) }),
+    patch: z.object({ handled: z.boolean() }),
+    stamp: () => ({ handled: false }),
   },
   donations: {
     read: "admin", create: "anyone", update: "admin",
@@ -149,13 +154,14 @@ export const resources: Record<string, Resource> = {
 };
 
 /** What someone is told when they may not do this. */
-export const refusal = (access: Access) => (access === "media" ? "Only the media team can do this." : "Only admins can do this.");
+export const refusal = (access: Access) => (access === "media" ? "Only the media team can do this." : access === "corner" ? "Billionaire's Corner is only open to approved members." : "Only admins can do this.");
 
 export function canChange(access: Access, doc: Doc | null, user: CurrentUser | null) {
   if (access === "anyone") return true;
   if (!user) return false;
   if (user.role === "admin" || access === "member") return true;
   if (access === "media") return user.is_media;
+  if (access === "corner") return user.in_corner;
   return access === "owner" && Boolean(doc?.user_id) && doc!.user_id === user.id;
 }
 

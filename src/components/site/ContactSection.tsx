@@ -26,7 +26,7 @@ export const ContactSection = () => {
       return;
     }
     const text = encodeURIComponent(`Name: ${form.name}\nEmail: ${form.email}\n\n${form.message}`);
-    setWhatsappUrl(`https://wa.me/2349018281266?text=${text}`);
+    setWhatsappUrl(`https://wa.me/2347031847818?text=${text}`);
     setForm(EMPTY);
   };
 

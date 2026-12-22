@@ -8,6 +8,10 @@ export const WHATSAPP_GROUP = "https://chat.whatsapp.com/DzxsuHOQQpo6II0RK22VN0"
 /** Open to everyone, signed in or not. */
 export const visionLink: SiteLink = { name: "Our Vision", path: "/vision" };
 
+export const supportLink: SiteLink = { name: "Support", path: "/partner" };
+
+export const privacyLink: SiteLink = { name: "Privacy and terms", path: "/privacy" };
+
 export const mainLinks: SiteLink[] = [
   { name: "Home", path: "/" },
   { name: "Daily Walk", path: "/daily" },
@@ -41,7 +45,7 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
     title: "Take part",
     links: [
       { name: "Registration", path: "/registration" },
-      { name: "Support", path: "/partner" },
+      supportLink,
       { name: "Install App", path: "/install" },
       { name: "Profile", path: "/profile" },
     ],
@@ -67,6 +71,7 @@ export const mediaLink: SiteLink = { name: "Media team", path: "/media" };
 export const adminLinks: SiteLink[] = [
   { name: "Programmes", path: "/admin-programs" },
   { name: "Participants", path: "/admin-participants" },
+  { name: "Inbox", path: "/admin-inbox" },
   { name: "Answer Q&A", path: "/admin-qa" },
   { name: "Announcements", path: "/admin-announcements" },
   { name: "Email and WhatsApp", path: "/admin-outreach" },

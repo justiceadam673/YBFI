@@ -1,10 +1,10 @@
 import "server-only";
-import { isSuperAdmin, type CurrentUser } from "@/server/auth";
-import { col, type Doc } from "@/server/db";
+import { cornerRole, inCorner, isSuperAdmin, superAdminFilter, type CurrentUser } from "@/server/auth";
+import { col, now, type Doc } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { listReports } from "@/server/manual";
 import { listPlans } from "@/server/readingPlans";
-import { cornerMemberIds, getTracker, isInCorner } from "@/server/tracker";
+import { getTracker } from "@/server/tracker";
 import { getWealth } from "@/server/wealth";
 import type { CornerOverview, CornerPerson, CornerRole, MemberRecord } from "@/lib/corner";
 import { addDays } from "@/lib/dates";
@@ -20,12 +20,13 @@ const toPerson = (account: Doc, role: CornerRole): CornerPerson => ({
 
 export const getOverview = async (role: CornerRole, today: string): Promise<CornerOverview> => {
   const users = await col("users");
-  const [accounts, admins] = await Promise.all([
-    cornerMemberIds().then((ids) => users.find({ _id: { $in: ids } }).toArray()),
+  const [candidates, asked, admins] = await Promise.all([
+    users.find({ $or: [{ corner_access: "approved" }, { corner_admin: true }, ...superAdminFilter()] }).toArray(),
+    users.find({ corner_access: "asked" }).sort({ corner_asked_at: 1 }).toArray(),
     role === "super" ? users.find({ corner_admin: true }).sort({ display_name: 1 }).toArray() : null,
   ]);
   const members = await Promise.all(
-    accounts.map(async (account) => {
+    candidates.filter(inCorner).map(async (account) => {
       const [tracker, plans] = await Promise.all([getTracker(account._id), listPlans(account._id)]);
       return {
         ...toPerson(account, role),
@@ -37,7 +38,10 @@ export const getOverview = async (role: CornerRole, today: string): Promise<Corn
       };
     }),
   );
-  return { members, admins: admins?.map((account) => toPerson(account, role)) ?? null };
+  const requests = asked
+    .filter((account) => !inCorner(account))
+    .map((account) => ({ ...toPerson(account, role), note: account.corner_note ?? null, asked_at: account.corner_asked_at }));
+  return { requests, members, admins: admins?.map((account) => toPerson(account, role)) ?? null };
 };
 
 /** What members write as a reason is for the super admin only. */
@@ -52,8 +56,8 @@ const withoutPlanReasons = ({ extend_reason: _, ...plan }: ReadingPlan): Reading
 const canEdit = (reader: CurrentUser, account: Doc) => reader.corner_role === "super" || (account._id !== reader.id && !isSuperAdmin(account));
 
 export const getMemberRecord = async (reader: CurrentUser, id: string): Promise<MemberRecord> => {
-  const account = (await isInCorner(id)) ? await (await col("users")).findOne({ _id: id }) : null;
-  if (!account) throw new HttpError(404, "This member is not in Billionaire's Corner.");
+  const account = await (await col("users")).findOne({ _id: id });
+  if (!account || !inCorner(account)) throw new HttpError(404, "This member is not in Billionaire's Corner.");
   const [tracker, plans, wealth, reports] = await Promise.all([getTracker(id), listPlans(id), getWealth(id), listReports(id)]);
   const isSuper = reader.corner_role === "super";
   return {
@@ -63,5 +67,27 @@ export const getMemberRecord = async (reader: CurrentUser, id: string): Promise<
     wealth,
     reports,
     can_edit: canEdit(reader, account),
+    can_remove: cornerRole(account) === null,
   };
+};
+
+/** Puts someone on the waiting list. Asking twice keeps their place. */
+export const askToJoin = async (user: CurrentUser, note: string | null) => {
+  if (user.in_corner) throw new HttpError(409, "You are already in Billionaire's Corner.");
+  const result = await (await col("users")).updateOne(
+    { _id: user.id, corner_access: { $nin: ["asked", "approved"] } },
+    { $set: { corner_access: "asked", corner_asked_at: now(), corner_note: note } },
+  );
+  return result.modifiedCount > 0;
+};
+
+/** Lets someone in, says no, or takes them out again. What they recorded stays. Answers with the account when that changed anything. */
+export const decideAccess = async (id: string, approved: boolean) => {
+  const users = await col("users");
+  const account = await users.findOne({ _id: id });
+  if (!account) throw new HttpError(404, "Member not found");
+  if (cornerRole(account)) throw new HttpError(400, "A leader of the Corner is always in it.");
+  const status = approved ? "approved" : "declined";
+  const result = await users.updateOne({ _id: id, corner_access: { $ne: status } }, { $set: { corner_access: status, updated_at: now() }, $unset: { corner_note: "", corner_asked_at: "" } });
+  return result.modifiedCount ? account : null;
 };

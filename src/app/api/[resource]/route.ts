@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { getCurrentUser } from "@/server/auth";
 import { col, newId, now, toPublic } from "@/server/db";
+import { alertTeam } from "@/server/alerts";
 import { clientIp, HttpError, rateLimit, readBody, route } from "@/server/http";
 import { requestTranscript, wakeListenerIfNeeded } from "@/server/recordings";
 import { canChange, filterFrom, refusal, resources } from "@/server/resources";
@@ -40,5 +41,7 @@ export const POST = route<Params>(async (request, { resource: name }) => {
   const doc = { _id: newId(), ...input, ...resource.stamp?.(user, input), created_at: now() };
   await (await col(name)).insertOne(doc);
   if (name === "messages") after(() => requestTranscript(doc._id).catch((error) => console.error("Asking for a transcript failed", error)));
-  return toPublic(doc, resource.hidden);
+  after(() => alertTeam(name, doc).catch((error) => console.error("Telling the team by email failed", error)));
+  const item = toPublic(doc, resource.hidden);
+  return resource.view ? resource.view(item, doc, user) : item;
 });

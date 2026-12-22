@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ChevronRight, Clapperboard, Download, MapPin, Phone, Search, Shield, ShieldOff } from "lucide-react";
+import { ChevronRight, Clapperboard, Download, MapPin, Phone, Search, Shield, ShieldOff, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import MemberSignIn from "@/components/MemberSignIn";
@@ -70,13 +70,14 @@ const downloadCsv = (members: Member[]) => {
 };
 
 const AdminUsers = () => {
-  const { user } = useAuth();
+  const { user, cornerRole } = useAuth();
   const queryClient = useQueryClient();
   const reducedMotion = useCalmMotion();
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [changingRole, setChangingRole] = useState<Member | null>(null);
+  const [deleting, setDeleting] = useState<Member | null>(null);
   // Fixed when the page opens, so the count does not drift while it is being read.
   const [weekAgo] = useState(() => Date.now() - WEEK);
 
@@ -109,6 +110,17 @@ const AdminUsers = () => {
     onError: (error) => toast.error(error.message),
   });
 
+  const deleteAccount = useMutation({
+    mutationFn: (member: Member) => unwrap(api.remove(`users/${member.user_id}`)),
+    onSuccess: (_, member) => {
+      queryClient.setQueryData<Member[]>(QUERY_KEY, (current) => current?.filter((item) => item.id !== member.id));
+      toast.success(`${nameOf(member)}'s account is deleted.`);
+      setDeleting(null);
+      setOpenId(null);
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
   const words = search.trim().toLowerCase();
   const found = data.filter(
     (member) =>
@@ -130,7 +142,7 @@ const AdminUsers = () => {
   return (
     <AdminPage
       title="Members"
-      intro="See everyone who has joined, help people sign in and choose who is an admin or on the media team."
+      intro="See everyone who has joined, help people sign in, delete accounts and choose who is an admin or on the media team."
       actions={
         <Button
           size="lg"
@@ -258,6 +270,11 @@ const AdminUsers = () => {
                   {open.is_admin ? "Remove as admin" : "Make an admin"}
                 </Button>
               )}
+              {open.user_id !== user?.id && (!open.is_admin || cornerRole === "super") && (
+                <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(open)}>
+                  <Trash2 /> Delete this account
+                </Button>
+              )}
             </>
           )}
         </DialogContent>
@@ -276,6 +293,16 @@ const AdminUsers = () => {
         confirmLabel={changingRole?.is_admin ? "Remove as admin" : "Make an admin"}
         onConfirm={() => changingRole && setRole.mutate(changingRole)}
         onClose={() => setChangingRole(null)}
+      />
+      <ConfirmDialog
+        open={deleting !== null}
+        destructive
+        busy={deleteAccount.isPending}
+        title={deleting ? `Delete ${nameOf(deleting)}'s account?` : ""}
+        description="This deletes their details, posts, registrations and everything they recorded, also in Billionaire's Corner. Gifts they told us about are kept. It can't be undone. We email them that it was deleted."
+        confirmLabel="Delete for good"
+        onConfirm={() => deleting && deleteAccount.mutate(deleting)}
+        onClose={() => setDeleting(null)}
       />
     </AdminPage>
   );

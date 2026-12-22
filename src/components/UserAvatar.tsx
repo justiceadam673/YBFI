@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Clapperboard, IdCard, LogOut, Megaphone, MessageCircleQuestion, UserRound, Users } from "lucide-react";
+import { CalendarPlus, Clapperboard, FileText, IdCard, Inbox, LogOut, Megaphone, MessageCircleQuestion, NotebookText, Send, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { usePageTransition } from "@/components/site/PageTransition";
@@ -14,8 +14,12 @@ import { adminLinks, mediaLink } from "@/lib/navigation";
 const adminIcons: Record<string, typeof Users> = {
   "/admin-programs": CalendarPlus,
   "/admin-participants": IdCard,
+  "/admin-inbox": Inbox,
   "/admin-qa": MessageCircleQuestion,
   "/admin-announcements": Megaphone,
+  "/admin-outreach": Send,
+  "/admin-letters": FileText,
+  "/admin-manual": NotebookText,
   "/admin-users": Users,
 };
 

@@ -13,7 +13,7 @@ import { TransitionLink } from "@/components/site/PageTransition";
 import { useAuth } from "@/hooks/useAuth";
 import { useSignedIn } from "@/hooks/useSignedIn";
 import { coverScale, flamePath } from "@/lib/flame";
-import { adminLinks, mainLinks, mediaLink, menuGroups, WHATSAPP_GROUP } from "@/lib/navigation";
+import { adminLinks, mainLinks, mediaLink, menuGroups, supportLink, WHATSAPP_GROUP } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const tabIcons = [House, BookOpen, HandHeart, Headphones];
@@ -157,13 +157,18 @@ const Navbar = ({ signedIn: known }: { signedIn?: boolean }) => {
                 </button>
               </>
             ) : (
-              <TransitionLink
-                href="/auth"
-                label="Welcome"
-                className="rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground"
-              >
-                Sign in
-              </TransitionLink>
+              <>
+                <TransitionLink href={supportLink.path} label={supportLink.name} className="rounded-full px-3 py-2.5 font-semibold hover:bg-secondary sm:px-5">
+                  Give
+                </TransitionLink>
+                <TransitionLink
+                  href="/auth"
+                  label="Welcome"
+                  className="whitespace-nowrap rounded-full bg-primary px-4 py-2.5 font-semibold text-primary-foreground sm:px-5"
+                >
+                  Sign in
+                </TransitionLink>
+              </>
             )}
           </div>
         </div>

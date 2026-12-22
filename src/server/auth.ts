@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { col, newId, now, type Doc } from "./db";
 import { HttpError } from "./http";
@@ -20,6 +21,8 @@ export type CurrentUser = {
   is_media: boolean;
   /** What they may do with other members' records in Billionaire's Corner. */
   corner_role: CornerRole | null;
+  /** May open Billionaire's Corner: approved by its leaders, or one of them. */
+  in_corner: boolean;
 };
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -68,17 +71,21 @@ export const getAccount = cache(async (): Promise<Doc | null> => {
   return (await col("users")).findOne({ _id: session.user_id });
 });
 
+const superAdminEmail = () => process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase() || null;
+
 /** The one account named in the SUPER_ADMIN_EMAIL setting. Emails are unique and members can't change theirs. */
-export const isSuperAdmin = (account: Doc) => {
-  const email = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
-  return Boolean(email) && account.email === email;
-};
+export const isSuperAdmin = (account: Doc) => superAdminEmail() !== null && account.email === superAdminEmail();
+
+/** Finds that account in a search with $or. */
+export const superAdminFilter = () => (superAdminEmail() ? [{ email: superAdminEmail() }] : []);
 
 export const isAdmin = (account: Doc) => account.role === "admin" || isSuperAdmin(account);
 
 export const isMedia = (account: Doc) => isAdmin(account) || account.media_team === true;
 
 export const cornerRole = (account: Doc): CornerRole | null => (isSuperAdmin(account) ? "super" : account.corner_admin === true ? "admin" : null);
+
+export const inCorner = (account: Doc) => cornerRole(account) !== null || account.corner_access === "approved";
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const account = await getAccount();
@@ -91,6 +98,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     role: isAdmin(account) ? "admin" : "user",
     is_media: isMedia(account),
     corner_role: cornerRole(account),
+    in_corner: inCorner(account),
   };
 }
 
@@ -109,6 +117,21 @@ export async function requireAdmin(): Promise<CurrentUser> {
 export async function requireMedia(): Promise<CurrentUser> {
   const user = await requireUser();
   if (!user.is_media) throw new HttpError(403, "Only the media team can do this.");
+  return user;
+}
+
+/** Someone who was let into Billionaire's Corner. Everything members do there needs this. */
+export async function requireCornerMember(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!user.in_corner) throw new HttpError(403, "Billionaire's Corner is only open to approved members.");
+  return user;
+}
+
+/** The same for a page: everyone else is sent to where they can ask to join. */
+export async function cornerPageUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/auth");
+  if (!user.in_corner) redirect("/billionaires-corner/join");
   return user;
 }
 
@@ -149,7 +172,7 @@ export async function redeemResetToken(token: string, password: string) {
   return reset.user_id as string;
 }
 
-export async function createUser(input: { email: string; password: string; display_name: string }) {
+export async function createUser(input: { email: string; password: string; display_name: string; phone: string | null }) {
   const created = now();
   const user = {
     _id: newId(),
@@ -159,7 +182,7 @@ export async function createUser(input: { email: string; password: string; displ
     display_name: input.display_name,
     avatar_url: null,
     bio: null,
-    phone: null,
+    phone: input.phone,
     location: null,
     created_at: created,
     updated_at: created,
