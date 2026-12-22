@@ -86,7 +86,7 @@ const Heading = ({ id, children }: { id: string; children: string }) => (
 );
 
 const Record = ({ record, today, isSuper }: { record: MemberRecord; today: string; isSuper: boolean }) => {
-  const { person, tracker, plans, wealth, can_edit: canEdit } = record;
+  const { person, tracker, plans, wealth, reports, can_edit: canEdit } = record;
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
@@ -259,6 +259,29 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="mt-16" aria-labelledby="member-reports">
+        <Heading id="member-reports">Reports on the manual</Heading>
+        {reports.length === 0 ? (
+          <p className="mt-6 text-lg">They have not written any.</p>
+        ) : (
+          <ol className="mt-6 max-h-[42rem] divide-y overflow-y-auto border-y">
+            {reports.map((report) => (
+              <li key={report.chapter_id} className="space-y-3 py-5">
+                <div>
+                  <h3 className="text-xl font-extrabold [overflow-wrap:anywhere]">{report.title}</h3>
+                  <p className="text-muted-foreground">{formatDay(report.updated_at)}</p>
+                </div>
+                <p className="whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere]">{report.learned}</p>
+                <p className="whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere]">
+                  <strong>What they will do: </strong>
+                  {report.action}
+                </p>
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
 
       <div className="mt-16 grid gap-14 lg:grid-cols-2 lg:gap-20">

@@ -19,7 +19,7 @@ export const CornerFrame = ({ title, intro, actions, children }: CornerFrameProp
   const pathname = usePathname();
   const { cornerRole } = useAuth();
   const pages = cornerRole ? [...cornerLinks, cornerMembersLink] : cornerLinks;
-  const isCurrent = (path: string) => pathname === path || (path === cornerMembersLink.path && pathname.startsWith(`${path}/`));
+  const isCurrent = (path: string) => pathname === path || (path !== cornerLinks[0].path && pathname.startsWith(`${path}/`));
   const links = useRef<HTMLElement>(null);
   // On a phone the links don't all fit, so bring the current one into view.
   useEffect(() => {

@@ -37,6 +37,10 @@ Each admin signs in with their own account; there are no shared passwords. To ma
 
 The super admin is the account whose email is in `SUPER_ADMIN_EMAIL`. In `/billionaires-corner/members` they see and correct everything members record, and choose the admins of the Corner, who do the same but never see reasons or notes and can't correct their own record. Other admins see none of it, so they can't make password links for members of the Corner. `src/server/corner.ts` decides what each role gets; `WHO_CAN_SEE` in `src/lib/corner.ts` is what members are told, so change both together.
 
+## The learning manual
+
+Admins turn teachings into chapters at `/admin-manual`, and members of the Corner read them at `/billionaires-corner/manual`. `transcripts` holds what software heard in a recording; a chapter in `manual_chapters` starts from it and keeps its own corrected copy, so people must read a text before members do. In each subject (`SUBJECTS` in `src/lib/manual.ts`) the next chapter opens when the member's report on the one before is written. Never put a transcript in this repository: it is public, and the recordings name members.
+
 ## Letters
 
 Admins turn any letter into a YBFI letter at `/admin-letters`. Letters are never stored; only the contact details at the foot are, in the `settings` collection. `src/lib/letterDesign.ts` holds the sizes and colours that the PDF and the Word file share. The top of the page is a picture, `public/letter/header.png`, made from `design/letter-header.html`. The Archivo files in `public/letter` have extra joined glyphs for Yoruba letters with both a dot and an accent.
