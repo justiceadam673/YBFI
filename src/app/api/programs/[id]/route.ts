@@ -22,13 +22,14 @@ export const PATCH = route<{ id: string }>(async (request, { id }) => {
   return toPublic({ ...before, ...changes }, ["created_by"]);
 });
 
-/** Removes a program together with its registrations. */
+/** Removes a program nobody is registered for. One with registrations can only be hidden, so people's records and tags never go with it. */
 export const DELETE = route<{ id: string }>(async (_request, { id }) => {
   await requireAdmin();
+  const registered = await (await col("program_registrations")).countDocuments({ program_id: id });
+  if (registered) {
+    throw new HttpError(409, `${registered} ${registered === 1 ? "person is" : "people are"} registered for this programme, so it can't be deleted. Hide it instead.`);
+  }
   const program = await (await col("programs")).findOneAndDelete({ _id: id });
   if (!program) throw new HttpError(404, "Program not found");
-  const registrations = await col("program_registrations");
-  const photos = await registrations.find({ program_id: id }, { projection: { photo_url: 1 } }).toArray();
-  await registrations.deleteMany({ program_id: id });
-  await deleteFiles(program.image_url, ...photos.map((r) => r.photo_url));
+  await deleteFiles(program.image_url);
 });

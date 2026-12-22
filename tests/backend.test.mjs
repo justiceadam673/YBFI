@@ -290,8 +290,12 @@ test("members can't approve themselves; admins can approve, notify and remove", 
   await ada.json("DELETE", `registrations/${mine.id}`, undefined, 403);
   await admin.json("DELETE", `registrations/${mine.id}`);
   await ada.json("POST", "registrations", form(program));
+  // A programme never takes people's registrations with it.
+  await admin.json("DELETE", `programs/${program.id}`, undefined, 409);
+  const kept = await admin.json("GET", `registrations?program_id=${program.id}`);
+  assert.equal(kept.length, 3);
+  for (const { id } of kept) await admin.json("DELETE", `registrations/${id}`);
   await admin.json("DELETE", `programs/${program.id}`);
-  assert.equal((await admin.json("GET", `registrations?program_id=${program.id}`)).length, 0);
 });
 
 test("files: rules, pieces, ranges and clean-up", async () => {

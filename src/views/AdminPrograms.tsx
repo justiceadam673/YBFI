@@ -112,10 +112,15 @@ const ProgramCard = ({ program, busy, onPeople, onEdit, onToggle, onOpenNow, onR
                 {program.is_active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 {program.is_active ? "Hide from the site" : "Show on the site"}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={onRemove} className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
-                <Trash2 className="h-4 w-4" /> Delete programme
-              </DropdownMenuItem>
+              {/* A programme with registrations can only be hidden. */}
+              {count === 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={onRemove} className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
+                    <Trash2 className="h-4 w-4" /> Delete programme
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -297,11 +302,7 @@ const AdminPrograms = () => {
         destructive
         busy={remove.isPending}
         title={`Delete ${removing?.title ?? "this programme"}?`}
-        description={
-          removing?.registration_count
-            ? `This also deletes ${removing.registration_count} ${removing.registration_count === 1 ? "registration" : "registrations"} and their tags. You can't undo this. To keep them, hide the programme instead.`
-            : "You can't undo this."
-        }
+        description="You can't undo this."
         confirmLabel="Delete programme"
         onConfirm={() => removing && remove.mutate(removing)}
         onClose={close}
