@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
@@ -39,13 +38,12 @@ const ResetPassword = () => {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-6">
-      <Card className="w-full max-w-md shadow-elevated">
-        <CardHeader className="text-center">
-          <CardTitle className="font-display text-2xl">Choose a new password</CardTitle>
-          <CardDescription>{token ? "Use at least 8 characters." : "This link is incomplete. Please open the full link you were sent."}</CardDescription>
-        </CardHeader>
+      <div className="w-full max-w-md">
+        <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl">Choose a new password</h1>
+        <p className="mb-8 mt-2 text-muted-foreground">
+          {token ? "Use at least 8 characters." : "This link is incomplete. Please open the full link you were sent."}
+        </p>
         {token && (
-          <CardContent>
             <form onSubmit={save} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="new-password">New password</Label>
@@ -60,9 +58,8 @@ const ResetPassword = () => {
                 Save password
               </Button>
             </form>
-          </CardContent>
         )}
-      </Card>
+      </div>
     </main>
   );
 };

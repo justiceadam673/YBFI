@@ -3,3 +3,24 @@ export const isDeadlinePassed = (day: string, at = Date.now()) => Date.parse(`${
 
 /** Today's date in Nigeria as yyyy-MM-dd, moved by a number of days. */
 export const nigeriaDay = (offset = 0, at = Date.now()) => new Date(at + 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+
+const dayParts = (day: string) => {
+  const date = new Date(`${day.slice(0, 10)}T12:00:00Z`);
+  const part = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+  return { day: part({ day: "numeric" }), month: part({ month: "short" }), year: part({ year: "numeric" }) };
+};
+
+/** A stored yyyy-MM-dd day as "4 Jan 2027", the same in every time zone. */
+export const formatDay = (day: string) => {
+  const { day: number, month, year } = dayParts(day);
+  return `${number} ${month} ${year}`;
+};
+
+/** Two stored days as "4 to 8 Jan 2027", leaving out what they share. */
+export const formatDayRange = (start: string, end?: string | null) => {
+  if (!end || end === start) return formatDay(start);
+  const from = dayParts(start);
+  const to = dayParts(end);
+  if (from.year !== to.year) return `${formatDay(start)} to ${formatDay(end)}`;
+  return from.month === to.month ? `${from.day} to ${formatDay(end)}` : `${from.day} ${from.month} to ${formatDay(end)}`;
+};

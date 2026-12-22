@@ -1,282 +1,81 @@
 "use client";
 
-import { uploadFile } from "@/lib/api";
-import { useState, useRef } from 'react';
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from '@/hooks/useAuth';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { toast } from '@/hooks/use-toast';
-import {
-  LogOut,
-  Settings,
-  Shield,
-  Loader2,
-  Camera,
-  Upload,
-} from 'lucide-react';
+import { CalendarPlus, IdCard, LogOut, Megaphone, MessageCircleQuestion, UserRound, Users } from "lucide-react";
+import { toast } from "sonner";
+import { PersonPhoto } from "@/components/site/PersonPhoto";
+import { usePageTransition } from "@/components/site/PageTransition";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/useAuth";
+import { adminLinks } from "@/lib/navigation";
+
+const adminIcons: Record<string, typeof Users> = {
+  "/admin-programs": CalendarPlus,
+  "/admin-participants": IdCard,
+  "/admin-qa": MessageCircleQuestion,
+  "/admin-announcements": Megaphone,
+  "/admin-users": Users,
+};
 
 const UserAvatar = () => {
   const router = useRouter();
-  const { user, profile, isAdmin, signOut, updateProfile, isLoading } = useAuth();
-  const [showProfileDialog, setShowProfileDialog] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [editForm, setEditForm] = useState({
-    display_name: profile?.display_name || '',
-    bio: profile?.bio || '',
-    phone: profile?.phone || '',
-    location: profile?.location || '',
-  });
+  const goTo = usePageTransition();
+  const { user, profile, isAdmin, signOut, isLoading } = useAuth();
 
-  if (isLoading) {
-    return (
-      <div className="w-9 h-9 rounded-full bg-muted animate-pulse" />
-    );
-  }
-
+  if (isLoading) return <div className="h-11 w-11 animate-pulse rounded-full bg-muted" />;
   if (!user) {
     return (
-      <Link href="/auth">
-        <Button variant="outline" size="sm" className="transition-smooth">
-          Sign In
-        </Button>
-      </Link>
+      <Button asChild variant="outline">
+        <Link href="/auth">Sign in</Link>
+      </Button>
     );
   }
 
-  const getInitials = (name: string | null | undefined) => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-  };
-
-  const handleSignOut = async () => {
+  const name = profile?.display_name || "Member";
+  const leave = async () => {
     await signOut();
-    router.push('/');
-    toast({ title: 'Signed out successfully' });
-  };
-
-  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !user) return;
-
-    // Validate file type
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!validTypes.includes(file.type)) {
-      toast({ 
-        title: 'Invalid file type', 
-        description: 'Please upload a JPG, PNG, or WebP image.',
-        variant: 'destructive' 
-      });
-      return;
-    }
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ 
-        title: 'File too large', 
-        description: 'Please upload an image smaller than 5MB.',
-        variant: 'destructive' 
-      });
-      return;
-    }
-
-    setIsUploading(true);
-
-    try {
-      const { data: url, error: uploadError } = await uploadFile(file, 'avatar');
-      if (uploadError) throw uploadError;
-
-      const { error: updateError } = await updateProfile({ avatar_url: url });
-      if (updateError) throw updateError;
-
-      toast({ title: 'Avatar updated successfully!' });
-    } catch (error: any) {
-      console.error('Avatar upload error:', error);
-      toast({ 
-        title: 'Upload failed', 
-        description: error.message,
-        variant: 'destructive' 
-      });
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    setIsSaving(true);
-    const { error } = await updateProfile(editForm);
-    setIsSaving(false);
-
-    if (error) {
-      toast({ title: 'Failed to update profile', variant: 'destructive' });
-    } else {
-      toast({ title: 'Profile updated successfully' });
-      setShowProfileDialog(false);
-    }
+    router.push("/");
+    toast.success("You are signed out.");
   };
 
   return (
-    <>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={handleAvatarUpload}
-        className="hidden"
-      />
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button 
-            variant="ghost" 
-            className="relative h-9 w-9 rounded-full p-0 ring-2 ring-primary/20 hover:ring-primary/40 transition-all"
-          >
-            <Avatar className="h-9 w-9">
-              <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.display_name || 'User'} />
-              <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
-                {getInitials(profile?.display_name)}
-              </AvatarFallback>
-            </Avatar>
-            {isAdmin && (
-              <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-accent rounded-full flex items-center justify-center ring-2 ring-background">
-                <Shield className="h-2 w-2 text-accent-foreground" />
-              </span>
-            )}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-56" align="end" forceMount>
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">{profile?.display_name || 'User'}</p>
-              <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
-            </div>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => {
-            setEditForm({
-              display_name: profile?.display_name || '',
-              bio: profile?.bio || '',
-              phone: profile?.phone || '',
-              location: profile?.location || '',
-            });
-            setShowProfileDialog(true);
-          }}>
-            <Settings className="mr-2 h-4 w-4" />
-            Edit Profile
-          </DropdownMenuItem>
-          {isAdmin && (
-            <DropdownMenuItem onClick={() => router.push('/admin-users')}>
-              <Shield className="mr-2 h-4 w-4" />
-              Manage Users
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
-            <LogOut className="mr-2 h-4 w-4" />
-            Sign Out
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <Dialog open={showProfileDialog} onOpenChange={setShowProfileDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-display">Edit Profile</DialogTitle>
-            <DialogDescription>Update your profile information</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            {/* Avatar Upload */}
-            <div className="flex justify-center">
-              <div className="relative group">
-                <Avatar className="h-24 w-24">
-                  <AvatarImage src={profile?.avatar_url || undefined} />
-                  <AvatarFallback className="bg-primary text-primary-foreground text-2xl">
-                    {getInitials(editForm.display_name)}
-                  </AvatarFallback>
-                </Avatar>
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploading}
-                  className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                >
-                  {isUploading ? (
-                    <Loader2 className="h-6 w-6 text-white animate-spin" />
-                  ) : (
-                    <Camera className="h-6 w-6 text-white" />
-                  )}
-                </button>
-              </div>
-            </div>
-            <p className="text-center text-xs text-muted-foreground">
-              Click to upload a new photo
-            </p>
-
-            <div className="space-y-2">
-              <Label htmlFor="display_name">Display Name</Label>
-              <Input
-                id="display_name"
-                value={editForm.display_name}
-                onChange={(e) => setEditForm({ ...editForm, display_name: e.target.value })}
-                placeholder="Your name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="bio">Bio</Label>
-              <Textarea
-                id="bio"
-                value={editForm.bio}
-                onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
-                placeholder="A short bio about yourself"
-                rows={3}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
-              <Input
-                id="phone"
-                value={editForm.phone}
-                onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                placeholder="+234 XXX XXX XXXX"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="location">Location</Label>
-              <Input
-                id="location"
-                value={editForm.location}
-                onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
-                placeholder="City, Country"
-              />
-            </div>
-            <Button onClick={handleSaveProfile} className="w-full" disabled={isSaving}>
-              {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Save Changes
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Your account"
+        className="rounded-full outline-none ring-offset-2 ring-offset-background transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:scale-110 data-[state=open]:ring-4 data-[state=open]:ring-flame"
+      >
+        <PersonPhoto name={name} photo={profile?.avatar_url} className="h-11 w-11 rounded-full text-sm" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-72">
+        <div className="menu-item mb-1 rounded-2xl bg-brand p-4 text-white">
+          <PersonPhoto name={name} photo={profile?.avatar_url} className="h-16 w-16 bg-flame text-xl text-flame-foreground" />
+          <p className="mt-3 text-xl font-extrabold leading-tight [overflow-wrap:anywhere]">{name}</p>
+          <p className="mt-1 truncate text-sm">{user.email}</p>
+        </div>
+        <DropdownMenuItem onSelect={() => goTo("/profile", "Profile")}>
+          <UserRound className="h-5 w-5" /> Profile
+        </DropdownMenuItem>
+        {isAdmin && (
+          <>
+            <DropdownMenuSeparator />
+            {adminLinks.map((link) => {
+              const Icon = adminIcons[link.path];
+              return (
+                <DropdownMenuItem key={link.path} onSelect={() => goTo(link.path, link.name)}>
+                  {Icon && <Icon className="h-5 w-5" />} {link.name}
+                </DropdownMenuItem>
+              );
+            })}
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={leave} className="text-destructive dark:text-red-400 focus:bg-destructive dark:focus:text-destructive-foreground focus:text-destructive-foreground">
+          <LogOut className="h-5 w-5" /> Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 

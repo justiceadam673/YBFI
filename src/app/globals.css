@@ -181,11 +181,11 @@
 
   /* Glass morphism effect */
   .glass {
-    @apply bg-background/80 backdrop-blur-xl border border-border/50;
+    @apply bg-card;
   }
 
   .glass-card {
-    @apply bg-card/90 backdrop-blur-lg border border-border/30 shadow-soft;
+    @apply bg-card;
   }
 
   /* Elegant text styles */
@@ -263,6 +263,10 @@
     background-color: hsl(234 86% 45%);
   }
 
+  .bg-ink {
+    background-color: hsl(234 55% 9%);
+  }
+
   .text-brand {
     color: hsl(234 86% 45%);
   }
@@ -280,11 +284,60 @@
   }
 }
 
+/* Drop-down menus: the panel springs out of its button, then the choices follow one by one. */
+.menu-panel {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-select-content-transform-origin, top));
+  box-shadow: 0 24px 60px -12px hsl(234 55% 9% / 0.35);
+}
+
+.dark .menu-panel {
+  outline: 1px solid hsl(var(--border));
+}
+
+.menu-panel[data-state="open"] {
+  animation: menu-open 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.menu-panel[data-state="closed"] {
+  animation: menu-close 0.18s ease-in forwards;
+}
+
+.menu-panel[data-state="open"] .menu-item {
+  animation: menu-item 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(0.04s + min(var(--menu-index, 7), 7) * 0.035s);
+}
+
+.menu-item {
+  transition: background-color 0.2s, color 0.2s, padding 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.menu-item:nth-child(1) { --menu-index: 0; }
+.menu-item:nth-child(2) { --menu-index: 1; }
+.menu-item:nth-child(3) { --menu-index: 2; }
+.menu-item:nth-child(4) { --menu-index: 3; }
+.menu-item:nth-child(5) { --menu-index: 4; }
+.menu-item:nth-child(6) { --menu-index: 5; }
+.menu-item:nth-child(7) { --menu-index: 6; }
+
+@keyframes menu-open {
+  from { opacity: 0; transform: scale(0.6, 0.3); }
+}
+
+@keyframes menu-close {
+  to { opacity: 0; transform: scale(0.92, 0.8); }
+}
+
+/* From above, not below: a choice that starts below the panel makes the list look scrollable. */
+@keyframes menu-item {
+  from { opacity: 0; transform: translateY(-20px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

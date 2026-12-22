@@ -1,17 +1,20 @@
 "use client";
 
-import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-import { api } from "@/lib/api";
-import { useState, useEffect } from "react";
-import { Megaphone, Trash2, Sparkles, Plus } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { toast } from "@/hooks/use-toast";
+import { type FormEvent, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { Megaphone, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
+import { AdminPage } from "@/components/site/AdminPage";
+import { ConfirmDialog } from "@/components/site/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useCalmMotion } from "@/hooks/useCalmMotion";
+import { api } from "@/lib/api";
+import { unwrap } from "@/lib/community";
 
 interface Announcement {
   id: string;
@@ -20,157 +23,145 @@ interface Announcement {
   created_at: string;
 }
 
+const QUERY_KEY = ["admin-announcements"];
+
 const AdminAnnouncements = () => {
+  const queryClient = useQueryClient();
+  const reducedMotion = useCalmMotion();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [deleting, setDeleting] = useState<Announcement | null>(null);
 
-  useEffect(() => {
-    fetchAnnouncements();
-  }, []);
+  const { data = [], isPending, isError, refetch } = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: () => unwrap(api.get<Announcement[]>("announcements")),
+    refetchInterval: 20_000,
+  });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+  const showError = (error: Error) => toast.error(error.message);
 
-  const fetchAnnouncements = async () => {
-    const { data } = await api.get('announcements');
-
-    if (data) setAnnouncements(data);
-  };
-
-  useLiveRefresh(() => fetchAnnouncements());
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !content.trim()) {
-      toast({ title: "Please fill in all fields", variant: "destructive" });
-      return;
-    }
-
-    const { error } = await api.post('announcements', { title: title.trim(), content: content.trim() });
-
-    if (error) {
-      toast({ title: "Error creating announcement", variant: "destructive" });
-    } else {
-      toast({ title: "Announcement created successfully" });
+  const publish = useMutation({
+    mutationFn: () => unwrap(api.post("announcements", { title: title.trim(), content: content.trim() })),
+    onSuccess: () => {
+      toast.success("Your announcement is live.");
       setTitle("");
       setContent("");
-      fetchAnnouncements();
-    }
-  };
+      return refresh();
+    },
+    onError: showError,
+  });
 
-  const handleDelete = async (id: string) => {
-    const { error } = await api.remove(`announcements/${id}`);
+  const remove = useMutation({
+    mutationFn: (announcement: Announcement) => unwrap(api.remove(`announcements/${announcement.id}`)),
+    onSuccess: () => {
+      toast.success("Announcement deleted.");
+      setDeleting(null);
+      return refresh();
+    },
+    onError: showError,
+  });
 
-    if (error) {
-      toast({ title: "Error deleting announcement", variant: "destructive" });
-    } else {
-      toast({ title: "Announcement deleted" });
-      fetchAnnouncements();
-    }
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    publish.mutate();
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section className="relative py-16 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-accent/5 to-secondary/10" />
-          <div className="absolute top-10 right-20 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float" />
-          
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6 animate-fade-in">
-                <Sparkles className="w-4 h-4" />
-                Admin Panel
-              </div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-4 animate-fade-in">
-                Manage <span className="text-gradient">Announcements</span>
-              </h1>
-              <p className="text-lg text-muted-foreground animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                Create and manage announcements that will appear on the home page
-              </p>
+    <AdminPage title="Announcements" intro="Write the news that everyone sees on the home page.">
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <form onSubmit={submit} className="space-y-5 rounded-3xl bg-brand p-6 text-white sm:p-8 lg:sticky lg:top-24">
+          <h2 className="text-3xl font-extrabold leading-tight">Write an announcement</h2>
+          <div className="space-y-2">
+            <Label htmlFor="announcement-title">Title</Label>
+            <Input
+              id="announcement-title"
+              required
+              maxLength={200}
+              className="text-foreground"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="announcement-content">Message</Label>
+            <Textarea
+              id="announcement-content"
+              required
+              rows={6}
+              className="text-foreground"
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+            />
+          </div>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full bg-flame text-flame-foreground hover:bg-flame/85"
+            disabled={publish.isPending}
+          >
+            <Megaphone /> {publish.isPending ? "Publishing..." : "Publish"}
+          </Button>
+        </form>
+
+        <section>
+          <h2 className="text-3xl font-extrabold leading-tight">On the site now</h2>
+          {isPending ? (
+            <p className="py-10 text-lg text-muted-foreground">Loading announcements...</p>
+          ) : isError ? (
+            <div className="py-10">
+              <p className="text-lg">We could not load the announcements.</p>
+              <Button className="mt-4" onClick={() => refetch()}>
+                Try again
+              </Button>
             </div>
-          </div>
+          ) : data.length === 0 ? (
+            <p className="py-10 text-lg text-muted-foreground">Nothing is published yet.</p>
+          ) : (
+            <ul className="mt-6 space-y-4">
+              <AnimatePresence initial={false} mode="popLayout">
+                {data.map((announcement) => (
+                  <motion.li
+                    key={announcement.id}
+                    layout={!reducedMotion}
+                    initial={reducedMotion ? false : { opacity: 0, y: -40 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    className="rounded-3xl bg-card p-6"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <h3 className="text-xl font-bold leading-tight [overflow-wrap:anywhere]">{announcement.title}</h3>
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="shrink-0"
+                        aria-label={`Delete ${announcement.title}`}
+                        onClick={() => setDeleting(announcement)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{announcement.content}</p>
+                    <p className="mt-4 text-sm text-muted-foreground">{format(new Date(announcement.created_at), "d MMMM yyyy")}</p>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
         </section>
+      </div>
 
-        {/* Content */}
-        <section className="py-12 container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            {/* Create Form */}
-            <Card className="glass-card border-border/50 shadow-elegant mb-12 overflow-hidden">
-              <CardContent className="pt-8 pb-8 px-6 md:px-8">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <Plus className="w-6 h-6 text-primary" />
-                  </div>
-                  <h2 className="text-2xl font-bold">Create New Announcement</h2>
-                </div>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <Input
-                    placeholder="Announcement Title"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="border-border/50 focus:border-primary"
-                  />
-                  <Textarea
-                    placeholder="Announcement Content"
-                    rows={4}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    className="border-border/50 focus:border-primary"
-                  />
-                  <Button type="submit" className="w-full gap-2 shadow-elegant hover:shadow-gold transition-all">
-                    <Megaphone className="w-4 h-4" />
-                    Publish Announcement
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-
-            {/* Announcements List */}
-            {announcements.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-                  <Megaphone className="w-6 h-6 text-primary" />
-                  All Announcements ({announcements.length})
-                </h2>
-                <div className="space-y-4">
-                  {announcements.map((announcement, index) => (
-                    <Card 
-                      key={announcement.id} 
-                      className="glass-card border-border/50 hover:shadow-elegant transition-all animate-fade-in"
-                      style={{ animationDelay: `${index * 0.1}s` }}
-                    >
-                      <CardContent className="pt-6">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1">
-                            <h3 className="font-bold text-lg mb-2">{announcement.title}</h3>
-                            <p className="text-muted-foreground mb-3">{announcement.content}</p>
-                            <p className="text-sm text-muted-foreground flex items-center gap-1">
-                              Posted on {format(new Date(announcement.created_at), "PPP")}
-                            </p>
-                          </div>
-                          <Button
-                            variant="destructive"
-                            size="icon"
-                            onClick={() => handleDelete(announcement.id)}
-                            className="hover:shadow-md transition-all"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
+      <ConfirmDialog
+        open={deleting !== null}
+        destructive
+        busy={remove.isPending}
+        title={`Delete "${deleting?.title ?? ""}"?`}
+        description="It disappears from the home page for everyone. You can't undo this."
+        confirmLabel="Delete announcement"
+        onConfirm={() => deleting && remove.mutate(deleting)}
+        onClose={() => setDeleting(null)}
+      />
+    </AdminPage>
   );
 };
 

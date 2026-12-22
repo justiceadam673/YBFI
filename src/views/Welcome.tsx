@@ -50,7 +50,7 @@ const pillars: Pillar[] = [
     scripture: "3 John 1:2",
     image: "/images/gallery/youth-outdoor-3.jpg",
     alt: "Young women smiling as they walk along a sunny path",
-    colours: "bg-[hsl(234_55%_9%)] text-white",
+    colours: "bg-ink text-white",
   },
 ];
 

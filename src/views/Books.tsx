@@ -1,21 +1,23 @@
 "use client";
 
-import { api, uploadFile } from "@/lib/api";
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
-import Navbar from "@/components/Navbar";
-import { PageHeading } from "@/components/site/PageHeading";
-import Footer from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { toast } from "sonner";
-import { Download, BookOpen, Upload, MessageSquare, Star } from "lucide-react";
+import { type FormEvent, useState } from "react";
 import dynamic from "next/dynamic";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { BookOpen, BookPlus, ChevronLeft, ChevronRight, Download, Star } from "lucide-react";
+import { toast } from "sonner";
+import { PageFrame } from "@/components/site/PageFrame";
+import { PersonPhoto } from "@/components/site/PersonPhoto";
+import { Rise } from "@/components/site/Rise";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/hooks/useAuth";
+import { api, uploadFile } from "@/lib/api";
+import { unwrap } from "@/lib/community";
+import { cn } from "@/lib/utils";
 
 const PdfPage = dynamic(() => import("@/components/PdfPage"), { ssr: false });
 
@@ -23,506 +25,276 @@ interface Book {
   id: string;
   title: string;
   author: string;
-  description: string;
   cover_image_url: string;
   file_url: string;
+}
+
+interface Review {
+  id: string;
+  user_name: string;
+  review: string;
+  rating: number | null;
   created_at: string;
 }
 
-const Books = () => {
-  const { user, profile, isAdmin } = useAuth();
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
+const BOOKS_KEY = ["books"];
+const STARS = [1, 2, 3, 4, 5];
+
+const AddBook = ({ onDone }: { onDone: () => void }) => {
+  const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
-  const [coverImage, setCoverImage] = useState<File | null>(null);
-  const [bookFile, setBookFile] = useState<File | null>(null);
-  const [coverPreview, setCoverPreview] = useState<string>("");
-  const [readingBook, setReadingBook] = useState<Book | null>(null);
-  const [numPages, setNumPages] = useState<number | null>(null);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [reviewingBook, setReviewingBook] = useState<Book | null>(null);
-  const [reviewName, setReviewName] = useState("");
-  const [reviewText, setReviewText] = useState("");
-  const [reviewRating, setReviewRating] = useState(5);
-  const queryClient = useQueryClient();
+  const [cover, setCover] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState(0);
 
-  const getUserDisplayName = () => {
-    if (profile?.display_name) return profile.display_name;
-    if (user?.email) return user.email.split('@')[0];
-    return "";
-  };
-
-  // Generate initials from name
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  // Generate consistent color based on name
-  const getAvatarColor = (name: string) => {
-    const colors = [
-      'from-primary to-primary/70',
-      'from-accent to-accent/70',
-      'from-blue-500 to-blue-400',
-      'from-purple-500 to-purple-400',
-      'from-pink-500 to-pink-400',
-      'from-indigo-500 to-indigo-400',
-      'from-teal-500 to-teal-400',
-      'from-orange-500 to-orange-400',
-    ];
-    const index = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return colors[index % colors.length];
-  };
-
-  const { data: books, isLoading } = useQuery({
-    queryKey: ["books"],
-    queryFn: async () => {
-      const { data, error } = await api.get("books");
-      if (error) throw error;
-      return data as Book[];
-    },
-  });
-
-  const { data: reviews } = useQuery({
-    queryKey: ["reviews", reviewingBook?.id],
-    queryFn: async () => {
-      if (!reviewingBook) return [];
-      const { data, error } = await api.get(`book_reviews?book_id=${reviewingBook.id}`);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!reviewingBook,
-  });
-
-  const uploadMutation = useMutation({
+  const upload = useMutation({
     mutationFn: async () => {
-      if (!coverImage || !bookFile) {
-        throw new Error("Please select both cover image and book file");
-      }
-
-      const { data: coverUrl, error: coverError } = await uploadFile(coverImage, "book-cover");
-      if (coverError) throw coverError;
-
-      const { data: fileUrl, error: fileError } = await uploadFile(bookFile, "book-file");
-      if (fileError) throw fileError;
-
-      const { error: dbError } = await api.post("books", {
-        title,
-        author,
-        cover_image_url: coverUrl,
-        file_url: fileUrl,
-      });
-
-      if (dbError) throw dbError;
+      if (!cover || !file) throw new Error("Please choose the cover and the PDF.");
+      const cover_image_url = await unwrap(uploadFile(cover, "book-cover"));
+      const file_url = await unwrap(uploadFile(file, "book-file", { onProgress: setProgress }));
+      return unwrap(api.post("books", { title: title.trim(), author: author.trim(), cover_image_url, file_url }));
     },
     onSuccess: () => {
-      toast.success("Book uploaded successfully!");
-      queryClient.invalidateQueries({ queryKey: ["books"] });
-      setIsUploadOpen(false);
-      setTitle("");
-      setAuthor("");
-      setCoverImage(null);
-      setBookFile(null);
-      setCoverPreview("");
+      toast.success("The book is in the library.");
+      queryClient.invalidateQueries({ queryKey: BOOKS_KEY });
+      onDone();
     },
-    onError: (error) => {
-      toast.error("Failed to upload book: " + error.message);
-    },
+    onError: (error) => toast.error(error.message),
   });
-
-  const reviewMutation = useMutation({
-    mutationFn: async () => {
-      const reviewerName = user ? getUserDisplayName() : reviewName;
-      if (!reviewingBook || !reviewerName || !reviewText) {
-        throw new Error("Please fill in all fields");
-      }
-
-      const { error } = await api.post("book_reviews", {
-        book_id: reviewingBook.id,
-        review: reviewText,
-        rating: reviewRating,
-      });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Review submitted successfully!");
-      queryClient.invalidateQueries({ queryKey: ["reviews", reviewingBook?.id] });
-      setReviewName("");
-      setReviewText("");
-      setReviewRating(5);
-    },
-    onError: (error) => {
-      toast.error("Failed to submit review: " + error.message);
-    },
-  });
-
-  const handleCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setCoverImage(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setCoverPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleDownload = async (fileUrl: string, title: string) => {
-    try {
-      const response = await fetch(fileUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${title}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-      toast.success("Download started!");
-    } catch (error) {
-      toast.error("Failed to download book");
-    }
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    upload.mutate();
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      
-      <main className="flex-1">
-        {/* Hero Section */}
-        <PageHeading
-          title="Books"
-          intro="Read and download books that build your faith."
-          className="bg-flame text-flame-foreground"
-        >
-              {isAdmin && <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-                <DialogTrigger asChild>
-                  <Button size="lg" className="gap-2 shadow-elegant hover:shadow-gold transition-all animate-fade-in" style={{ animationDelay: '0.3s' }}>
-                    <Upload className="h-5 w-5" />
-                    Upload Book
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto glass-card border-border/50">
-                  <DialogHeader>
-                    <DialogTitle className="text-2xl">Upload New Book</DialogTitle>
-                  </DialogHeader>
-                    <div className="space-y-4">
-                      <div>
-                        <Label htmlFor="title">Book Title</Label>
-                        <Input
-                          id="title"
-                          value={title}
-                          onChange={(e) => setTitle(e.target.value)}
-                          placeholder="Enter book title"
-                          className="border-border/50"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="author">Author</Label>
-                        <Input
-                          id="author"
-                          value={author}
-                          onChange={(e) => setAuthor(e.target.value)}
-                          placeholder="Enter author name"
-                          className="border-border/50"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="cover">Cover Image</Label>
-                        <Input
-                          id="cover"
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={handleCoverChange}
-                          className="border-border/50"
-                        />
-                        {coverPreview && (
-                          <img
-                            src={coverPreview}
-                            alt="Cover preview"
-                            className="mt-2 w-32 h-48 object-cover rounded-lg shadow-elegant"
-                          />
-                        )}
-                      </div>
-                      <div>
-                        <Label htmlFor="file">Book File (PDF)</Label>
-                        <Input
-                          id="file"
-                          type="file"
-                          accept=".pdf"
-                          onChange={(e) => setBookFile(e.target.files?.[0] || null)}
-                          className="border-border/50"
-                        />
-                      </div>
-                      <Button
-                        onClick={() => uploadMutation.mutate()}
-                        disabled={uploadMutation.isPending || !title || !author || !coverImage || !bookFile}
-                        className="w-full"
-                      >
-                        {uploadMutation.isPending ? "Uploading..." : "Upload Book"}
-                      </Button>
-                    </div>
-                </DialogContent>
-              </Dialog>}
-        </PageHeading>
+    <form onSubmit={submit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="book-title">Title</Label>
+        <Input id="book-title" required value={title} onChange={(event) => setTitle(event.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="book-author">Author</Label>
+        <Input id="book-author" required value={author} onChange={(event) => setAuthor(event.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="book-cover">Cover picture</Label>
+        <Input id="book-cover" type="file" required accept="image/jpeg,image/png,image/webp" onChange={(event) => setCover(event.target.files?.[0] ?? null)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="book-file">Book (PDF)</Label>
+        <Input id="book-file" type="file" required accept=".pdf,application/pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+      </div>
+      <Button type="submit" size="lg" className="w-full" disabled={upload.isPending}>
+        {upload.isPending ? `Uploading... ${progress}%` : "Add to the library"}
+      </Button>
+    </form>
+  );
+};
 
-        {/* Books Grid */}
-        <section className="py-12 container mx-auto px-4">
-          {isLoading ? (
-            <div className="text-center py-16">
-              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-              <p className="text-muted-foreground">Loading books...</p>
-            </div>
-          ) : books && books.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {books.map((book, index) => (
-                <Card 
-                  key={book.id} 
-                  className="group glass-card border-border/50 overflow-hidden hover:shadow-elegant transition-all duration-500 animate-fade-in"
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  <div className="relative overflow-hidden">
-                    <img
-                      src={book.cover_image_url}
-                      alt={book.title}
-                      className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  </div>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-lg group-hover:text-primary transition-colors">{book.title}</CardTitle>
-                    <CardDescription>by {book.author}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-col gap-2">
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDownload(book.file_url, book.title)}
-                          className="flex-1 hover:shadow-md transition-all"
-                        >
-                          <Download className="mr-2 h-4 w-4" />
-                          Download
-                        </Button>
-                        <Button
-                          size="sm"
-                          onClick={() => setReadingBook(book)}
-                          className="flex-1"
-                        >
-                          <BookOpen className="mr-2 h-4 w-4" />
-                          Read
-                        </Button>
-                      </div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setReviewingBook(book)}
-                        className="w-full"
-                      >
-                        <MessageSquare className="mr-2 h-4 w-4" />
-                        Reviews
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-16 glass-card rounded-2xl">
-              <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-              <p className="text-muted-foreground text-lg">
-                No books available yet. Upload the first book!
-              </p>
-            </div>
-          )}
-        </section>
-      </main>
-      <Footer />
-      
-      {/* Reading Dialog */}
-      <Dialog open={!!readingBook} onOpenChange={() => {
-        setReadingBook(null);
-        setPageNumber(1);
-        setNumPages(null);
-      }}>
-        <DialogContent className="max-w-full sm:max-w-6xl h-[90vh] flex flex-col p-2 sm:p-6">
-          <DialogHeader>
-            <DialogTitle>{readingBook?.title}</DialogTitle>
-            <DialogDescription>Read the book online</DialogDescription>
-          </DialogHeader>
-          {readingBook && (
-            <div className="flex-1 overflow-auto flex flex-col items-center">
-              <PdfPage file={readingBook.file_url} page={pageNumber} onPages={setNumPages} />
-              {numPages && (
-                <div className="flex items-center gap-4 mt-4 sticky bottom-0 bg-background p-4 border-t border-border/50 rounded-t-xl shadow-elegant">
-                  <Button
-                    onClick={() => setPageNumber(Math.max(1, pageNumber - 1))}
-                    disabled={pageNumber <= 1}
-                    variant="outline"
-                  >
-                    Previous
-                  </Button>
-                  <span className="text-sm font-medium">
-                    Page {pageNumber} of {numPages}
-                  </span>
-                  <Button
-                    onClick={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
-                    disabled={pageNumber >= numPages}
-                    variant="outline"
-                  >
-                    Next
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+const Reader = ({ book }: { book: Book }) => {
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState<number | null>(null);
+  return (
+    <>
+      <div className="min-h-0 overflow-auto rounded-2xl bg-card">
+        <PdfPage file={book.file_url} page={page} onPages={setPages} />
+      </div>
+      {pages && (
+        <div className="flex items-center justify-between gap-4">
+          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <ChevronLeft /> Back
+          </Button>
+          <p className="font-semibold tabular-nums">
+            {page} of {pages}
+          </p>
+          <Button disabled={page >= pages} onClick={() => setPage(page + 1)}>
+            Next <ChevronRight />
+          </Button>
+        </div>
+      )}
+    </>
+  );
+};
 
-      {/* Reviews Dialog */}
-      <Dialog open={!!reviewingBook} onOpenChange={() => {
-        setReviewingBook(null);
-        setReviewName("");
-        setReviewText("");
-        setReviewRating(5);
-      }}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto glass-card border-border/50">
-          <DialogHeader>
-            <DialogTitle className="text-2xl">Reviews for {reviewingBook?.title}</DialogTitle>
-            <DialogDescription>
-              Read what others think and share your own review
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-6">
-            {/* Add Review Form */}
-            <div className="border border-border/50 rounded-xl p-6 space-y-4 bg-muted/20">
-              <h3 className="font-semibold text-lg">Write a Review</h3>
-              <div>
-                <Label htmlFor="reviewName">Your Name</Label>
-                {user ? (
-                  <div className="flex items-center gap-3 p-3 mt-2 rounded-lg bg-primary/5 border border-primary/20">
-                    {profile?.avatar_url ? (
-                      <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
-                    ) : (
-                      <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${getAvatarColor(getUserDisplayName())} flex items-center justify-center shadow-sm`}>
-                        <span className="text-white font-semibold text-xs">{getInitials(getUserDisplayName())}</span>
-                      </div>
-                    )}
-                    <span className="text-sm">Reviewing as <strong>{getUserDisplayName()}</strong></span>
-                  </div>
-                ) : (
-                  <Input
-                    id="reviewName"
-                    value={reviewName}
-                    onChange={(e) => setReviewName(e.target.value)}
-                    placeholder="Enter your name"
-                    className="border-border/50"
-                  />
-                )}
-              </div>
-              <div>
-                <Label htmlFor="rating">Rating</Label>
-                <div className="flex gap-1 items-center mt-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setReviewRating(star)}
-                      className="focus:outline-none transition-transform hover:scale-110"
-                    >
-                      <Star
-                        className={`h-7 w-7 transition-colors ${
-                          star <= reviewRating
-                            ? "fill-accent text-accent"
-                            : "text-muted-foreground/30"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                  <span className="ml-3 text-sm text-muted-foreground">
-                    {reviewRating} star{reviewRating !== 1 ? "s" : ""}
-                  </span>
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="reviewText">Your Review</Label>
-                <Textarea
-                  id="reviewText"
-                  value={reviewText}
-                  onChange={(e) => setReviewText(e.target.value)}
-                  placeholder="Share your thoughts about this book..."
-                  rows={4}
-                  className="border-border/50"
+const Rating = ({ value }: { value: number }) => (
+  <span role="img" aria-label={`${value} out of 5 stars`} className="flex gap-0.5">
+    {STARS.map((star) => (
+      <Star key={star} className={cn("h-4 w-4", star <= value ? "fill-flame text-flame" : "text-muted-foreground")} />
+    ))}
+  </span>
+);
+
+const Reviews = ({ book }: { book: Book }) => {
+  const queryClient = useQueryClient();
+  const [text, setText] = useState("");
+  const [rating, setRating] = useState(5);
+  const queryKey = ["book-reviews", book.id];
+  const { data = [], isPending } = useQuery({
+    queryKey,
+    queryFn: () => unwrap(api.get<Review[]>(`book_reviews?book_id=${book.id}`)),
+  });
+  const send = useMutation({
+    mutationFn: () => unwrap(api.post("book_reviews", { book_id: book.id, review: text.trim(), rating })),
+    onSuccess: () => {
+      toast.success("Thank you for your review.");
+      setText("");
+      return queryClient.invalidateQueries({ queryKey });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    send.mutate();
+  };
+
+  return (
+    <div className="min-w-0 space-y-6">
+      <form onSubmit={submit} className="space-y-4 rounded-3xl bg-card p-5">
+        <fieldset>
+          <legend className="font-bold">Your rating</legend>
+          <div className="mt-2 flex">
+            {STARS.map((star) => (
+              <label key={star} className="cursor-pointer rounded-full p-1 focus-within:ring-2 focus-within:ring-ring">
+                <input type="radio" name="book-rating" className="sr-only" checked={rating === star} onChange={() => setRating(star)} />
+                <span className="sr-only">{star === 1 ? "1 star" : `${star} stars`}</span>
+                <Star
+                  aria-hidden="true"
+                  className={cn("h-9 w-9 transition-colors", star <= rating ? "fill-flame text-flame" : "text-muted-foreground")}
                 />
-              </div>
-              <Button
-                onClick={() => reviewMutation.mutate()}
-                disabled={reviewMutation.isPending || (!user && !reviewName) || !reviewText}
-                className="w-full"
-              >
-                {reviewMutation.isPending ? "Submitting..." : "Submit Review"}
-              </Button>
-            </div>
-
-            {/* Display Reviews */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-lg">
-                All Reviews {reviews && reviews.length > 0 && `(${reviews.length})`}
-              </h3>
-              {reviews && reviews.length > 0 ? (
-                reviews.map((review: any, index: number) => (
-                  <div 
-                    key={review.id} 
-                    className="border border-border/50 rounded-xl p-4 hover:shadow-md transition-shadow animate-fade-in"
-                    style={{ animationDelay: `${index * 0.1}s` }}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor(review.user_name)} flex items-center justify-center flex-shrink-0 shadow-md`}>
-                        <span className="text-white font-semibold text-sm">{getInitials(review.user_name)}</span>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="font-medium truncate">{review.user_name}</span>
-                          <div className="flex gap-0.5 flex-shrink-0">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <Star
-                                key={star}
-                                className={`h-4 w-4 ${
-                                  star <= (review.rating || 0)
-                                    ? "fill-accent text-accent"
-                                    : "text-muted-foreground/30"
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                        <p className="text-foreground/80 text-sm">{review.review}</p>
-                        <p className="text-xs text-muted-foreground mt-2">
-                          {new Date(review.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-muted-foreground text-center py-8">
-                  No reviews yet. Be the first to review this book!
-                </p>
-              )}
-            </div>
+              </label>
+            ))}
           </div>
+        </fieldset>
+        <Textarea
+          required
+          rows={3}
+          aria-label="Your review"
+          placeholder="What did you get from this book?"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <Button type="submit" disabled={send.isPending}>
+          {send.isPending ? "Sending..." : "Send my review"}
+        </Button>
+      </form>
+      {!isPending && data.length === 0 && <p className="text-muted-foreground">Nobody has reviewed this book yet.</p>}
+      <ul className="space-y-6">
+        {data.map((review) => (
+          <li key={review.id} className="flex gap-4">
+            <PersonPhoto name={review.user_name} />
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              <p className="font-bold">
+                {review.user_name} <span className="font-normal text-muted-foreground">{format(new Date(review.created_at), "d MMM yyyy")}</span>
+              </p>
+              <Rating value={review.rating ?? 0} />
+              <p className="mt-1 whitespace-pre-wrap">{review.review}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+type OpenDialog = { kind: "add" } | { kind: "read" | "reviews"; book: Book };
+
+const Books = () => {
+  const { isAdmin } = useAuth();
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const { data = [], isPending, isError, refetch } = useQuery({
+    queryKey: BOOKS_KEY,
+    queryFn: () => unwrap(api.get<Book[]>("books")),
+  });
+
+  return (
+    <PageFrame
+      title="Books"
+      intro="Read and download books that build your faith."
+      colour="bg-flame text-flame-foreground"
+      actions={
+        isAdmin && (
+          <Button size="lg" onClick={() => setDialog({ kind: "add" })}>
+            <BookPlus /> Add a book
+          </Button>
+        )
+      }
+    >
+      {isPending ? (
+        <p className="text-lg text-muted-foreground">Loading books...</p>
+      ) : isError ? (
+        <div>
+          <p className="text-lg">We could not load the books.</p>
+          <Button className="mt-4" onClick={() => refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : data.length === 0 ? (
+        <p className="text-2xl font-bold">The first book is on its way.</p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+          {data.map((book, index) => (
+            <Rise as="li" key={book.id} index={index} className="flex flex-col">
+              <button
+                type="button"
+                aria-label={`Read ${book.title}`}
+                onClick={() => setDialog({ kind: "read", book })}
+                className="block rounded-2xl transition-transform duration-500 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary motion-safe:hover:-translate-y-3 motion-safe:hover:-rotate-2"
+              >
+                <img src={book.cover_image_url} alt="" loading={index > 3 ? "lazy" : undefined} className="aspect-[2/3] w-full rounded-2xl object-cover" />
+              </button>
+              <h2 className="mt-5 text-lg font-extrabold leading-tight [overflow-wrap:anywhere] md:text-xl">{book.title}</h2>
+              <p className="mb-4 mt-1 text-muted-foreground [overflow-wrap:anywhere]">{book.author}</p>
+              <div className="mt-auto flex flex-wrap gap-2">
+                <Button className="flex-1" onClick={() => setDialog({ kind: "read", book })}>
+                  <BookOpen /> Read
+                </Button>
+                <Button asChild variant="secondary" size="icon">
+                  <a href={book.file_url} download={`${book.title}.pdf`} aria-label={`Download ${book.title}`}>
+                    <Download />
+                  </a>
+                </Button>
+              </div>
+              <Button variant="link" className="mt-1 self-start px-0" onClick={() => setDialog({ kind: "reviews", book })}>
+                Reviews
+              </Button>
+            </Rise>
+          ))}
+        </ul>
+      )}
+
+      <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
+        <DialogContent className={dialog?.kind === "read" ? "h-[92svh] max-w-5xl grid-rows-[auto_minmax(0,1fr)_auto] p-4 sm:p-6" : "max-w-2xl"}>
+          {dialog?.kind === "add" && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-3xl">Add a book</DialogTitle>
+                <DialogDescription>Every member can read and download it.</DialogDescription>
+              </DialogHeader>
+              <AddBook onDone={() => setDialog(null)} />
+            </>
+          )}
+          {dialog?.kind === "read" && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="[overflow-wrap:anywhere]">{dialog.book.title}</DialogTitle>
+                <DialogDescription>{dialog.book.author}</DialogDescription>
+              </DialogHeader>
+              <Reader book={dialog.book} />
+            </>
+          )}
+          {dialog?.kind === "reviews" && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-3xl [overflow-wrap:anywhere]">{dialog.book.title}</DialogTitle>
+                <DialogDescription>What members say about this book.</DialogDescription>
+              </DialogHeader>
+              <Reviews book={dialog.book} />
+            </>
+          )}
         </DialogContent>
       </Dialog>
-    </div>
+    </PageFrame>
   );
 };
 

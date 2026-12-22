@@ -135,6 +135,13 @@ test("donations and questions", async () => {
   assert.equal(question.answer, null);
   await ada.json("PATCH", `questions/${question.id}`, { answer: "x" }, 403);
   assert.ok((await admin.json("PATCH", `questions/${question.id}`, { answer: "Because" })).answered_at);
+
+  const mine = await ada.json("POST", "questions", { name: "Ada", email: "ada@example.com", question: `Mine ${run}?` });
+  await admin.json("PATCH", `questions/${mine.id}`, { answer: "Yes" });
+  const listed = await ada.json("GET", "questions/mine");
+  assert.equal(listed.find((item) => item.id === mine.id).answer, "Yes");
+  assert.ok(!listed.some((item) => item.id === question.id));
+  await visitor.json("GET", "questions/mine", undefined, 401);
 });
 
 test("visions can only be changed by their author or an admin", async () => {
