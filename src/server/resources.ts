@@ -3,13 +3,14 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { nameOf, type CurrentUser } from "./auth";
 import type { Doc } from "./db";
+import { CREW, DRIVE_KIND, driveFolderId, FILE_KINDS, SERVICE_CHECKS, STAGES, TASK_KINDS } from "@/lib/media";
 
 /**
  * The simple collections, served by src/app/api/[resource].
  * Each one says who may read and write it; the server checks this on every call.
  * Anything not listed here has its own route.
  */
-type Access = "anyone" | "member" | "owner" | "admin";
+type Access = "anyone" | "member" | "owner" | "media" | "admin";
 
 export type Resource = {
   read: Access;
@@ -18,6 +19,8 @@ export type Resource = {
   remove?: Access;
   /** What a create call may contain. Unknown fields are dropped. */
   input: z.ZodObject;
+  /** Says what is wrong with a whole item, when its fields are fine one by one. */
+  check?: (item: any) => string | null;
   /** What an update may contain, when that differs from `input`. */
   patch?: z.ZodObject;
   /** Fields the server fills in on create. They win over what was sent. */
@@ -39,6 +42,10 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please choose a date");
 /** Only files kept on this site, so a page can't be made to load something from elsewhere. */
 const file = z.string().max(500).regex(/^\/(api\/files|images|audio)\/[^\s"'<>\\]+$/, "Please upload the file first");
 const optionalFile = file.nullish().or(z.literal("")).transform((v) => v || null);
+
+const link = z.string().trim().max(1000).refine((v) => URL.canParse(v) && new URL(v).protocol === "https:", "Please paste a full link that starts with https://");
+const optionalOf = <T extends z.ZodType>(schema: T) => schema.nullish().or(z.literal("")).transform((v) => v || null);
+const keysOf = (items: readonly { key: string }[]) => items.map((item) => item.key) as [string, ...string[]];
 
 export const fields = { text, optional, email, day, file, optionalFile };
 
@@ -116,12 +123,39 @@ export const resources: Record<string, Resource> = {
     files: ["background_image_url", "audio_url"],
     view: (item, doc, user) => ({ ...item, can_edit: canChange("owner", doc, user) }),
   },
+  media_tasks: {
+    read: "media", create: "media", update: "media", remove: "media",
+    input: z.object({
+      title: text(200), kind: z.enum(keysOf(TASK_KINDS)), stage: z.enum(keysOf(STAGES)).default("idea"),
+      due: optionalOf(day), assignee_id: optional(60), link: optionalOf(link), notes: optional(3000),
+    }),
+  },
+  media_services: {
+    read: "media", create: "media", update: "media", remove: "media",
+    // One field per job and per check, so two people saving at the same moment don't undo each other.
+    input: z.object({
+      title: text(200), date: day,
+      ...Object.fromEntries(CREW.map((job) => [`crew_${job.key}`, optional(60)])),
+      ...Object.fromEntries(SERVICE_CHECKS.map((check) => [`check_${check.key}`, z.boolean().default(false)])),
+    }),
+    sort: { date: 1 },
+  },
+  media_files: {
+    read: "media", create: "media", update: "media", remove: "media",
+    input: z.object({ title: text(200), url: link, kind: z.enum([DRIVE_KIND, ...keysOf(FILE_KINDS)]) }),
+    check: (item) => (item.kind === DRIVE_KIND && !driveFolderId(item.url) ? "Please paste the link of a Google Drive folder" : null),
+    stamp: (user) => ({ added_by: nameOf(user!) }),
+  },
 };
+
+/** What someone is told when they may not do this. */
+export const refusal = (access: Access) => (access === "media" ? "Only the media team can do this." : "Only admins can do this.");
 
 export function canChange(access: Access, doc: Doc | null, user: CurrentUser | null) {
   if (access === "anyone") return true;
   if (!user) return false;
   if (user.role === "admin" || access === "member") return true;
+  if (access === "media") return user.is_media;
   return access === "owner" && Boolean(doc?.user_id) && doc!.user_id === user.id;
 }
 

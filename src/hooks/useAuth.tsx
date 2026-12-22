@@ -15,7 +15,7 @@ export interface Profile {
   updated_at: string;
 }
 
-type Me = { user: { id: string; email: string }; profile: Profile; is_admin: boolean };
+type Me = { user: { id: string; email: string }; profile: Profile; is_admin: boolean; is_media: boolean };
 type Outcome = Promise<{ error: Error | null }>;
 
 interface AuthContextType {
@@ -23,6 +23,8 @@ interface AuthContextType {
   profile: Profile | null;
   isLoading: boolean;
   isAdmin: boolean;
+  /** On the media team, or an admin. */
+  isMedia: boolean;
   signIn: (email: string, password: string) => Outcome;
   signUp: (email: string, password: string, displayName: string) => Outcome;
   signOut: () => Promise<void>;
@@ -51,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user: me?.user ?? null,
     profile: me?.profile ?? null,
     isAdmin: me?.is_admin ?? false,
+    isMedia: me?.is_media ?? false,
     isLoading,
     refresh,
     signIn: async (email, password) => {

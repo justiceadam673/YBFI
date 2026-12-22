@@ -44,6 +44,9 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
   },
 ];
 
+/** Only shown to the media team and admins. */
+export const mediaLink: SiteLink = { name: "Media team", path: "/media" };
+
 export const adminLinks: SiteLink[] = [
   { name: "Programmes", path: "/admin-programs" },
   { name: "Participants", path: "/admin-participants" },

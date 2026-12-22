@@ -1,7 +1,7 @@
 import { getCurrentUser } from "@/server/auth";
 import { col, newId, now, toPublic } from "@/server/db";
 import { clientIp, HttpError, rateLimit, readBody, route } from "@/server/http";
-import { canChange, filterFrom, resources } from "@/server/resources";
+import { canChange, filterFrom, refusal, resources } from "@/server/resources";
 
 type Params = { resource: string };
 
@@ -14,7 +14,7 @@ function find(name: string) {
 export const GET = route<Params>(async (request, { resource: name }) => {
   const resource = find(name);
   const user = await getCurrentUser();
-  if (!canChange(resource.read, null, user)) throw new HttpError(user ? 403 : 401, user ? "Only admins can see this." : "Please sign in first.");
+  if (!canChange(resource.read, null, user)) throw new HttpError(user ? 403 : 401, user ? refusal(resource.read) : "Please sign in first.");
   const docs = await (await col(name)).find(filterFrom(request, resource)).sort(resource.sort ?? { created_at: -1 }).limit(1000).toArray();
   return docs.map((doc) => {
     const item = toPublic(doc, resource.hidden);
@@ -25,9 +25,11 @@ export const GET = route<Params>(async (request, { resource: name }) => {
 export const POST = route<Params>(async (request, { resource: name }) => {
   const resource = find(name);
   const user = await getCurrentUser();
-  if (!canChange(resource.create, null, user)) throw new HttpError(user ? 403 : 401, user ? "Only admins can do this." : "Please sign in first.");
+  if (!canChange(resource.create, null, user)) throw new HttpError(user ? 403 : 401, user ? refusal(resource.create) : "Please sign in first.");
   if (user?.role !== "admin") await rateLimit(`create:${name}`, user?.id ?? clientIp(request), 10, 600);
   const input = await readBody(request, resource.input);
+  const problem = resource.check?.(input);
+  if (problem) throw new HttpError(400, problem);
   if (name === "blog_comments" || name === "book_reviews") {
     const [parent, key] = name === "blog_comments" ? ["blog_posts", "post_id"] : ["books", "book_id"];
     if (!(await (await col(parent)).findOne({ _id: input[key] as string }, { projection: { _id: 1 } }))) throw new HttpError(404, "Not found");

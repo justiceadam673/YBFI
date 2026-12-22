@@ -15,6 +15,8 @@ export type CurrentUser = {
   display_name: string | null;
   avatar_url: string | null;
   role: "admin" | "user";
+  /** May use the media team's workspace. Admins always may. */
+  is_media: boolean;
 };
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -63,6 +65,8 @@ export const getAccount = cache(async (): Promise<Doc | null> => {
   return (await col("users")).findOne({ _id: session.user_id });
 });
 
+export const isMedia = (account: Doc) => account.role === "admin" || account.media_team === true;
+
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const account = await getAccount();
   if (!account) return null;
@@ -72,6 +76,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     display_name: account.display_name ?? null,
     avatar_url: account.avatar_url ?? null,
     role: account.role === "admin" ? "admin" : "user",
+    is_media: isMedia(account),
   };
 }
 
@@ -84,6 +89,12 @@ export async function requireUser(): Promise<CurrentUser> {
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await requireUser();
   if (user.role !== "admin") throw new HttpError(403, "Only admins can do this.");
+  return user;
+}
+
+export async function requireMedia(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!user.is_media) throw new HttpError(403, "Only the media team can do this.");
   return user;
 }
 
