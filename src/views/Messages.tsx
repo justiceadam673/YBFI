@@ -3,7 +3,8 @@
 import { useAuth } from "@/hooks/useAuth";
 import { api, uploadFile } from "@/lib/api";
 import { useEffect, useState, useRef, useCallback } from "react";
-import { Music, Plus, Play, Loader2, Trash2, Mic, Search, Square } from "lucide-react";
+import { Music, Plus, Play, Loader2, Trash2, Mic, Search, Square, ArrowUpRight } from "lucide-react";
+import { format } from "date-fns";
 import Navbar from "@/components/Navbar";
 import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
@@ -26,6 +27,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { toast } from "@/hooks/use-toast";
+import { isNewRecording, TELEGRAM_CHANNEL, type TelegramRecording } from "@/lib/telegram";
 
 const dayOneTakeover = "/audio/day-1-takeover.mp3";
 const dayTwoFaith = "/audio/day-2-faith-seminar.mp3";
@@ -372,8 +374,47 @@ function MessageCard({ message, index, onDeleted }: { message: Message; index: n
   );
 }
 
+/* ─── Recordings on Telegram ─── */
+function TelegramRecordings({ recordings }: { recordings: TelegramRecording[] }) {
+  return (
+    <section className="mb-12" aria-labelledby="telegram-heading">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h2 id="telegram-heading" className="text-2xl font-bold">Latest on Telegram</h2>
+        <a
+          href={`https://t.me/${TELEGRAM_CHANNEL}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Open the channel
+        </a>
+      </div>
+      <ul className="mt-4 divide-y border-y">
+        {recordings.map((recording) => (
+          <li key={recording.post}>
+            <a href={recording.url} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 py-4">
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-bold leading-snug transition-colors [overflow-wrap:anywhere] group-hover:text-primary">
+                  {recording.title}
+                </span>
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  {[recording.speaker, format(new Date(recording.posted_at), "d MMMM yyyy")].filter(Boolean).join(", ")}
+                </span>
+              </span>
+              {isNewRecording(recording) && (
+                <span className="rounded-full bg-flame px-3 py-1 text-sm font-bold text-flame-foreground">New</span>
+              )}
+              <ArrowUpRight className="h-6 w-6 shrink-0 transition-transform duration-300 group-hover:rotate-45" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /* ─── Main Page ─── */
-const Messages = () => {
+const Messages = ({ recordings }: { recordings: TelegramRecording[] }) => {
   const { isAdmin } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -420,6 +461,8 @@ const Messages = () => {
         {/* Messages Section */}
         <section className="py-12 container mx-auto px-4">
           <div className="max-w-4xl mx-auto">
+            {recordings.length > 0 && <TelegramRecordings recordings={recordings} />}
+
             {/* Actions bar */}
             <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="relative flex-1">
