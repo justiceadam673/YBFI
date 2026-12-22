@@ -21,7 +21,7 @@ const rules = [
   { title: "Today closes at midnight", text: "You can't fill in a day that has passed. If you miss a day, your count goes back to zero and you write why before the next day opens." },
   { title: "Finish what you start", text: `One Bible plan and one book at a time, at ${LEAST_A_DAY.bible} chapters and ${LEAST_A_DAY.book} pages a day or more. A plan can get more time once.` },
   { title: "Honour God with your money", text: "Write down what comes in. Give at least 10% and save or invest at least 20%. Give and save every week." },
-  { title: "Who sees what you write", text: WHO_CAN_SEE },
+  { title: "You are not alone", text: WHO_CAN_SEE },
 ];
 
 /** The agreement a member signs before Billionaire's Corner opens to them. */

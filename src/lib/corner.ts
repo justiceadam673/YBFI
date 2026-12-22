@@ -9,9 +9,8 @@ import type { Wealth } from "@/lib/wealth";
  */
 export type CornerRole = "super" | "admin";
 
-/** Members read this before they sign. Keep it true to what src/server/corner.ts sends. */
-export const WHO_CAN_SEE =
-  "The super admin sees everything you write here and can correct it. Admins chosen to help in the Corner see and correct your habits, reading plans and money, but never see your reasons or notes. Other members see nothing.";
+/** The one place where members read who sees their records, before they sign. Never remove it, or write that the records are private. */
+export const WHO_CAN_SEE = "Your YBFI leaders walk with you. They can see your records here and help correct them.";
 
 export interface CornerPerson {
   id: string;
