@@ -3,6 +3,7 @@
 import { api } from "@/lib/api";
 import { useState, useRef, useEffect } from "react";
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -639,35 +640,11 @@ const GospelBuddy = () => {
 
       <main className="flex-1 flex flex-col">
         {/* Hero Section */}
-        <section className="relative py-12 md:py-16 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-accent/5 to-secondary/10" />
-          <div className="absolute top-10 left-10 w-48 h-48 bg-primary/10 rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-5 right-10 w-64 h-64 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
-          
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="text-center md:text-left">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4 animate-fade-in">
-                  <Sparkles className="w-4 h-4" />
-                  AI-Powered Spiritual Assistant
-                </div>
-                <div className="flex items-center justify-center md:justify-start gap-3 mb-2 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-                  <div className="relative">
-                    <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-elegant">
-                      <Bot className="h-8 w-8 text-primary-foreground" />
-                    </div>
-                    <Sparkles className="h-5 w-5 text-yellow-400 absolute -top-2 -right-2 animate-pulse" />
-                  </div>
-                  <h1 className="text-4xl md:text-5xl font-bold">
-                    <span className="text-gradient">GospelBuddy</span>
-                    <span className="text-primary">.AI</span>
-                  </h1>
-                </div>
-                <p className="text-muted-foreground text-base md:text-lg max-w-xl animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                  Your AI companion for scripture, confessions, answers, and spiritual growth
-                </p>
-              </div>
-              
+        <PageHeading
+          title="GospelBuddy"
+          intro="Your AI companion for scripture, confessions and questions about faith."
+          className="bg-brand text-white"
+        >
               {/* Action Buttons */}
               <div className="flex items-center gap-3 animate-fade-in" style={{ animationDelay: '0.3s' }}>
                 {/* History Button */}
@@ -829,9 +806,7 @@ const GospelBuddy = () => {
                   </SheetContent>
                 </Sheet>
               </div>
-            </div>
-          </div>
-        </section>
+        </PageHeading>
 
         {/* Chat Container */}
         <div className="flex-1 max-w-5xl mx-auto w-full px-4 pb-6 flex flex-col">

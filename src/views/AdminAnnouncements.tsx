@@ -3,7 +3,7 @@
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { api } from "@/lib/api";
 import { useState, useEffect } from "react";
-import { Megaphone, Lock, Trash2, Sparkles, Plus } from "lucide-react";
+import { Megaphone, Trash2, Sparkles, Plus } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";

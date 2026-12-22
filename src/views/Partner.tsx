@@ -15,16 +15,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
-import {
-  Copy,
-  CreditCard,
-  Smartphone,
-  Building2,
-  Heart,
-  Sparkles,
-  Gift,
-} from "lucide-react";
+import { Copy, CreditCard, Smartphone, Building2, Sparkles, Gift } from "lucide-react";
 
 const Partner = () => {
   const { toast } = useToast();
@@ -145,41 +138,18 @@ const Partner = () => {
 
       <main className='flex-1'>
         {/* Hero Section */}
-        <section className='relative py-20 overflow-hidden'>
-          <div className='absolute inset-0 bg-gradient-to-br from-accent/5 via-primary/5 to-secondary/10' />
-          <div className='absolute top-20 left-20 w-72 h-72 bg-accent/10 rounded-full blur-3xl animate-float' />
-          <div
-            className='absolute bottom-10 right-20 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float'
-            style={{ animationDelay: "1s" }}
-          />
-
-          <div className='container mx-auto px-4 relative z-10'>
-            <div className='text-center max-w-3xl mx-auto'>
-              <div className='inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent text-sm font-medium mb-6 animate-fade-in'>
-                <Heart className='w-4 h-4' />
-                Support the Mission
-              </div>
-              <h1 className='text-4xl md:text-5xl lg:text-6xl font-bold mb-6 animate-fade-in'>
-                Partner <span className='text-gradient'>With Us</span>
-              </h1>
-              <p
-                className='text-lg md:text-xl text-muted-foreground animate-fade-in'
-                style={{ animationDelay: "0.2s" }}
-              >
-                Your generous contribution helps us spread the Gospel and impact
-                lives. Every seed sown is a step towards transforming
-                communities.
-              </p>
-            </div>
-          </div>
-        </section>
+        <PageHeading
+          title="Support"
+          intro="Your giving helps us spread the gospel and change lives. Every seed counts."
+          className="bg-flame text-flame-foreground"
+        />
 
         {/* Donation Form */}
         <section className='py-12 container mx-auto px-4'>
           <div className='max-w-2xl mx-auto'>
             <Card className='glass-card border-border/50 shadow-elegant overflow-hidden'>
               <CardHeader className='text-center pb-2'>
-                <div className='w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mx-auto mb-4 shadow-gold'>
+                <div className='w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mx-auto mb-4 shadow-gold'>
                   <Gift className='w-8 h-8 text-primary-foreground' />
                 </div>
                 <CardTitle className='text-3xl'>Give</CardTitle>
