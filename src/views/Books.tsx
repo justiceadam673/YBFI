@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { BookOpen, BookPlus, ChevronLeft, ChevronRight, Download, Star } from "lucide-react";
 import { toast } from "sonner";
-import { PageFrame } from "@/components/site/PageFrame";
+import { CornerFrame } from "@/components/corner/CornerFrame";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Rise } from "@/components/site/Rise";
 import { Button } from "@/components/ui/button";
@@ -208,13 +208,12 @@ const Books = () => {
   });
 
   return (
-    <PageFrame
-      title="Books"
+    <CornerFrame
+      title="Library"
       intro="Read and download books that build your faith."
-      colour="bg-flame text-flame-foreground"
       actions={
         isAdmin && (
-          <Button size="lg" onClick={() => setDialog({ kind: "add" })}>
+          <Button size="lg" className="bg-flame text-flame-foreground hover:bg-flame" onClick={() => setDialog({ kind: "add" })}>
             <BookPlus /> Add a book
           </Button>
         )
@@ -294,7 +293,7 @@ const Books = () => {
           )}
         </DialogContent>
       </Dialog>
-    </PageFrame>
+    </CornerFrame>
   );
 };
 
