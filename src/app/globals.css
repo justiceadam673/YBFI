@@ -1,0 +1,291 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+/* YBFI design system. Blue and flame come from the logo. */
+@layer base {
+  :root {
+    --background: 220 45% 98%;
+    --foreground: 234 55% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 234 55% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 234 55% 11%;
+
+    --primary: 234 86% 45%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 226 90% 60%;
+
+    --secondary: 218 45% 93%;
+    --secondary-foreground: 234 55% 11%;
+
+    --muted: 218 40% 93%;
+    --muted-foreground: 230 18% 38%;
+
+    --accent: 43 100% 49%;
+    --accent-foreground: 234 55% 11%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 220 30% 86%;
+    --input: 220 25% 78%;
+    --ring: 234 86% 45%;
+
+    --flame: 43 100% 49%;
+    --flame-foreground: 234 55% 11%;
+    --sky: 212 88% 86%;
+    --sky-foreground: 234 55% 11%;
+
+    --radius: 0.875rem;
+
+    /* Enhanced gradients */
+    --gradient-hero: hsl(234 86% 45%);
+    --gradient-subtle: hsl(218 45% 95%);
+    --gradient-card: hsl(0 0% 100%);
+    --gradient-accent: hsl(43 100% 49%);
+    --gradient-divine: linear-gradient(hsl(234 86% 45%), hsl(234 86% 45%));
+    
+    /* Refined shadows */
+    --shadow-soft: 0 4px 20px -4px hsl(220 70% 50% / 0.08);
+    --shadow-medium: 0 8px 30px -6px hsl(220 70% 50% / 0.12);
+    --shadow-gold: 0 4px 20px -4px hsl(38 92% 50% / 0.2);
+    --shadow-elevated: 0 20px 40px -12px hsl(220 70% 50% / 0.15);
+    
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-spring: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 234 48% 8%;
+    --foreground: 220 40% 96%;
+
+    --card: 234 40% 13%;
+    --card-foreground: 220 15% 95%;
+
+    --popover: 234 40% 13%;
+    --popover-foreground: 220 15% 95%;
+
+    --primary: 230 92% 66%;
+    --primary-foreground: 234 55% 8%;
+    --primary-glow: 226 95% 74%;
+
+    --secondary: 234 34% 18%;
+    --secondary-foreground: 220 15% 95%;
+
+    --muted: 234 34% 18%;
+    --muted-foreground: 222 25% 72%;
+
+    --accent: 43 100% 54%;
+    --accent-foreground: 222 47% 11%;
+
+    --destructive: 0 63% 40%;
+    --destructive-foreground: 220 15% 95%;
+
+    --border: 234 28% 24%;
+    --input: 234 26% 34%;
+    --ring: 230 92% 66%;
+
+    --gradient-hero: hsl(234 80% 40%);
+    --gradient-divine: linear-gradient(hsl(230 92% 74%), hsl(230 92% 74%));
+    --gradient-card: hsl(234 40% 13%);
+    --gradient-subtle: hsl(234 45% 10%);
+    --shadow-soft: 0 4px 20px -4px hsl(0 0% 0% / 0.3);
+    --shadow-medium: 0 8px 30px -6px hsl(0 0% 0% / 0.4);
+
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-archivo), system-ui, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-archivo), system-ui, sans-serif;
+    font-stretch: 112%;
+    @apply font-semibold tracking-tight;
+  }
+
+}
+
+@layer utilities {
+  .gradient-hero {
+    background: var(--gradient-hero);
+  }
+
+  .gradient-subtle {
+    background: var(--gradient-subtle);
+  }
+
+  .gradient-card {
+    background: var(--gradient-card);
+  }
+
+  .gradient-accent {
+    background: var(--gradient-accent);
+  }
+
+  .gradient-divine {
+    background: var(--gradient-divine);
+  }
+
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+
+  .shadow-medium {
+    box-shadow: var(--shadow-medium);
+  }
+
+  .shadow-gold {
+    box-shadow: var(--shadow-gold);
+  }
+
+  .shadow-elevated {
+    box-shadow: var(--shadow-elevated);
+  }
+
+  .transition-smooth {
+    transition: var(--transition-smooth);
+  }
+
+  .transition-spring {
+    transition: var(--transition-spring);
+  }
+
+  /* Glass morphism effect */
+  .glass {
+    @apply bg-background/80 backdrop-blur-xl border border-border/50;
+  }
+
+  .glass-card {
+    @apply bg-card/90 backdrop-blur-lg border border-border/30 shadow-soft;
+  }
+
+  /* Elegant text styles */
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: var(--gradient-divine);
+  }
+
+  /* Hover lift effect */
+  .hover-lift {
+    @apply transition-all duration-300;
+  }
+  .hover-lift:hover {
+    @apply -translate-y-1 shadow-elevated;
+  }
+
+  /* Subtle glow */
+  .glow-primary {
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+  }
+
+  .glow-accent {
+    box-shadow: 0 0 20px hsl(var(--accent) / 0.3);
+  }
+
+  /* Elegant divider */
+  .divider-elegant {
+    @apply relative;
+  }
+  .divider-elegant::after {
+    content: '';
+    @apply absolute left-1/2 -translate-x-1/2 w-24 h-1 rounded-full;
+    background: var(--gradient-accent);
+  }
+
+  /* Animated underline */
+  .animated-underline {
+    @apply relative;
+  }
+  .animated-underline::after {
+    content: '';
+    @apply absolute bottom-0 left-0 w-0 h-0.5 bg-accent transition-all duration-300;
+  }
+  .animated-underline:hover::after {
+    @apply w-full;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-muted/30 rounded-full;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/20 rounded-full transition-colors;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-muted-foreground/30;
+}
+
+/* Selection color */
+::selection {
+  @apply bg-primary/20 text-foreground;
+}
+
+@layer utilities {
+  /* Brand blue stays the same in light and dark, so white text on it is always readable. */
+  .bg-brand {
+    background-color: hsl(234 86% 45%);
+  }
+
+  .text-brand {
+    color: hsl(234 86% 45%);
+  }
+
+  /* Very large words. Archivo has a width axis, which the animations stretch. */
+  .type-massive {
+    font-stretch: 125%;
+    font-weight: 800;
+    line-height: 0.88;
+    letter-spacing: -0.045em;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

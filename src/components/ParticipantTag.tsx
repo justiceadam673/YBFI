@@ -1,10 +1,12 @@
+"use client";
+
+import { api, uploadFile } from "@/lib/api";
 import { useLayoutEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Camera, Download, User, Calendar, MapPin, Mail, Phone, Loader2, BadgeCheck, Lock } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 
 /** Shrinks text until it fits within maxHeight, so long names/roles stay fully visible. */
 function useAutoFitText(text: string, maxPx: number, minPx: number, maxHeight: number) {
@@ -28,6 +30,7 @@ function useAutoFitText(text: string, maxPx: number, minPx: number, maxHeight: n
 
 
 export interface ParticipantTagData {
+  registrationId?: string;
   name: string;
   email: string;
   phone: string;
@@ -80,23 +83,14 @@ const ParticipantTag = ({
 
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop() || "jpg";
-      const path = `participant-photos/${data.participantCode}-${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("program-images")
-        .upload(path, file, { upsert: true, contentType: file.type });
+      if (!data.registrationId) throw new Error("Please open this tag again and retry.");
+      const { data: url, error: uploadError } = await uploadFile(file, "tag-photo");
       if (uploadError) throw uploadError;
 
-      const { data: pub } = supabase.storage.from("program-images").getPublicUrl(path);
-      const publicUrl = pub.publicUrl;
-
-      const { error: updateError } = await supabase
-        .from("program_registrations")
-        .update({ photo_url: publicUrl })
-        .eq("participant_code", data.participantCode);
+      const { error: updateError } = await api.patch(`registrations/${data.registrationId}`, { photo_url: url });
       if (updateError) throw updateError;
 
-      setPhoto(publicUrl);
+      setPhoto(url);
       toast({ title: "Photo saved", description: "Your tag photo has been saved." });
     } catch (err: any) {
       toast({ title: "Upload failed", description: err.message || "Could not save photo.", variant: "destructive" });

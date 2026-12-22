@@ -1,275 +1,222 @@
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Menu, X, ChevronDown, Bot, Download, Heart, Users, User, ClipboardList, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
+import { AnimatePresence, motion } from "motion/react";
+import { BookOpen, Headphones, HandHeart, House, Menu, X } from "lucide-react";
+import { useCalmMotion } from "@/hooks/useCalmMotion";
 import ThemeToggle from "@/components/ThemeToggle";
 import UserAvatar from "@/components/UserAvatar";
-import logo from "@/assets/ybf-logo.jpeg";
+import { TransitionLink } from "@/components/site/PageTransition";
+import { useAuth } from "@/hooks/useAuth";
+import { useSignedIn } from "@/hooks/useSignedIn";
+import { coverScale, flamePath } from "@/lib/flame";
+import { adminLinks, mainLinks, menuGroups, WHATSAPP_GROUP } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 
-const Navbar = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const location = useLocation();
+const tabIcons = [House, BookOpen, HandHeart, Headphones];
 
-  const navLinks = [
-    { name: "Home", path: "/" },
-    { name: "Messages", path: "/messages" },
-    { name: "Gallery", path: "/gallery" },
-    { name: "Testimonies", path: "/testimonies" },
-    { name: "Q&A", path: "/qa" },
-    { name: "Books", path: "/books" },
-    { name: "Blog", path: "/blog" },
-    { name: "Visions & Dreams", path: "/visions-dreams" },
-    { name: "Prayer Requests", path: "/prayer-requests" },
-    { name: "GospelBuddy.AI", path: "/gospel-buddy" },
-    { name: "Install App", path: "/install" },
-    { name: "Profile", path: "/profile" },
-    { name: "Registration", path: "/registration" },
-    { name: "Support", path: "/partner" },
-    { name: "Admin Q&A", path: "/admin-qa" },
-    { name: "Admin News", path: "/admin-announcements" },
-    { name: "Manage Users", path: "/admin-users" },
-    { name: "Participant Lookup", path: "/admin-participants" },
-    {
-      name: "WhatsApp",
-      path: "https://chat.whatsapp.com/DzxsuHOQQpo6II0RK22VN0",
-      external: true,
-    },
-  ];
-
-  const isActive = (path: string) => location.pathname === path;
+const FullMenu = ({ origin, onClose }: { origin: { x: number; y: number }; onClose: () => void }) => {
+  const pathname = usePathname();
+  const reducedMotion = useCalmMotion();
+  const { isAdmin } = useAuth();
+  const full = coverScale(window.innerWidth, window.innerHeight);
+  const closed = `path("${flamePath(origin.x, origin.y, 0)}")`;
+  const open = `path("${flamePath(origin.x, origin.y, full)}")`;
+  const groups = isAdmin ? [...menuGroups, { title: "Admin", links: adminLinks }] : menuGroups;
 
   return (
-    <nav className='sticky top-0 z-50 glass border-b'>
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
-        <div className='flex justify-between items-center h-16'>
-          <Link
-            to='/'
-            className='flex items-center gap-3 hover:opacity-80 transition-smooth'
+    <Dialog.Content asChild forceMount aria-describedby={undefined}>
+      <motion.div
+        className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-brand text-white"
+        initial={reducedMotion ? { opacity: 0 } : { clipPath: closed }}
+        animate={reducedMotion ? { opacity: 1 } : { clipPath: open }}
+        exit={reducedMotion ? { opacity: 0 } : { clipPath: closed }}
+        transition={{ duration: 0.65, ease: [0.76, 0, 0.24, 1] }}
+      >
+        <div className="mx-auto flex min-h-full max-w-7xl flex-col px-5 pb-12 pt-5 sm:px-8">
+          <div className="flex items-center justify-between">
+            <Dialog.Title className="text-lg">Menu</Dialog.Title>
+            <Dialog.Close
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-flame"
+              aria-label="Close menu"
+            >
+              <X className="h-6 w-6" />
+            </Dialog.Close>
+          </div>
+
+          <nav
+            aria-label="All pages"
+            className={cn(
+              "mt-8 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:my-auto",
+              isAdmin ? "lg:grid-cols-4" : "lg:grid-cols-3"
+            )}
           >
-            <img src={logo} alt='YBF Logo' className='h-10 w-auto rounded-lg shadow-soft' />
-            <span className='font-display font-bold text-lg text-primary hidden sm:block'>
-              YBFI
-            </span>
-          </Link>
-
-          <div className='hidden lg:flex items-center gap-1'>
-            <Link to='/'>
-              <Button
-                variant={isActive("/") ? "default" : "ghost"}
-                className='transition-smooth'
+            {groups.map((group, groupIndex) => (
+              <motion.div
+                key={group.title}
+                initial={reducedMotion ? false : { y: 90, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.8, delay: 0.22 + groupIndex * 0.07, ease: [0.16, 1, 0.3, 1] }}
               >
-                Home
-              </Button>
-            </Link>
+                <h2 className="text-base font-medium text-flame">{group.title}</h2>
+                <ul className="mt-3">
+                  {group.links.map((link) => (
+                    <li key={link.path}>
+                      <TransitionLink
+                        href={link.path}
+                        label={link.name}
+                        onClick={onClose}
+                        aria-current={pathname === link.path ? "page" : undefined}
+                        className="block py-1.5 text-3xl font-bold tracking-tight [font-stretch:90%] transition-[font-stretch,color] duration-300 hover:text-flame hover:[font-stretch:118%] focus-visible:text-flame focus-visible:outline-none focus-visible:underline aria-[current=page]:text-flame lg:text-4xl"
+                      >
+                        {link.name}
+                      </TransitionLink>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            ))}
+          </nav>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant='ghost' className='transition-smooth'>
-                  Growth <ChevronDown className='ml-1 h-4 w-4' />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className='bg-background border shadow-lg'>
-                <DropdownMenuItem asChild>
-                  <Link to='/messages' className='w-full cursor-pointer'>
-                    Messages
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/books' className='w-full cursor-pointer'>
-                    Books
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/blog' className='w-full cursor-pointer'>
-                    Blog
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/visions-dreams' className='w-full cursor-pointer'>
-                    Visions & Dreams
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/prayer-requests' className='w-full cursor-pointer flex items-center gap-2'>
-                    <Heart className="h-4 w-4 text-red-500" />
-                    Prayer Requests
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/gospel-buddy' className='w-full cursor-pointer flex items-center gap-2'>
-                    <Bot className="h-4 w-4 text-primary" />
-                    GospelBuddy.AI
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/install' className='w-full cursor-pointer flex items-center gap-2'>
-                    <Download className="h-4 w-4 text-green-500" />
-                    Install App
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Link to='/gallery'>
-              <Button
-                variant={isActive("/gallery") ? "default" : "ghost"}
-                className='transition-smooth'
-              >
-                Gallery
-              </Button>
-            </Link>
-
-            <Link to='/testimonies'>
-              <Button
-                variant={isActive("/testimonies") ? "default" : "ghost"}
-                className='transition-smooth'
-              >
-                Testimonies
-              </Button>
-            </Link>
-
-            <Link to='/qa'>
-              <Button
-                variant={isActive("/qa") ? "default" : "ghost"}
-                className='transition-smooth'
-              >
-                Q&A
-              </Button>
-            </Link>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant='ghost' className='transition-smooth'>
-                  Programs & Support <ChevronDown className='ml-1 h-4 w-4' />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className='bg-background border shadow-lg'>
-                <DropdownMenuItem asChild>
-                  <Link to='/registration' className='w-full cursor-pointer flex items-center gap-2'>
-                    <ClipboardList className="h-4 w-4" />
-                    Registration
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/partner' className='w-full cursor-pointer flex items-center gap-2'>
-                    <Heart className="h-4 w-4" />
-                    Support
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant='ghost' className='transition-smooth'>
-                  Admin <ChevronDown className='ml-1 h-4 w-4' />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className='bg-background border shadow-lg'>
-                <DropdownMenuItem asChild>
-                  <Link to='/admin-qa' className='w-full cursor-pointer'>
-                    Admin Q&A
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/admin-announcements' className='w-full cursor-pointer'>
-                    Admin News
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/admin-users' className='w-full cursor-pointer flex items-center gap-2'>
-                    <Users className="h-4 w-4" />
-                    Manage Users
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to='/admin-participants' className='w-full cursor-pointer flex items-center gap-2'>
-                    <Search className="h-4 w-4" />
-                    Participant Lookup
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <a
-              href='https://chat.whatsapp.com/DzxsuHOQQpo6II0RK22VN0'
-              target='_blank'
-              rel='noopener noreferrer'
-            >
-              <Button variant='ghost' className='transition-smooth'>
-                WhatsApp
-              </Button>
-            </a>
-
-            <ThemeToggle />
-            <UserAvatar />
-          </div>
-
-          <div className="flex items-center gap-2 lg:hidden">
-            <ThemeToggle />
-            <UserAvatar />
-            <button
-              className='p-2 rounded-lg hover:bg-muted transition-smooth'
-              onClick={() => setIsOpen(!isOpen)}
-              aria-label='Toggle menu'
-            >
-              {isOpen ? <X className='h-6 w-6' /> : <Menu className='h-6 w-6' />}
-            </button>
-          </div>
+          <a
+            href={WHATSAPP_GROUP}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-12 self-start rounded-full bg-flame px-6 py-3 font-semibold text-flame-foreground focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Join our WhatsApp group
+          </a>
         </div>
-      </div>
+      </motion.div>
+    </Dialog.Content>
+  );
+};
 
-      {isOpen && (
-        <div className='lg:hidden border-t animate-fade-in'>
-          <div className='px-2 pt-2 pb-3 space-y-1'>
-            {navLinks.map((link) =>
-              link.external ? (
-                <a
+const Navbar = ({ signedIn: known }: { signedIn?: boolean }) => {
+  const pathname = usePathname();
+  const signedIn = useSignedIn(known);
+  const [open, setOpen] = useState(false);
+  const [origin, setOrigin] = useState({ x: 0, y: 0 });
+
+  // Browser back and forward also close the menu.
+  useEffect(() => setOpen(false), [pathname]);
+
+  const openFrom = (element: HTMLElement) => {
+    const box = element.getBoundingClientRect();
+    setOrigin({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    setOpen(true);
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur-lg">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+          <TransitionLink href="/" label="Home" className="flex items-center gap-3" aria-label="YBFI home">
+            <Image src="/images/ybf-logo.jpeg" alt="" width={80} height={80} className="h-10 w-10 rounded-lg" priority />
+            <span className="text-xl font-extrabold [font-stretch:120%]">YBFI</span>
+          </TransitionLink>
+
+          {signedIn && (
+            <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+              {mainLinks.map((link) => (
+                <TransitionLink
                   key={link.path}
                   href={link.path}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  onClick={() => setIsOpen(false)}
+                  label={link.name}
+                  aria-current={pathname === link.path ? "page" : undefined}
+                  className="relative isolate rounded-full px-4 py-2 font-medium transition-colors hover:bg-secondary aria-[current=page]:text-primary-foreground"
                 >
-                  <Button
-                    variant='ghost'
-                    className='w-full justify-start transition-smooth'
-                  >
-                    {link.name}
-                  </Button>
-                </a>
-              ) : (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  onClick={() => setIsOpen(false)}
+                  {pathname === link.path && (
+                    <motion.span layoutId="nav-current" className="absolute inset-0 -z-10 rounded-full bg-primary" />
+                  )}
+                  {link.name}
+                </TransitionLink>
+              ))}
+            </nav>
+          )}
+
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            {signedIn ? (
+              <>
+                <UserAvatar />
+                <button
+                  type="button"
+                  onClick={(event) => openFrom(event.currentTarget)}
+                  className="hidden h-11 items-center gap-2 rounded-full bg-foreground px-5 font-medium text-background lg:flex"
                 >
-                  <Button
-                    variant={isActive(link.path) ? "default" : "ghost"}
-                    className='w-full justify-start transition-smooth'
-                  >
-                    {link.name === "GospelBuddy.AI" && <Bot className="h-4 w-4 mr-2 text-primary" />}
-                    {link.name === "Install App" && <Download className="h-4 w-4 mr-2 text-green-500" />}
-                    {link.name === "Prayer Requests" && <Heart className="h-4 w-4 mr-2 text-red-500" />}
-                    {link.name === "Profile" && <User className="h-4 w-4 mr-2 text-primary" />}
-                    {link.name === "Manage Users" && <Users className="h-4 w-4 mr-2" />}
-                    {link.name === "Participant Lookup" && <Search className="h-4 w-4 mr-2" />}
-                    {link.name === "Registration" && <ClipboardList className="h-4 w-4 mr-2" />}
-                    {link.name}
-                  </Button>
-                </Link>
-              )
+                  <Menu className="h-5 w-5" />
+                  Menu
+                </button>
+              </>
+            ) : (
+              <TransitionLink
+                href="/auth"
+                label="Welcome"
+                className="rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground"
+              >
+                Sign in
+              </TransitionLink>
             )}
           </div>
         </div>
+      </header>
+
+      {signedIn && (
+        <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-50 border-t bg-background lg:hidden">
+          <ul className="grid h-16 grid-cols-5">
+            {mainLinks.map((link, index) => {
+              const Icon = tabIcons[index];
+              const current = pathname === link.path;
+              return (
+                <li key={link.path}>
+                  <TransitionLink
+                    href={link.path}
+                    label={link.name}
+                    aria-current={current ? "page" : undefined}
+                    className={cn(
+                      "flex h-full flex-col items-center justify-center gap-1 text-xs font-medium",
+                      current ? "text-primary" : "text-muted-foreground"
+                    )}
+                  >
+                    <span className="relative flex h-7 w-12 items-center justify-center">
+                      {current && (
+                        <motion.span layoutId="tab-current" className="absolute inset-0 rounded-full bg-primary/15" />
+                      )}
+                      <Icon className="relative h-5 w-5" />
+                    </span>
+                    {link.name}
+                  </TransitionLink>
+                </li>
+              );
+            })}
+            <li>
+              <button
+                type="button"
+                onClick={(event) => openFrom(event.currentTarget)}
+                className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground"
+              >
+                <span className="flex h-7 items-center">
+                  <Menu className="h-5 w-5" />
+                </span>
+                Menu
+              </button>
+            </li>
+          </ul>
+        </nav>
       )}
-    </nav>
+
+      <AnimatePresence>
+        {open && (
+          <Dialog.Portal forceMount>
+            <FullMenu origin={origin} onClose={() => setOpen(false)} />
+          </Dialog.Portal>
+        )}
+      </AnimatePresence>
+    </Dialog.Root>
   );
 };
 

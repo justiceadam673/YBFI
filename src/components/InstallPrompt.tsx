@@ -1,5 +1,7 @@
+"use client";
+
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Download, X } from "lucide-react";
 
@@ -74,7 +76,7 @@ const InstallPrompt = () => {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 z-50 md:hidden animate-fade-in">
+    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 md:hidden animate-fade-in">
       <div className="bg-card border shadow-lg rounded-2xl p-4">
         <div className="flex items-start gap-3">
           <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
@@ -91,7 +93,7 @@ const InstallPrompt = () => {
                   Install Now
                 </Button>
               ) : (
-                <Link to="/install">
+                <Link href="/install">
                   <Button size="sm" className="text-xs h-8">
                     {isIOS ? "How to Install" : "Install Now"}
                   </Button>

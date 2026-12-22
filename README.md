@@ -1,73 +1,32 @@
-# Welcome to your Lovable project
+# YBFI
 
-## Project info
+The website of Young Builders Foundation International. It is one Next.js app: the pages, the backend and the sign-in all live here, and the data is in MongoDB.
 
-**URL**: https://lovable.dev/projects/14c8ab4c-9a2b-4aae-9473-8613d8ce7cbb
+## Run it on your computer
 
-## How can I edit this code?
+1. Install Node.js 20.9 or newer.
+2. Copy `.env.example` to `.env.local` and fill in `MONGODB_URI`.
+3. Run `npm install`, then `npm run dev`, and open http://localhost:3000.
 
-There are several ways of editing your application.
+`npm run typecheck` checks the types. `npm run build && npm start` runs it as it runs on Vercel. `npm test` checks the backend of a running copy; see the top of `tests/backend.test.mjs`.
 
-**Use Lovable**
+## Where things are
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/14c8ab4c-9a2b-4aae-9473-8613d8ce7cbb) and start prompting.
+| Folder | What is in it |
+| --- | --- |
+| `src/app/(site)` | One small file per page address. Pages in `(members)` need sign-in. |
+| `src/views` | What each page shows. |
+| `src/components` | Parts shared between pages. |
+| `src/app/api` | The backend, one folder per address. |
+| `src/server` | Database, sign-in, files, email and AI. Never sent to the browser. |
+| `src/lib/api.ts` | How the pages call the backend. |
 
-Changes made via Lovable will be committed automatically to this repo.
+Simple collections (announcements, messages, books, blog and so on) share one route. `src/server/resources.ts` says who may read and change each one.
 
-**Use your preferred IDE**
+## Settings
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+All settings are environment variables, listed in `.env.example`. Only `MONGODB_URI` is required.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+## Admins
 
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/14c8ab4c-9a2b-4aae-9473-8613d8ce7cbb) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+Each admin signs in with their own account; there are no shared passwords. To make the first admin, set `ADMIN_SETUP_CODE`, sign in, open Manage Users and enter the code. The code stops working once an admin exists. After that, admins are added and removed in Manage Users.
