@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, UserPlus } from "lucide-react";
 import { AnimatePresence } from "motion/react";
@@ -32,8 +33,10 @@ const emptyText: Record<Filter, string> = {
 
 const AdminParticipants = () => {
   const queryClient = useQueryClient();
-  const [chosenFilter, setFilter] = useState<Filter | null>(null);
-  const [search, setSearch] = useState("");
+  // The square code on a tag opens this page with that person's ID.
+  const scanned = useSearchParams().get("find") ?? "";
+  const [search, setSearch] = useState(scanned);
+  const [chosenFilter, setFilter] = useState<Filter | null>(scanned ? "all" : null);
   const [programId, setProgramId] = useState(ALL_PROGRAMS);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const close = () => setDialog(null);

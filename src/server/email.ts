@@ -1,6 +1,7 @@
 import "server-only";
 import { createTransport } from "nodemailer";
 import { formatDayRange } from "@/lib/dates";
+import { MINISTRY_LOGO, MINISTRY_NAME, ministryLinks } from "@/lib/ministry";
 import { makeTagArt } from "@/lib/tagArt";
 
 const esc = (value: unknown) =>
@@ -106,13 +107,15 @@ export function tagEmail(r: any, program: any) {
     subject: `Your ${program.title} tag: ${r.participant_code}`,
     html: `<!DOCTYPE html><html><body style="margin:0;padding:32px 16px;background:#eef2f9;font-family:Archivo,'Segoe UI',Arial,sans-serif;">
 <div style="max-width:380px;margin:0 auto;border-radius:28px;overflow:hidden;background:${base};color:${onBase};">
-${photo ? `<div style="padding:28px 28px 0;"><img src="${esc(photo)}" width="140" height="140" alt="" style="display:block;border-radius:32px;object-fit:cover;"></div>` : ""}
-<h1 style="margin:0;padding:24px 28px;font-size:34px;line-height:1.05;">${esc(r.name)}</h1>
-<div style="background:${accent};color:${onAccent};padding:12px 28px;font-size:18px;font-weight:800;">${esc(r.role || "Participant")}</div>
-<div style="padding:22px 28px 28px;font-size:14px;line-height:1.7;">
-<strong style="font-size:16px;">${esc(program.title)}</strong>
-${line(program.start_date && formatDayRange(program.start_date, program.end_date))}${line(program.location)}${line(r.phone)}
-<div style="margin-top:20px;background:#ffffff;color:#0a0d24;border-radius:16px;padding:14px 16px;"><div style="font-size:12px;">Participant ID</div><div style="font-size:24px;font-weight:800;letter-spacing:1px;">${esc(r.participant_code)}</div></div>
+<table role="presentation" style="border-collapse:collapse;color:${onBase};"><tr><td style="padding:24px 0 0 28px;"><img src="${esc(absolute(MINISTRY_LOGO))}" width="44" height="44" alt="" style="display:block;border-radius:12px;"></td><td style="padding:24px 28px 0 12px;font-size:14px;font-weight:800;line-height:1.25;">${MINISTRY_NAME}</td></tr></table>
+${photo ? `<div style="padding:24px 28px 0;"><img src="${esc(photo)}" width="140" height="140" alt="" style="display:block;border-radius:32px;object-fit:cover;"></div>` : ""}
+<div style="padding:24px 28px;"><h1 style="margin:0;font-size:34px;line-height:1.05;">${esc(r.name)}</h1><div style="margin-top:8px;font-size:16px;font-weight:700;">${esc(r.role || "Participant")}</div></div>
+<div style="background:${accent};color:${onAccent};padding:18px 28px;font-size:14px;line-height:1.6;">
+<strong style="font-size:21px;line-height:1.2;">${esc(program.title)}</strong>
+${line(program.start_date && formatDayRange(program.start_date, program.end_date))}${line(program.location)}</div>
+<div style="padding:22px 28px 28px;font-size:13px;line-height:1.7;">
+<div style="margin-bottom:18px;background:#ffffff;color:#0a0d24;border-radius:16px;padding:14px 16px;"><div style="font-size:12px;">Participant ID</div><div style="font-size:24px;font-weight:800;letter-spacing:1px;">${esc(r.participant_code)}</div></div>
+${ministryLinks.map((link) => `<div>${link.label}: <strong>${esc(link.handle)}</strong></div>`).join("")}
 </div></div>
 <p style="max-width:380px;margin:20px auto 0;text-align:center;color:#475569;font-size:14px;">Your tag is approved. See it with its full design, and download it, on <a href="${siteUrl()}/registration" style="color:#1023d5;">the YBFI site</a>.</p>
 </body></html>`,
