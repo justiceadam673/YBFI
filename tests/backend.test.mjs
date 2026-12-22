@@ -641,7 +641,7 @@ test("only admins read and correct what GospelBuddy knows about a message", asyn
 test("the learning manual opens in order, and drafts and reports stay where they belong", async () => {
   const chapter = (title, extra = {}) => ({ subject: "Wealth", title, speaker: "", intro: "", message_id: null, audio_link: "", text: "[0:10] First words.\n\n[1:20] More words.", ...extra });
   const report = { learned: `What I learned ${"about giving ".repeat(5)}`, action: `What I will do ${"every week ".repeat(5)}` };
-  for (const [method, path, body] of [["GET", "manual/desk"], ["POST", "manual/desk", chapter("No")], ["PUT", "manual/desk", { ids: ["x"] }], ["GET", "manual/desk/x"], ["DELETE", "manual/desk/x"], ["GET", "manual/recordings/x"]]) {
+  for (const [method, path, body] of [["GET", "manual/desk"], ["POST", "manual/desk", chapter("No")], ["PUT", "manual/desk", { ids: ["x"] }], ["GET", "manual/desk/x"], ["DELETE", "manual/desk/x"], ["GET", "manual/recordings/x"], ["POST", "manual/recordings/x", {}]]) {
     await visitor.json(method, path, body, 401);
     await ben.json(method, path, body, 403);
   }
@@ -650,6 +650,7 @@ test("the learning manual opens in order, and drafts and reports stay where they
   await admin.json("POST", "manual/desk", chapter("Other", { subject: "Nonsense" }), 400);
   await admin.json("POST", "manual/desk", chapter("Link", { audio_link: "javascript:alert(1)" }), 400);
   await admin.json("POST", "manual/desk", chapter("Gone", { message_id: "missing" }), 404);
+  await admin.json("POST", "manual/recordings/missing", {}, 404);
 
   const [one, two] = [(await admin.json("POST", "manual/desk", chapter("One"))).id, (await admin.json("POST", "manual/desk", chapter("Two"))).id];
   assert.ok(!(await ben.json("GET", "manual")).some((item) => item.id === one), "a draft is not shown");

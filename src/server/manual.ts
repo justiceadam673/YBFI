@@ -1,6 +1,7 @@
 import "server-only";
 import { col, newId, now, type Doc } from "@/server/db";
 import { HttpError } from "@/server/http";
+import { requestTranscript } from "@/server/recordings";
 import {
   bySubject, openInOrder, readingMinutes, readTranscript, writeTranscript,
   type Chapter, type ChapterDraft, type ChapterLine, type ManualDesk, type MemberReport, type Paragraph, type Report, type Subject,
@@ -20,7 +21,7 @@ type ChapterDoc = Doc & {
   order: number;
 };
 type ReportDoc = Doc & Report & { user_id: string; chapter_id: string };
-/** Written by the listening of recordings, one for each message. Only read here: a chapter keeps its own corrected copy. */
+/** Written by src/server/listener.ts, one for each message. Only read here: a chapter keeps its own corrected copy. */
 type TranscriptDoc = Doc & { status?: string; parts?: { at: number; text: string }[] };
 
 const chapters = () => col<ChapterDoc>("manual_chapters");
@@ -96,14 +97,16 @@ export const getDesk = async (): Promise<ManualDesk> => {
     transcripts().then((all) => all.aggregate<{ _id: string; status?: string; written: boolean }>([{ $project: { status: 1, written: { $gt: [{ $size: { $ifNull: ["$parts", []] } }, 0] } } }]).toArray()),
     reports().then((all) => all.aggregate<{ _id: string; count: number }>([{ $group: { _id: "$chapter_id", count: { $sum: 1 } } }]).toArray()),
   ]);
+  const textOf = (id: string) => {
+    const transcript = heard.find((item) => item._id === id);
+    if (transcript?.written) return "ready";
+    return transcript?.status === "failed" ? "failed" : transcript ? "waiting" : "none";
+  };
   return {
     chapters: bySubject(docs).map(({ _id, subject, title, speaker, intro, message_id, audio_link, published }) => ({
       id: _id, subject, title, speaker, intro, message_id, audio_link, published, reports: counts.find((item) => item._id === _id)?.count ?? 0,
     })),
-    recordings: messages.map(({ _id, title, speaker }) => {
-      const transcript = heard.find((item) => item._id === _id);
-      return { id: _id, title, speaker: speaker ?? null, text: transcript?.written ? "ready" : transcript?.status === "waiting" ? "waiting" : "none" };
-    }),
+    recordings: messages.map(({ _id, title, speaker }) => ({ id: _id, title, speaker: speaker ?? null, text: textOf(_id) })),
   };
 };
 
@@ -112,6 +115,12 @@ export const recordingText = async (messageId: string) => {
   const parts = (await (await transcripts()).findOne({ _id: messageId }))?.parts ?? [];
   if (parts.length === 0) throw new HttpError(404, "This recording has no text yet.");
   return writeTranscript(parts);
+};
+
+/** Puts a recording ahead of the others that are still to be written down. */
+export const askForText = async (messageId: string) => {
+  if (!(await (await col("messages")).findOne({ _id: messageId }, { projection: { _id: 1 } }))) throw new HttpError(404, "This recording is no longer on the Messages page.");
+  await requestTranscript(messageId);
 };
 
 export const chapterText = async (id: string) => {

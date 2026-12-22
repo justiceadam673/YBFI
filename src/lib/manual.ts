@@ -70,7 +70,7 @@ export interface Recording {
   title: string;
   speaker: string | null;
   /** Whether the site has written down what is said in it. */
-  text: "ready" | "waiting" | "none";
+  text: "ready" | "waiting" | "failed" | "none";
 }
 
 export interface ManualDesk {
