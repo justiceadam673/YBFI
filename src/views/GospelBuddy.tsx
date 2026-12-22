@@ -6,10 +6,10 @@ import Navbar from "@/components/Navbar";
 import { PageHeading } from "@/components/site/PageHeading";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { motion } from "motion/react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import {
@@ -18,13 +18,9 @@ import {
   BookOpen,
   Heart,
   Lightbulb,
-  Sparkles,
   Copy,
   Check,
   Trash2,
-  Bot,
-  User,
-  BookMarked,
   HelpCircle,
   Church,
   Share2,
@@ -370,50 +366,44 @@ const GospelBuddy = () => {
       label: "Scriptures",
       icon: BookOpen,
       description: "Find scriptures from Genesis to Revelation",
-      placeholder: "What topic would you like scriptures about? e.g., 'God's forgiveness for my sins'",
-      color: "from-blue-500 to-cyan-500",
+      placeholder: "What topic do you need scriptures on?",
     },
     {
       id: "confessions" as AIMode,
       label: "Confessions",
       icon: Heart,
       description: "Create faith-building confessions",
-      placeholder: "What would you like to confess? e.g., 'I am healed and whole'",
-      color: "from-pink-500 to-rose-500",
+      placeholder: "What do you want to confess?",
     },
     {
       id: "questions" as AIMode,
       label: "Q&A",
       icon: HelpCircle,
       description: "Get answers with scripture references",
-      placeholder: "Ask any question about faith, life, or the Bible...",
-      color: "from-purple-500 to-violet-500",
+      placeholder: "Ask your question",
     },
     {
       id: "problems" as AIMode,
       label: "Problems",
       icon: Lightbulb,
       description: "Biblical solutions to life challenges",
-      placeholder: "Share what you are going through and get biblical guidance...",
-      color: "from-amber-500 to-orange-500",
+      placeholder: "What are you going through?",
     },
     {
       id: "sermons" as AIMode,
       label: "Sermons",
       icon: Church,
       description: "Help with preaching and teaching",
-      placeholder: "What sermon topic or teaching would you like help with?",
-      color: "from-green-500 to-emerald-500",
+      placeholder: "What is the sermon about?",
     },
   ];
 
   const currentMode = modes.find((m) => m.id === activeMode)!;
 
+  // Keep the newest question in view, above the box people type in.
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
+    if (isLoading) scrollRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [isLoading]);
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -635,7 +625,7 @@ const GospelBuddy = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
 
       <main className="flex-1 flex flex-col">
@@ -646,13 +636,13 @@ const GospelBuddy = () => {
           className="bg-brand text-white"
         >
               {/* Action Buttons */}
-              <div className="flex items-center gap-3 animate-fade-in" style={{ animationDelay: '0.3s' }}>
+              <div className="flex flex-wrap gap-3">
                 {/* History Button */}
                 <Sheet open={showHistory} onOpenChange={setShowHistory}>
                   <SheetTrigger asChild>
-                    <Button variant="outline" size="lg" className="gap-2 glass-card text-foreground border-border/50 hover:shadow-elegant transition-all">
+                    <Button size="lg" className="bg-white text-brand hover:bg-white/85">
                       <History className="h-5 w-5" />
-                      <span className="hidden sm:inline">History</span>
+                      History
                       {conversations.length > 0 && (
                         <span className="h-5 w-5 rounded-full bg-primary text-xs text-primary-foreground flex items-center justify-center">
                           {conversations.length}
@@ -660,7 +650,7 @@ const GospelBuddy = () => {
                       )}
                     </Button>
                   </SheetTrigger>
-                  <SheetContent className="w-full sm:max-w-lg glass-card">
+                  <SheetContent className="w-full sm:max-w-lg">
                     <SheetHeader>
                       <SheetTitle className="flex items-center justify-between">
                         <span className="flex items-center gap-2">
@@ -685,8 +675,8 @@ const GospelBuddy = () => {
                           {conversations.map((conv) => (
                             <Card
                               key={conv.id}
-                              className={`p-3 cursor-pointer glass-card border-border/50 hover:shadow-md transition-all ${
-                                currentConversationId === conv.id ? "border-primary shadow-elegant" : ""
+                              className={`p-4 cursor-pointer transition-colors hover:bg-secondary ${
+                                currentConversationId === conv.id ? "bg-sky text-sky-foreground hover:bg-sky" : ""
                               }`}
                               onClick={() => loadConversation(conv)}
                             >
@@ -700,7 +690,7 @@ const GospelBuddy = () => {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-6 w-6 text-muted-foreground hover:text-destructive shrink-0"
+                                  className="h-10 w-10 text-muted-foreground hover:text-destructive shrink-0"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     deleteConversation(conv.id);
@@ -720,20 +710,20 @@ const GospelBuddy = () => {
                 {/* Favorites Button */}
                 <Sheet open={showFavorites} onOpenChange={setShowFavorites}>
                   <SheetTrigger asChild>
-                    <Button variant="outline" size="lg" className="gap-2 glass-card text-foreground border-border/50 hover:shadow-elegant transition-all">
-                      <Star className="h-5 w-5 text-yellow-500" />
-                      <span className="hidden sm:inline">Favorites</span>
+                    <Button size="lg" className="bg-white text-brand hover:bg-white/85">
+                      <Star className="h-5 w-5 text-primary" />
+                      Saved
                       {favorites.length > 0 && (
-                        <span className="h-5 w-5 rounded-full bg-yellow-500 text-xs text-primary-foreground flex items-center justify-center">
+                        <span className="h-5 w-5 rounded-full bg-flame text-xs text-flame-foreground flex items-center justify-center">
                           {favorites.length}
                         </span>
                       )}
                     </Button>
                   </SheetTrigger>
-                  <SheetContent className="w-full sm:max-w-lg glass-card">
+                  <SheetContent className="w-full sm:max-w-lg">
                     <SheetHeader>
                       <SheetTitle className="flex items-center gap-2">
-                        <Star className="h-5 w-5 text-yellow-500" />
+                        <Star className="h-5 w-5 text-primary" />
                         Saved Favorites ({favorites.length})
                       </SheetTitle>
                     </SheetHeader>
@@ -747,7 +737,7 @@ const GospelBuddy = () => {
                       ) : (
                         <div className="space-y-4 pr-4">
                           {favorites.map((fav) => (
-                            <Card key={fav.id} className="p-4 glass-card border-border/50">
+                            <Card key={fav.id} className="p-4">
                               <div className="flex items-start justify-between gap-2 mb-2">
                                 <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary font-medium">
                                   {getModeLabel(fav.mode)}
@@ -755,7 +745,7 @@ const GospelBuddy = () => {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                  className="h-10 w-10 text-muted-foreground hover:text-destructive"
                                   onClick={() => removeFromFavorites(fav.id)}
                                 >
                                   <X className="h-4 w-4" />
@@ -773,7 +763,7 @@ const GospelBuddy = () => {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 px-2 text-xs"
+                                  className="h-10 px-3"
                                   onClick={() => copyToClipboard(fav.content, fav.id)}
                                 >
                                   <Copy className="h-3 w-3 mr-1" />
@@ -782,7 +772,7 @@ const GospelBuddy = () => {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 px-2 text-xs"
+                                  className="h-10 px-3"
                                   onClick={() => speakText(fav.content, fav.id)}
                                 >
                                   <Volume2 className="h-3 w-3 mr-1" />
@@ -791,7 +781,7 @@ const GospelBuddy = () => {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 px-2 text-xs"
+                                  className="h-10 px-3"
                                   onClick={() => shareToWhatsApp(fav.content)}
                                 >
                                   <MessageCircle className="h-3 w-3 mr-1" />
@@ -809,70 +799,49 @@ const GospelBuddy = () => {
         </PageHeading>
 
         {/* Chat Container */}
-        <div className="flex-1 max-w-5xl mx-auto w-full px-4 pb-6 flex flex-col">
-          {/* Mode Tabs */}
-          <Tabs value={activeMode} onValueChange={(v) => setActiveMode(v as AIMode)} className="mb-4">
-            <TabsList className="grid grid-cols-5 h-auto p-1.5 bg-muted/50 glass-card border border-border/50 rounded-xl">
-              {modes.map((mode) => (
-                <TabsTrigger
-                  key={mode.id}
-                  value={mode.id}
-                  className="flex flex-col items-center gap-1 py-2.5 px-1 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md transition-all"
-                >
-                  <mode.icon className="h-4 w-4" />
-                  <span className="text-[10px] sm:text-xs font-medium">{mode.label}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-
-          {/* Mode Description */}
-          <Card className={`mb-4 glass-card border-0 overflow-hidden animate-fade-in`}>
-            <div className={`absolute inset-0 bg-gradient-to-r ${currentMode.color} opacity-90`} />
-            <CardContent className="p-4 flex items-center gap-3 relative z-10 text-white">
-              <div className="h-10 w-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                <currentMode.icon className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="font-semibold">{currentMode.label} Mode</p>
-                <p className="text-sm opacity-90">{currentMode.description}</p>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pt-8 sm:px-8">
+          <div role="group" aria-label="What do you need?" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            {modes.map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                aria-pressed={mode.id === activeMode}
+                onClick={() => setActiveMode(mode.id)}
+                className={`relative flex shrink-0 items-center gap-2 rounded-full px-5 py-3 font-semibold transition-colors duration-300 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                  mode.id === activeMode ? "text-flame-foreground" : "bg-card hover:bg-secondary"
+                }`}
+              >
+                {mode.id === activeMode && (
+                  <motion.span layoutId="buddy-mode" className="absolute inset-0 rounded-full bg-flame" transition={{ type: "spring", stiffness: 260, damping: 30 }} />
+                )}
+                <mode.icon className="relative h-5 w-5" aria-hidden="true" />
+                <span className="relative">{mode.label}</span>
+              </button>
+            ))}
+          </div>
 
           {/* Chat Area */}
-          <Card className="flex-1 flex flex-col min-h-0 mb-4 glass-card border-border/50">
-            <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+          <div className="mt-6 flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 scroll-mb-48" ref={scrollRef}>
               {messages.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center py-12">
-                  <div className="text-center mb-8 animate-fade-in">
-                    <div className="h-20 w-20 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mx-auto mb-4">
-                      <BookMarked className="h-10 w-10 text-primary" />
-                    </div>
-                    <h3 className="font-semibold text-xl mb-2">Start a Conversation</h3>
-                    <p className="text-muted-foreground max-w-md">
-                      Ask about scriptures, create confessions, get answers to your questions, or get help with sermons
-                    </p>
-                  </div>
-
-                  {/* Quick Prompts */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-lg">
-                    {quickPrompts[activeMode].map((prompt, idx) => (
-                      <Button
-                        key={idx}
-                        variant="outline"
-                        className="text-left h-auto py-3 px-4 text-sm justify-start glass-card border-border/50 hover:shadow-md transition-all animate-fade-in"
-                        style={{ animationDelay: `${idx * 0.1}s` }}
-                        onClick={() => {
-                          setInput(prompt);
-                          textareaRef.current?.focus();
-                        }}
-                      >
-                        <Sparkles className="h-4 w-4 mr-2 flex-shrink-0 text-primary" />
-                        <span className="line-clamp-2">{prompt}</span>
-                      </Button>
+                <div className="py-6 md:py-10">
+                  <h2 className="max-w-3xl text-4xl font-black leading-none tracking-tight md:text-6xl">{currentMode.description}</h2>
+                  <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+                    {quickPrompts[activeMode].map((prompt) => (
+                      <li key={prompt}>
+                        <button
+                          type="button"
+                          className="h-full w-full rounded-3xl bg-card p-5 text-left text-lg font-semibold leading-snug transition-colors duration-300 hover:bg-sky hover:text-sky-foreground focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                          onClick={() => {
+                            setInput(prompt);
+                            textareaRef.current?.focus();
+                          }}
+                        >
+                          {prompt}
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -881,31 +850,26 @@ const GospelBuddy = () => {
                       key={message.id}
                       className={`flex gap-3 animate-fade-in ${message.role === "user" ? "justify-end" : "justify-start"}`}
                     >
-                      {message.role === "assistant" && (
-                        <div className="flex-shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shadow-sm">
-                          <Bot className="h-5 w-5 text-primary" />
-                        </div>
-                      )}
                       <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-sm ${
+                        className={`max-w-[92%] rounded-3xl px-5 py-4 [overflow-wrap:anywhere] md:max-w-[80%] ${
                           message.role === "user"
-                            ? "bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-br-sm"
-                            : "glass-card border border-border/50 rounded-bl-sm"
+                            ? "rounded-br-lg bg-brand text-white"
+                            : "rounded-bl-lg bg-card"
                         }`}
                       >
                       {message.role === "assistant" ? (
                         <MarkdownRenderer content={message.content} />
                       ) : (
-                        <div className="text-sm leading-relaxed">
+                        <div className="whitespace-pre-wrap leading-relaxed">
                           {message.content}
                         </div>
                       )}
                       {message.role === "assistant" && (
-                        <div className="flex items-center gap-2 mt-3 pt-2 border-t border-border/50 flex-wrap">
+                        <div className="flex items-center gap-1 mt-3 -ml-3 flex-wrap">
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-xs"
+                            className="h-10 px-3"
                             onClick={() => copyToClipboard(message.content, message.id)}
                           >
                             {copiedId === message.id ? (
@@ -918,7 +882,7 @@ const GospelBuddy = () => {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className={`h-7 px-2 text-xs ${speakingMessageId === message.id ? "text-primary" : ""}`}
+                            className={`h-10 px-3 ${speakingMessageId === message.id ? "text-primary" : ""}`}
                             onClick={() => {
                               if (speakingMessageId === message.id) {
                                 stopSpeaking();
@@ -937,7 +901,7 @@ const GospelBuddy = () => {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className={`h-7 px-2 text-xs ${isFavorited(message.content) ? "text-yellow-500" : ""}`}
+                            className={`h-10 px-3 ${isFavorited(message.content) ? "text-primary" : ""}`}
                             onClick={() => {
                               if (isFavorited(message.content)) {
                                 const fav = favorites.find((f) => f.content === message.content);
@@ -953,22 +917,22 @@ const GospelBuddy = () => {
                           </Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs">
+                              <Button variant="ghost" size="sm" className="h-10 px-3">
                                 <Share2 className="h-3 w-3 mr-1" />
                                 Share
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start">
                               <DropdownMenuItem onClick={() => shareToWhatsApp(message.content)}>
-                                <MessageCircle className="h-4 w-4 mr-2 text-green-500" />
+                                <MessageCircle className="h-4 w-4 mr-2" />
                                 WhatsApp
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => shareToTwitter(message.content)}>
-                                <Twitter className="h-4 w-4 mr-2 text-blue-400" />
+                                <Twitter className="h-4 w-4 mr-2" />
                                 Twitter/X
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => shareToFacebook()}>
-                                <Facebook className="h-4 w-4 mr-2 text-blue-600" />
+                                <Facebook className="h-4 w-4 mr-2" />
                                 Facebook
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => shareNative(message.content)}>
@@ -980,19 +944,11 @@ const GospelBuddy = () => {
                         </div>
                       )}
                     </div>
-                      {message.role === "user" && (
-                        <div className="flex-shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
-                          <User className="h-5 w-5 text-primary-foreground" />
-                        </div>
-                      )}
                     </div>
                   ))}
                   {isLoading && (
                     <div className="flex gap-3 animate-fade-in">
-                      <div className="flex-shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                        <Bot className="h-5 w-5 text-primary" />
-                      </div>
-                      <div className="glass-card border border-border/50 rounded-2xl rounded-bl-sm px-4 py-3">
+                      <div className="rounded-3xl rounded-bl-lg bg-card px-5 py-4">
                         <div className="flex items-center gap-2">
                           <Loader2 className="h-4 w-4 animate-spin text-primary" />
                           <span className="text-sm text-muted-foreground">Searching the scriptures...</span>
@@ -1002,7 +958,7 @@ const GospelBuddy = () => {
                   )}
                 </div>
               )}
-          </ScrollArea>
+          </div>
 
           {/* Clear Chat Button */}
           {messages.length > 0 && (
@@ -1027,16 +983,17 @@ const GospelBuddy = () => {
               </Button>
             </div>
           )}
-          </Card>
+          </div>
 
           {/* Input Area */}
-          <div className="sticky bottom-16 lg:bottom-0 bg-background/95 backdrop-blur-sm py-3 rounded-2xl">
+          <div className="sticky bottom-16 bg-background py-4 lg:bottom-0">
             <form onSubmit={handleSubmit} className="flex gap-3">
               <Button
                 type="button"
-                variant={isListening ? "default" : "outline"}
+                variant="secondary"
+                aria-label={isListening ? "Stop listening" : "Speak your question"}
                 size="icon"
-                className={`h-[52px] w-[52px] shrink-0 rounded-xl shadow-md transition-all ${isListening ? "bg-red-500 hover:bg-red-600 animate-pulse" : "hover:shadow-elegant"}`}
+                className={`h-14 w-14 shrink-0 ${isListening ? "animate-pulse bg-destructive text-destructive-foreground hover:bg-destructive" : ""}`}
                 onClick={toggleListening}
                 disabled={isLoading}
               >
@@ -1053,14 +1010,16 @@ const GospelBuddy = () => {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={isListening ? "Listening... speak now" : currentMode.placeholder}
-                  className="min-h-[52px] max-h-[150px] resize-none pr-4 rounded-xl border-border/50 glass-card"
+                  className="max-h-40 min-h-14 resize-none rounded-3xl px-5 py-4"
+                  aria-label="Your question"
                   rows={1}
                 />
               </div>
               <Button
                 type="submit"
                 size="icon"
-                className="h-[52px] w-[52px] shrink-0 rounded-xl shadow-elegant hover:shadow-gold transition-all"
+                className="h-14 w-14 shrink-0"
+                aria-label="Send"
                 disabled={isLoading || !input.trim()}
               >
                 {isLoading ? (
@@ -1072,12 +1031,12 @@ const GospelBuddy = () => {
             </form>
             {isListening && (
               <p className="text-xs text-center text-muted-foreground mt-2 animate-pulse">
-                🎤 Listening... Click the mic to stop
+                Listening... Click the mic to stop
               </p>
             )}
             {isSpeaking && (
               <p className="text-xs text-center text-primary mt-2 animate-pulse">
-                🔊 Speaking... Click "Stop" to cancel
+                Speaking... Click "Stop" to cancel
               </p>
             )}
           </div>

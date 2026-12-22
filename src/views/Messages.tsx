@@ -3,12 +3,11 @@
 import { useAuth } from "@/hooks/useAuth";
 import { api, uploadFile } from "@/lib/api";
 import { useEffect, useState, useRef, useCallback } from "react";
-import { Music, Plus, Play, Loader2, Trash2, Mic, Search, Square, ArrowUpRight } from "lucide-react";
+import { Plus, Loader2, Trash2, Mic, Search, Square, ArrowUpRight } from "lucide-react";
 import { format } from "date-fns";
-import Navbar from "@/components/Navbar";
-import { PageHeading } from "@/components/site/PageHeading";
-import Footer from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/site/ConfirmDialog";
+import { PageFrame } from "@/components/site/PageFrame";
+import { Rise } from "@/components/site/Rise";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,6 +26,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { toast } from "@/hooks/use-toast";
+import { formatDay } from "@/lib/dates";
 import { isNewRecording, TELEGRAM_CHANNEL, type TelegramRecording } from "@/lib/telegram";
 
 const dayOneTakeover = "/audio/day-1-takeover.mp3";
@@ -96,23 +96,22 @@ function AddMessageDialog({ onAdded }: { onAdded: () => void }) {
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2 hover:shadow-elegant transition-all">
-          <Plus className="w-4 h-4" />
-          Add Message
+        <Button size="lg">
+          <Plus /> Add a message
         </Button>
       </DialogTrigger>
-      <DialogContent className="glass-card border-border/50">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-xl">Add New Message</DialogTitle>
+          <DialogTitle className="text-3xl">Add a message</DialogTitle>
         </DialogHeader>
           <div className="space-y-4">
-            <Input placeholder="Message Title" value={title} onChange={(e) => setTitle(e.target.value)} className="border-border/50" />
-            <Input placeholder="Speaker / Preacher Name" value={speaker} onChange={(e) => setSpeaker(e.target.value)} className="border-border/50" />
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border-border/50" />
-            <Input ref={fileRef} type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] || null)} className="border-border/50" />
-            <Button onClick={handleAdd} className="w-full" disabled={uploading}>
-              {uploading && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-              {uploading ? `Uploading... ${progress}%` : "Add Message"}
+            <Input aria-label="Title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input aria-label="Speaker" placeholder="Speaker" value={speaker} onChange={(e) => setSpeaker(e.target.value)} />
+            <Input type="date" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <Input ref={fileRef} aria-label="Audio file" type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            <Button size="lg" onClick={handleAdd} className="w-full" disabled={uploading}>
+              {uploading && <Loader2 className="animate-spin" />}
+              {uploading ? `Uploading... ${progress}%` : "Add the message"}
             </Button>
           </div>
       </DialogContent>
@@ -214,50 +213,47 @@ function RecordVoiceNoteDialog({ onAdded }: { onAdded: () => void }) {
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
       <DialogTrigger asChild>
-        <Button className="gap-2 bg-destructive hover:bg-destructive/90 text-destructive-foreground transition-all">
-          <Mic className="w-4 h-4" />
-          Record Voice Note
+        <Button size="lg" variant="outline">
+          <Mic /> Record a voice note
         </Button>
       </DialogTrigger>
-      <DialogContent className="glass-card border-border/50">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-xl">Record Voice Note</DialogTitle>
+          <DialogTitle className="text-3xl">Record a voice note</DialogTitle>
         </DialogHeader>
           <div className="space-y-4">
-            <Input placeholder="Voice Note Title" value={title} onChange={(e) => setTitle(e.target.value)} className="border-border/50" />
-            <Input placeholder="Speaker / Preacher Name" value={speaker} onChange={(e) => setSpeaker(e.target.value)} className="border-border/50" />
+            <Input aria-label="Title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Input aria-label="Speaker" placeholder="Speaker" value={speaker} onChange={(e) => setSpeaker(e.target.value)} />
 
             {/* Recording controls */}
-            <div className="flex flex-col items-center gap-4 py-4">
+            <div className="flex flex-col items-center gap-4 py-5">
               {recording ? (
                 <>
                   <div className="flex items-center gap-3">
-                    <span className="w-3 h-3 rounded-full bg-destructive animate-pulse" />
-                    <span className="text-lg font-mono font-semibold text-destructive">{formatTime(elapsed)}</span>
+                    <span className="h-4 w-4 animate-pulse rounded-full bg-destructive" />
+                    <span className="type-massive text-6xl tabular-nums">{formatTime(elapsed)}</span>
                   </div>
-                  <Button variant="outline" onClick={stopRecording} className="gap-2 border-destructive text-destructive hover:bg-destructive/10">
-                    <Square className="w-4 h-4" />
-                    Stop Recording
+                  <Button variant="destructive" size="lg" onClick={stopRecording}>
+                    <Square /> Stop
                   </Button>
                 </>
               ) : audioBlob ? (
                 <>
                   <audio controls src={audioUrl!} className="w-full rounded-lg" />
-                  <Button variant="outline" onClick={() => { setAudioBlob(null); if (audioUrl) URL.revokeObjectURL(audioUrl); setAudioUrl(null); }} className="text-sm">
-                    Re-record
+                  <Button variant="outline" onClick={() => { setAudioBlob(null); if (audioUrl) URL.revokeObjectURL(audioUrl); setAudioUrl(null); }}>
+                    Record again
                   </Button>
                 </>
               ) : (
-                <Button variant="outline" onClick={startRecording} className="gap-2 border-destructive text-destructive hover:bg-destructive/10">
-                  <Mic className="w-5 h-5" />
-                  Start Recording
+                <Button type="button" size="lg" variant="secondary" onClick={startRecording}>
+                  <Mic /> Start recording
                 </Button>
               )}
             </div>
 
-            <Button onClick={handleSave} className="w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground" disabled={saving || !audioBlob}>
-              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-              {saving ? "Saving..." : "Save Voice Note"}
+            <Button size="lg" onClick={handleSave} className="w-full" disabled={saving || !audioBlob}>
+              {saving && <Loader2 className="animate-spin" />}
+              {saving ? "Saving..." : "Save the voice note"}
             </Button>
           </div>
       </DialogContent>
@@ -265,121 +261,63 @@ function RecordVoiceNoteDialog({ onAdded }: { onAdded: () => void }) {
   );
 }
 
-/* ─── Delete Dialog ─── */
-function DeleteMessageDialog({
-  message,
-  onDeleted,
-}: {
-  message: Message;
-  onDeleted: () => void;
-}) {
-  const [open, setOpen] = useState(false);
+/* ─── One message ─── */
+function MessageRow({ message, index, onDeleted }: { message: Message; index: number; onDeleted: () => void }) {
+  const { isAdmin } = useAuth();
+  const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const handleDelete = async () => {
+  const remove = async () => {
     setDeleting(true);
-    try {
-      const { error } = await api.remove(`messages/${message.id}`);
-      if (error) {
-        toast({ title: "Error deleting", description: error.message, variant: "destructive" });
-      } else {
-        toast({ title: "Message deleted" });
-        setOpen(false);
-        onDeleted();
-      }
-    } catch (err: any) {
-      toast({ title: "Something went wrong", description: err.message, variant: "destructive" });
-    } finally {
-      setDeleting(false);
+    const { error } = await api.remove(`messages/${message.id}`);
+    setDeleting(false);
+    if (error) {
+      toast({ title: "The message was not deleted", description: error.message, variant: "destructive" });
+      return;
     }
+    toast({ title: "Message deleted" });
+    setAsking(false);
+    onDeleted();
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
-          <Trash2 className="w-4 h-4" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="glass-card border-border/50">
-        <DialogHeader>
-          <DialogTitle>Delete Message</DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground">Delete "{message.title}"? This can't be undone.</p>
-        <Button variant="destructive" onClick={handleDelete} disabled={deleting} className="w-full">
-          {deleting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-          {deleting ? "Deleting..." : "Delete"}
-        </Button>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ─── Message Card ─── */
-function MessageCard({ message, index, onDeleted }: { message: Message; index: number; onDeleted: () => void }) {
-  const { isAdmin } = useAuth();
-  const isVoice = message.is_voice_note;
-
-  return (
-    <Card
-      className={`group glass-card border-border/50 hover:shadow-elegant hover:border-primary/20 transition-all duration-500 animate-fade-in overflow-hidden ${
-        isVoice ? "border-l-4 border-l-destructive/60" : ""
-      }`}
-      style={{ animationDelay: `${index * 0.05}s` }}
-    >
-      <CardContent className="p-6">
-        <div className="flex items-start gap-4">
-          <div
-            className={`w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-elegant group-hover:scale-105 transition-transform ${
-              isVoice
-                ? "bg-gradient-to-br from-destructive to-destructive/70"
-                : "bg-primary"
-            }`}
-          >
-            {isVoice ? (
-              <Mic className="w-6 h-6 text-destructive-foreground" />
-            ) : (
-              <Play className="w-6 h-6 text-primary-foreground ml-1" />
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 mb-1">
-              <div>
-                <h3 className="text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
-                  {message.title}
-                </h3>
-                {message.speaker && (
-                  <p className="text-sm text-muted-foreground">{message.speaker}</p>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {isVoice && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive font-medium">
-                    Voice Note
-                  </span>
-                )}
-                <span className="text-sm text-muted-foreground whitespace-nowrap px-3 py-1 bg-muted/50 rounded-full">
-                  {message.date}
-                </span>
-                {isAdmin && <DeleteMessageDialog message={message} onDeleted={onDeleted} />}
-              </div>
-            </div>
-            <audio controls className="w-full rounded-lg mt-2" preload="metadata" src={message.audio_url}>
-              Your browser does not support the audio element.
-            </audio>
-          </div>
+    <Rise as="li" index={index} className="rounded-3xl bg-card p-5 sm:p-8">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-2xl font-extrabold leading-tight [overflow-wrap:anywhere] md:text-3xl">{message.title}</h3>
+          <p className="mt-2 text-muted-foreground">
+            {[message.speaker, formatDay(message.date), message.is_voice_note && "Voice note"].filter(Boolean).join(" · ")}
+          </p>
         </div>
-      </CardContent>
-    </Card>
+        {isAdmin && (
+          <Button variant="secondary" size="icon" className="shrink-0" aria-label={`Delete ${message.title}`} onClick={() => setAsking(true)}>
+            <Trash2 />
+          </Button>
+        )}
+      </div>
+      <audio controls className="mt-5 w-full" preload="metadata" src={message.audio_url} aria-label={message.title}>
+        Your browser does not support the audio element.
+      </audio>
+      <ConfirmDialog
+        open={asking}
+        destructive
+        busy={deleting}
+        title={`Delete "${message.title}"?`}
+        description="The recording is removed from the site for everyone. You can't undo this."
+        confirmLabel="Delete message"
+        onConfirm={remove}
+        onClose={() => setAsking(false)}
+      />
+    </Rise>
   );
 }
 
 /* ─── Recordings on Telegram ─── */
 function TelegramRecordings({ recordings }: { recordings: TelegramRecording[] }) {
   return (
-    <section className="mb-12" aria-labelledby="telegram-heading">
+    <section className="mb-16" aria-labelledby="telegram-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 id="telegram-heading" className="text-2xl font-bold">Latest on Telegram</h2>
+        <h2 id="telegram-heading" className="text-4xl font-black tracking-tight md:text-6xl">Latest on Telegram</h2>
         <a
           href={`https://t.me/${TELEGRAM_CHANNEL}`}
           target="_blank"
@@ -389,12 +327,12 @@ function TelegramRecordings({ recordings }: { recordings: TelegramRecording[] })
           Open the channel
         </a>
       </div>
-      <ul className="mt-4 divide-y border-y">
+      <ul className="mt-6 divide-y-2 divide-foreground border-y-2 border-foreground">
         {recordings.map((recording) => (
           <li key={recording.post}>
-            <a href={recording.url} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 py-4">
+            <a href={recording.url} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 py-5">
               <span className="min-w-0 flex-1">
-                <span className="block text-lg font-bold leading-snug transition-colors [overflow-wrap:anywhere] group-hover:text-primary">
+                <span className="block text-xl font-bold leading-snug transition-colors md:text-2xl [overflow-wrap:anywhere] group-hover:text-primary">
                   {recording.title}
                 </span>
                 <span className="mt-1 block text-sm text-muted-foreground">
@@ -447,53 +385,43 @@ const Messages = ({ recordings }: { recordings: TelegramRecording[] }) => {
   }, [speakerFilter]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-
-      <main className="flex-1">
-        {/* Hero Section */}
-        <PageHeading
-          title="Messages"
-          intro="Seminars, trainings and words of encouragement for young builders."
-          className="bg-sky text-sky-foreground"
-        />
-
-        {/* Messages Section */}
-        <section className="py-12 container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
+    <PageFrame
+      title="Messages"
+      intro="Seminars, trainings and words of encouragement for young builders."
+      colour="bg-sky text-sky-foreground"
+      actions={
+        isAdmin && (
+          <div className="flex flex-wrap gap-3">
+            <AddMessageDialog onAdded={fetchMessages} />
+            <RecordVoiceNoteDialog onAdded={fetchMessages} />
+          </div>
+        )
+      }
+    >
             {recordings.length > 0 && <TelegramRecordings recordings={recordings} />}
 
-            {/* Actions bar */}
-            <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Filter by speaker or title..."
-                  value={speakerFilter}
-                  onChange={(e) => setSpeakerFilter(e.target.value)}
-                  className="pl-10 border-border/50"
-                />
-              </div>
-              {isAdmin && <div className="flex gap-2">
-                <RecordVoiceNoteDialog onAdded={fetchMessages} />
-                <AddMessageDialog onAdded={fetchMessages} />
-              </div>}
+            <h2 className="text-4xl font-black tracking-tight md:text-6xl">Listen here</h2>
+            <div className="relative mt-6">
+              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                type="search"
+                aria-label="Search messages"
+                placeholder="Search by title or speaker"
+                value={speakerFilter}
+                onChange={(e) => setSpeakerFilter(e.target.value)}
+                className="pl-12"
+              />
             </div>
 
             {paginated.length === 0 ? (
-              <div className="text-center py-16 glass-card rounded-2xl">
-                <Music className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-                <p className="text-muted-foreground text-lg">
-                  {speakerFilter ? "No messages match your filter." : "No messages yet."}
-                </p>
-              </div>
+              <p className="py-12 text-xl font-bold">{speakerFilter ? "No message matches your search." : "The first message is on its way."}</p>
             ) : (
               <>
-                <div className="space-y-6">
+                <ul className="mt-6 space-y-4">
                   {paginated.map((message, index) => (
-                    <MessageCard key={message.id} message={message} index={index} onDeleted={fetchMessages} />
+                    <MessageRow key={message.id} message={message} index={index} onDeleted={fetchMessages} />
                   ))}
-                </div>
+                </ul>
 
                 {/* Pagination */}
                 {totalPages > 1 && (
@@ -529,12 +457,7 @@ const Messages = ({ recordings }: { recordings: TelegramRecording[] }) => {
                 )}
               </>
             )}
-          </div>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
+    </PageFrame>
   );
 };
 

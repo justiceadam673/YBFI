@@ -46,13 +46,13 @@ const AnswerForm = ({ question, saving, onSave, onCancel }: AnswerFormProps) => 
         autoFocus
         rows={6}
         aria-label={`Answer to ${question.name}`}
-        placeholder="Write your answer. Everyone will be able to read it."
+        placeholder="Write your answer. The person who asked will see it on their Q&A page."
         value={answer}
         onChange={(event) => setAnswer(event.target.value)}
       />
       <div className="flex gap-2">
         <Button type="submit" disabled={saving || !answer.trim()}>
-          <Send /> {saving ? "Saving..." : question.answer ? "Save changes" : "Publish answer"}
+          <Send /> {saving ? "Saving..." : question.answer ? "Save changes" : "Send answer"}
         </Button>
         <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>
           Cancel
@@ -77,7 +77,7 @@ const AdminQA = () => {
   const save = useMutation({
     mutationFn: ({ id, answer }: { id: string; answer: string }) => unwrap(api.patch(`questions/${id}`, { answer })),
     onSuccess: () => {
-      toast.success("Your answer is on the Q&A page.");
+      toast.success("Your answer is sent.");
       setOpenId(null);
       return queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
@@ -91,7 +91,7 @@ const AdminQA = () => {
   const shown = filter === "waiting" ? waiting : answered;
 
   return (
-    <AdminPage title="Questions" intro="Answer what people are asking. Answers appear on the Q&A page.">
+    <AdminPage title="Questions" intro="Answer what people are asking. Each person sees the answer on their own Q&A page.">
       {isPending ? (
         <p className="py-20 text-lg text-muted-foreground">Loading questions...</p>
       ) : isError ? (

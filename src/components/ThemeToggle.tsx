@@ -40,13 +40,12 @@ const ThemeToggle = () => {
       variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      className="h-9 w-9"
       aria-label="Toggle theme"
     >
       {isDark ? (
-        <Sun className="h-4 w-4 text-yellow-400" />
+        <Sun className="text-flame" />
       ) : (
-        <Moon className="h-4 w-4" />
+        <Moon />
       )}
     </Button>
   );

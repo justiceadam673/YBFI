@@ -1,232 +1,169 @@
 "use client";
 
+import { type FormEvent, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, ImagePlus } from "lucide-react";
+import { toast } from "sonner";
+import { PageFrame } from "@/components/site/PageFrame";
+import { Rise } from "@/components/site/Rise";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { api, uploadFile } from "@/lib/api";
-import { useState, useEffect } from "react";
-import { Plus, Image as ImageIcon } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import { PageHeading } from "@/components/site/PageHeading";
-import Footer from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { toast } from "@/hooks/use-toast";
+import { unwrap } from "@/lib/community";
+import { jpegName, toJpeg } from "@/lib/images";
+import { cn } from "@/lib/utils";
 
-const image1 = "/images/gallery/youth-outdoor-1.jpg";
-const image2 = "/images/gallery/youth-outdoor-2.jpg";
-const image3 = "/images/gallery/youth-outdoor-3.jpg";
-const image4 = "/images/gallery/youth-indoor-1.jpg";
-const image5 = "/images/gallery/speaker.jpg";
-const image6 = "/images/gallery/mentoring.jpg";
-const image7 = "/images/gallery/prayer.jpg";
+interface Picture {
+  src: string;
+  title: string | null;
+}
 
-const galleryImages = [
-  { src: image1, alt: "Youth fellowship outdoor activity", title: "Community Gathering" },
-  { src: image2, alt: "Young people celebrating together", title: "Unity & Joy" },
-  { src: image3, alt: "Youth mentoring session", title: "Growing Together" },
-  { src: image4, alt: "Indoor fellowship", title: "Fellowship Time" },
-  { src: image5, alt: "Youth speaker sharing message", title: "Inspiring Messages" },
-  { src: image6, alt: "One-on-one mentoring", title: "Personal Mentorship" },
-  { src: image7, alt: "Youth in prayer", title: "Faith & Prayer" },
+const QUERY_KEY = ["gallery"];
+
+const builtIn: Picture[] = [
+  { src: "/images/gallery/youth-outdoor-1.jpg", title: "Community gathering" },
+  { src: "/images/gallery/youth-outdoor-2.jpg", title: "Unity and joy" },
+  { src: "/images/gallery/youth-outdoor-3.jpg", title: "Growing together" },
+  { src: "/images/gallery/youth-indoor-1.jpg", title: "Fellowship time" },
+  { src: "/images/gallery/speaker.jpg", title: "Inspiring messages" },
+  { src: "/images/gallery/mentoring.jpg", title: "Personal mentorship" },
+  { src: "/images/gallery/prayer.jpg", title: "Faith and prayer" },
 ];
 
 const Gallery = () => {
-  const [dbImages, setDbImages] = useState<Array<{ id: string; image_url: string; title: string | null }>>([]);
-  const [isAdminDialogOpen, setIsAdminDialogOpen] = useState(false);
   const { isAdmin } = useAuth();
-  const [isUploading, setIsUploading] = useState(false);
-  const [newImage, setNewImage] = useState({ title: "", file: null as File | null });
+  const queryClient = useQueryClient();
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const [file, setFile] = useState<File | null>(null);
 
-  useEffect(() => {
-    fetchGalleryImages();
-  }, []);
+  const { data = [] } = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: () => unwrap(api.get<{ id: string; image_url: string; title: string | null }[]>("gallery_images")),
+  });
+  const pictures: Picture[] = [...data.map((item) => ({ src: item.image_url, title: item.title })), ...builtIn];
 
-  const fetchGalleryImages = async () => {
-    const { data } = await api.get('gallery_images');
-
-    if (data) setDbImages(data);
+  const upload = useMutation({
+    mutationFn: async (picture: File) => {
+      const image_url = await unwrap(uploadFile(await toJpeg(picture), "gallery", { name: jpegName(picture) }));
+      return unwrap(api.post("gallery_images", { image_url, title: title.trim() || null }));
+    },
+    onSuccess: () => {
+      toast.success("The picture is in the gallery.");
+      setTitle("");
+      setFile(null);
+      setAdding(false);
+      return queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (file) upload.mutate(file);
   };
 
-  const convertToJpg = async (file: File): Promise<Blob> => {
-    try {
-      if ('createImageBitmap' in window) {
-        const bitmap = await createImageBitmap(file);
-        const canvas = document.createElement('canvas');
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Failed to get canvas context');
-        ctx.drawImage(bitmap, 0, 0);
-        const blob: Blob | null = await new Promise((res) =>
-          canvas.toBlob((b) => res(b), 'image/jpeg', 0.95)
-        );
-        if (!blob) throw new Error('Failed to convert image');
-        return blob;
-      }
-    } catch (e) {
-      // Fallback below
-    }
-
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Failed to get canvas context'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0);
-        canvas.toBlob((blob) => {
-          if (blob) {
-            resolve(blob);
-          } else {
-            reject(new Error('Failed to convert image'));
-          }
-        }, 'image/jpeg', 0.95);
-        URL.revokeObjectURL(img.src);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(img.src);
-        reject(new Error('Failed to decode image'));
-      };
-      img.src = URL.createObjectURL(file);
-    });
-  };
-
-  const handleUploadImage = async () => {
-    if (!newImage.file) {
-      toast({ title: "Please select an image", variant: "destructive" });
-      return;
-    }
-
-    try {
-      const original = newImage.file;
-      const ext = original.name.split('.').pop()?.toLowerCase() || '';
-      const isJpeg = original.type === 'image/jpeg' || ext === 'jpg' || ext === 'jpeg';
-
-      if (original.type === 'image/heic' || original.type === 'image/heif') {
-        toast({
-          title: "Unsupported image format",
-          description: "Please upload a JPG, PNG, or WebP image.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const baseFileName = original.name.replace(/\.[^/.]+$/, "");
-      const fileName = `${Date.now()}-${baseFileName}.jpg`;
-
-      const blobToUpload = isJpeg ? original : await convertToJpg(original);
-
-      setIsUploading(true);
-      const { data: url, error: uploadError } = await uploadFile(blobToUpload, 'gallery', { name: fileName });
-
-      if (uploadError) {
-        toast({ title: "Error uploading image", description: uploadError.message, variant: "destructive" });
-        return;
-      }
-
-      const { error } = await api.post('gallery_images', { image_url: url, title: newImage.title || null });
-
-      if (error) {
-        toast({ title: "Error saving image", variant: "destructive" });
-      } else {
-        toast({ title: "Image uploaded successfully as JPG" });
-        setNewImage({ title: "", file: null });
-        setIsAdminDialogOpen(false);
-        fetchGalleryImages();
-      }
-    } catch (error) {
-      console.error('Error converting image:', error);
-      toast({ title: "Error converting image to JPG", variant: "destructive" });
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const allImages = [
-    ...dbImages.map(img => ({ src: img.image_url, alt: img.title || "Gallery image", title: img.title || "Untitled" })),
-    ...galleryImages
-  ];
+  const move = (step: number) =>
+    setOpenIndex((current) => (current === null ? null : (current + step + pictures.length) % pictures.length));
+  const open = openIndex === null ? null : pictures[openIndex];
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      
-      <main className="flex-1">
-        {/* Hero Section */}
-        <PageHeading
-          title="Gallery"
-          intro="Moments of growth and fellowship, captured in time."
-          className="bg-flame text-flame-foreground"
-        />
+    <PageFrame
+      title="Gallery"
+      intro="Moments of growth and fellowship."
+      colour="bg-flame text-flame-foreground"
+      actions={
+        isAdmin && (
+          <Button size="lg" onClick={() => setAdding(true)}>
+            <ImagePlus /> Add a picture
+          </Button>
+        )
+      }
+      className="max-w-none px-3 py-3 sm:px-4 md:py-4"
+    >
+      <ul className="grid auto-rows-[44vw] grid-cols-2 gap-3 sm:gap-4 md:auto-rows-[24vw] md:grid-cols-4">
+        {pictures.map((picture, index) => (
+          // Every eight pictures fill a block with no gaps: one large, one wide, the rest square.
+          <Rise
+            as="li"
+            key={picture.src}
+            index={index}
+            className={cn(index % 8 === 0 && "col-span-2 row-span-2", index % 8 === 5 && "col-span-2")}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenIndex(index)}
+              className="group relative h-full w-full overflow-hidden rounded-3xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <img
+                src={picture.src}
+                alt={picture.title ?? "A moment at YBFI"}
+                loading={index > 4 ? "lazy" : undefined}
+                className="h-full w-full object-cover transition-transform duration-1000 motion-safe:group-hover:scale-110"
+              />
+              {picture.title && (
+                <span className="absolute bottom-3 left-3 hidden max-w-[calc(100%-1.5rem)] translate-y-16 truncate rounded-full bg-flame px-4 py-2 font-bold text-flame-foreground transition-transform duration-500 group-hover:translate-y-0 group-focus-visible:translate-y-0 md:block">
+                  {picture.title}
+                </span>
+              )}
+            </button>
+          </Rise>
+        ))}
+      </ul>
 
-        {/* Gallery Section */}
-        <section className="py-12 container mx-auto px-4">
-          {isAdmin && <div className="mb-8 flex justify-end">
-            <Dialog open={isAdminDialogOpen} onOpenChange={setIsAdminDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="gap-2 hover:shadow-elegant transition-all">
-                  <Plus className="w-4 h-4" />
-                  Upload Image
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="glass-card border-border/50">
-                <DialogHeader>
-                  <DialogTitle className="text-xl">Upload Gallery Image</DialogTitle>
-                </DialogHeader>
-                  <div className="space-y-4">
-                    <Input
-                      placeholder="Image Title (optional)"
-                      value={newImage.title}
-                      onChange={(e) => setNewImage({ ...newImage, title: e.target.value })}
-                      className="border-border/50"
-                    />
-                    <Input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => setNewImage({ ...newImage, file: e.target.files?.[0] || null })}
-                      className="border-border/50"
-                    />
-                    <Button onClick={handleUploadImage} className="w-full" disabled={isUploading}>{isUploading ? "Uploading..." : "Upload Image"}</Button>
-                  </div>
-              </DialogContent>
-            </Dialog>
-          </div>}
-
-          {allImages.length === 0 ? (
-            <div className="text-center py-16 glass-card rounded-2xl">
-              <ImageIcon className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-              <p className="text-muted-foreground text-lg">No images in the gallery yet.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {allImages.map((image, index) => (
-                <div
-                  key={index}
-                  className="group relative overflow-hidden rounded-2xl shadow-elegant hover:shadow-gold transition-all duration-500 animate-fade-in aspect-square"
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  <img
-                    src={image.src}
-                    alt={image.alt}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-500 flex items-end p-6">
-                    <h3 className="text-background font-bold text-lg transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">{image.title}</h3>
-                  </div>
+      <Dialog open={open !== null} onOpenChange={(next) => !next && setOpenIndex(null)}>
+        <DialogContent
+          className="max-w-5xl p-3 sm:p-4"
+          aria-describedby={undefined}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") move(-1);
+            if (event.key === "ArrowRight") move(1);
+          }}
+        >
+          {open && (
+            <>
+              <img src={open.src} alt={open.title ?? "A moment at YBFI"} className="max-h-[74svh] w-full rounded-2xl bg-card object-contain" />
+              <div className="flex items-center justify-between gap-4 px-2 pb-1">
+                <DialogTitle className="min-w-0 pr-0 text-xl [overflow-wrap:anywhere]">{open.title ?? "A moment at YBFI"}</DialogTitle>
+                <div className="flex shrink-0 gap-2">
+                  <Button variant="secondary" size="icon" aria-label="Previous picture" onClick={() => move(-1)}>
+                    <ChevronLeft />
+                  </Button>
+                  <Button variant="secondary" size="icon" aria-label="Next picture" onClick={() => move(1)}>
+                    <ChevronRight />
+                  </Button>
                 </div>
-              ))}
-            </div>
+              </div>
+            </>
           )}
-        </section>
-      </main>
+        </DialogContent>
+      </Dialog>
 
-      <Footer />
-    </div>
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-3xl">Add a picture</DialogTitle>
+            <DialogDescription>Every member will see it.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="gallery-file">Picture</Label>
+              <Input id="gallery-file" type="file" required accept="image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="gallery-title">Title (optional)</Label>
+              <Input id="gallery-title" value={title} onChange={(event) => setTitle(event.target.value)} />
+            </div>
+            <Button type="submit" size="lg" className="w-full" disabled={upload.isPending}>
+              {upload.isPending ? "Uploading..." : "Add to the gallery"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </PageFrame>
   );
 };
 

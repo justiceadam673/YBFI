@@ -44,9 +44,9 @@ export default function MemberSignIn({ member, onChanged }: { member: Member; on
     });
 
   return (
-    <div className="space-y-3 border-t pt-4">
+    <div className="space-y-3 rounded-2xl bg-secondary p-4">
       {member.email ? (
-        <p className="flex items-center gap-2 text-sm">
+        <p className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
           <Mail className="h-4 w-4 text-muted-foreground" /> {member.email}
         </p>
       ) : (
@@ -57,8 +57,8 @@ export default function MemberSignIn({ member, onChanged }: { member: Member; on
       )}
       {!member.has_password && <p className="text-sm text-muted-foreground">This member hasn't set a password on the new site yet.</p>}
       {member.email && (
-        <Button variant="outline" size="sm" onClick={makeLink} disabled={busy}>
-          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
+        <Button  onClick={makeLink} disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" /> : <KeyRound />}
           Copy password link
         </Button>
       )}
