@@ -15,6 +15,7 @@ import { useSessionSync } from "@/hooks/useSignedIn";
 import type { PrayerRequest } from "@/lib/community";
 import { DAILY_STEPS, type DailyProgress } from "@/lib/dailyWalk";
 import type { HomeUpdates } from "@/lib/home";
+import { isNewRecording, type TelegramRecording } from "@/lib/telegram";
 
 const greetingFor = (hour: number) => {
   if (hour < 12) return "Good morning";
@@ -28,10 +29,27 @@ interface UpdateRowProps {
   kind: string;
   title: string;
   detail?: ReactNode;
+  /** Opens another site in a new tab, without the page transition. */
+  external?: boolean;
 }
 
-const UpdateRow = ({ href, label, kind, title, detail }: UpdateRowProps) => {
+const UpdateRow = ({ href, label, kind, title, detail, external }: UpdateRowProps) => {
   const reducedMotion = useCalmMotion();
+  const className =
+    "group relative grid gap-2 overflow-hidden px-5 py-7 sm:px-8 md:grid-cols-[11rem_1fr_auto] md:items-center md:gap-8";
+  const content = (
+    <>
+      <span className="absolute inset-0 origin-bottom scale-y-0 bg-flame transition-transform duration-500 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100" />
+      <span className="relative font-medium text-primary transition-colors group-hover:text-flame-foreground group-focus-visible:text-flame-foreground">
+        {kind}
+      </span>
+      <span className="relative min-w-0 transition-colors group-hover:text-flame-foreground group-focus-visible:text-flame-foreground">
+        <span className="line-clamp-3 text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl">{title}</span>
+        {detail && <span className="mt-2 line-clamp-2 block max-w-3xl opacity-80">{detail}</span>}
+      </span>
+      <ArrowUpRight className="relative hidden h-10 w-10 transition-transform duration-500 group-hover:rotate-45 group-hover:text-flame-foreground md:block" />
+    </>
+  );
   return (
     <motion.li
       initial={reducedMotion ? false : { y: 80, opacity: 0 }}
@@ -39,21 +57,15 @@ const UpdateRow = ({ href, label, kind, title, detail }: UpdateRowProps) => {
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
     >
-      <TransitionLink
-        href={href}
-        label={label}
-        className="group relative grid gap-2 overflow-hidden px-5 py-7 sm:px-8 md:grid-cols-[11rem_1fr_auto] md:items-center md:gap-8"
-      >
-        <span className="absolute inset-0 origin-bottom scale-y-0 bg-flame transition-transform duration-500 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100" />
-        <span className="relative font-medium text-primary transition-colors group-hover:text-flame-foreground group-focus-visible:text-flame-foreground">
-          {kind}
-        </span>
-        <span className="relative min-w-0 transition-colors group-hover:text-flame-foreground group-focus-visible:text-flame-foreground">
-          <span className="line-clamp-3 text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl">{title}</span>
-          {detail && <span className="mt-2 line-clamp-2 block max-w-3xl opacity-80">{detail}</span>}
-        </span>
-        <ArrowUpRight className="relative hidden h-10 w-10 transition-transform duration-500 group-hover:rotate-45 group-hover:text-flame-foreground md:block" />
-      </TransitionLink>
+      {external ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+          {content}
+        </a>
+      ) : (
+        <TransitionLink href={href} label={label} className={className}>
+          {content}
+        </TransitionLink>
+      )}
     </motion.li>
   );
 };
@@ -64,9 +76,10 @@ interface MemberHomeProps {
   progress: DailyProgress;
   updates: HomeUpdates;
   prayer: PrayerRequest | null;
+  recording: TelegramRecording | null;
 }
 
-const MemberHome = ({ serverDay, firstName, progress, updates, prayer }: MemberHomeProps) => {
+const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording }: MemberHomeProps) => {
   useSessionSync(true);
   const { devotional, doneSteps, isComplete, streak } = useDailyWalk(progress, serverDay);
   const reducedMotion = useCalmMotion();
@@ -74,7 +87,7 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer }: MemberH
   useEffect(() => setGreeting(greetingFor(new Date().getHours())), []);
 
   const { announcements, message, program } = updates;
-  const hasUpdates = announcements.length > 0 || message || program || prayer;
+  const hasUpdates = announcements.length > 0 || message || program || prayer || recording;
 
   return (
     <>
@@ -130,6 +143,16 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer }: MemberH
                   kind={format(new Date(program.start_date), "d MMMM")}
                   title={program.title}
                   detail={program.location}
+                />
+              )}
+              {recording && (
+                <UpdateRow
+                  external
+                  href={recording.url}
+                  label="Telegram"
+                  kind={isNewRecording(recording) ? "New on Telegram" : "On Telegram"}
+                  title={recording.title}
+                  detail={[recording.speaker, `Added ${format(new Date(recording.posted_at), "d MMMM yyyy")}. Listen on Telegram`].filter(Boolean).join(". ")}
                 />
               )}
               {message && (
