@@ -25,263 +25,263 @@ export const devotionals: Devotional[] = [
   },
   {
     theme: "GROWTH",
-    title: "Planted by the water",
-    reference: "Psalm 1:3",
-    verse: "And he shall be like a tree planted by the rivers of water, that bringeth forth his fruit in his season; his leaf also shall not wither; and whatsoever he doeth shall prosper.",
-    reflection: "A tree does not strain to bear fruit. It stays near the water. Time in the Word keeps your roots wet, and fruit comes in its season.",
-    confession: "I am planted by rivers of water. I bring forth fruit in my season.",
-    action: "Read all of Psalm 1 slowly, twice."
+    title: "A firm grip on the Word",
+    reference: "Joshua 1:8",
+    verse: "This book of the law shall not depart out of thy mouth; but thou shalt meditate therein day and night, that thou mayest observe to do according to all that is written therein: for then thou shalt make thy way prosperous, and then thou shalt have good success.",
+    reflection: "Meditation is how the Word moves from the page into your heart. Say it, think on it, and hold it until you find yourself doing it.",
+    confession: "God's Word does not depart from my mouth. I meditate on it day and night, and I do it.",
+    action: "Choose one verse and repeat it quietly at three points in your day."
   },
   {
     theme: "GOLD",
-    title: "Prosper in every way",
+    title: "Prosper as your soul prospers",
     reference: "3 John 1:2",
     verse: "Beloved, I wish above all things that thou mayest prosper and be in health, even as thy soul prospereth.",
-    reflection: "John's prayer holds health, provision and the soul together. God cares about the whole of your life, and a healthy soul comes first.",
-    confession: "My soul prospers in God, and He cares for every part of my life.",
-    action: "Name one area where you need God's help, and bring it to Him."
+    reflection: "John's prayer holds health, provision and the soul together. God wants the whole of your life to do well, and it begins on the inside.",
+    confession: "My soul prospers in God, and every part of my life follows.",
+    action: "Name one area where you want to see growth, and bring it to God."
   },
   {
     theme: "GOSPEL",
-    title: "So loved",
-    reference: "John 3:16",
-    verse: "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",
-    reflection: "Before you did anything to deserve it, God loved you and gave His Son. Everything else in the Christian life grows from this love.",
-    confession: "I am loved by God. I believe in His Son and I have everlasting life.",
-    action: "Thank God out loud for three things about His love."
+    title: "Born again",
+    reference: "1 Peter 1:23",
+    verse: "Being born again, not of corruptible seed, but of incorruptible, by the word of God, which liveth and abideth for ever.",
+    reflection: "New birth is not a better version of the old life. It comes from the seed of God's Word, and that seed cannot decay.",
+    confession: "I am born again of incorruptible seed. The life of God is in me.",
+    action: "Thank God aloud for the day you received His life. If you have not yet, ask Him today."
   },
   {
     theme: "GROWTH",
-    title: "A renewed mind",
-    reference: "Romans 12:2",
-    verse: "And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God.",
-    reflection: "Change begins with how you think. When God's Word replaces old patterns of thought, your choices start to follow.",
-    confession: "My mind is being renewed by the Word of God, and I am being transformed.",
-    action: "Replace one negative thought today with a scripture."
-  },
-  {
-    theme: "GOLD",
-    title: "Seek first",
-    reference: "Matthew 6:33",
-    verse: "But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.",
-    reflection: "Jesus did not say our needs do not matter. He said to put the kingdom first, and trust the Father with the rest.",
-    confession: "I seek God's kingdom first, and I trust Him to supply what I need.",
-    action: "Before you plan your day, give God the first ten minutes."
-  },
-  {
-    theme: "GOSPEL",
-    title: "A new creature",
-    reference: "2 Corinthians 5:17",
-    verse: "Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.",
-    reflection: "In Christ you are not a repaired version of your old self. You are new. Your past can teach you, but it no longer names you.",
-    confession: "I am in Christ. I am a new creature. The old has passed away.",
-    action: "Write down one old label you are letting go of."
-  },
-  {
-    theme: "GROWTH",
-    title: "Let no one despise your youth",
-    reference: "1 Timothy 4:12",
-    verse: "Let no man despise thy youth; but be thou an example of the believers, in word, in conversation, in charity, in spirit, in faith, in purity.",
-    reflection: "Timothy was young, and Paul still told him to lead by example. Your age does not disqualify you. Your life can teach others now.",
-    confession: "I am an example in word, in love, in faith and in purity.",
-    action: "Choose one area from this verse to work on today."
-  },
-  {
-    theme: "GOLD",
-    title: "Work with your heart",
-    reference: "Colossians 3:23",
-    verse: "And whatsoever ye do, do it heartily, as to the Lord, and not unto men;",
-    reflection: "School, trade, office or home: all of it can be worship when it is done for the Lord. He sees the effort others miss.",
-    confession: "Whatever I do, I do it heartily, as to the Lord.",
-    action: "Take one task you usually rush and do it with excellence."
-  },
-  {
-    theme: "GOSPEL",
-    title: "Saved by grace",
-    reference: "Ephesians 2:8",
-    verse: "For by grace are ye saved through faith; and that not of yourselves: it is the gift of God:",
-    reflection: "Salvation is a gift. You cannot earn it, and you do not have to keep paying for it. Receive it with thanks.",
-    confession: "I am saved by grace through faith. It is the gift of God.",
-    action: "Rest from striving. Sit quietly and thank God for His grace."
-  },
-  {
-    theme: "GROWTH",
-    title: "A lamp for the next step",
-    reference: "Psalm 119:105",
-    verse: "Thy word is a lamp unto my feet, and a light unto my path.",
-    reflection: "A lamp does not light the whole road. It shows the next step. Obey what you can see today, and more light will come.",
-    confession: "God's Word is a lamp to my feet. I will not walk in darkness.",
-    action: "Ask God for the next step, and take it."
-  },
-  {
-    theme: "GOLD",
-    title: "Faithful in little",
-    reference: "Luke 16:10",
-    verse: "He that is faithful in that which is least is faithful also in much: and he that is unjust in the least is unjust also in much.",
-    reflection: "God watches how we handle small things. The way you treat little money, little time and little tasks prepares you for more.",
-    confession: "I am faithful in little things, and God can trust me with more.",
-    action: "Write down what you spend today."
-  },
-  {
-    theme: "GOSPEL",
-    title: "Christ died for us",
-    reference: "Romans 5:8",
-    verse: "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
-    reflection: "God did not wait for us to improve. He showed His love while we were still sinners. You can come to Him just as you are.",
-    confession: "God proved His love for me at the cross. I come to Him boldly.",
-    action: "Reach out to someone who feels far from God."
-  },
-  {
-    theme: "GROWTH",
-    title: "Iron sharpens iron",
-    reference: "Proverbs 27:17",
-    verse: "Iron sharpeneth iron; so a man sharpeneth the countenance of his friend.",
-    reflection: "Nobody grows alone. The right friends challenge you, correct you and make you sharper.",
-    confession: "God gives me godly friends, and I help others to grow.",
-    action: "Send an encouraging message to a friend in the faith."
-  },
-  {
-    theme: "GOLD",
-    title: "Diligent hands",
-    reference: "Proverbs 10:4",
-    verse: "He becometh poor that dealeth with a slack hand: but the hand of the diligent maketh rich.",
-    reflection: "Faith and diligence belong together. God blesses the work of our hands, so give Him hands that are working.",
-    confession: "My hands are diligent, and God blesses the work I do.",
-    action: "Finish one thing you have been putting off."
-  },
-  {
-    theme: "GOSPEL",
-    title: "Freed from condemnation",
-    reference: "Romans 8:1",
-    verse: "There is therefore now no condemnation to them which are in Christ Jesus, who walk not after the flesh, but after the Spirit.",
-    reflection: "Guilt says you are finished. The Word says there is no condemnation for those in Christ Jesus. Believe the Word.",
-    confession: "There is no condemnation for me, because I am in Christ Jesus.",
-    action: "Confess what troubles you to God, then leave it with Him."
-  },
-  {
-    theme: "GROWTH",
-    title: "Strength for the weary",
-    reference: "Isaiah 40:31",
-    verse: "But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.",
-    reflection: "Waiting on the Lord is not wasting time. It is where strength is renewed, so that you can run again.",
-    confession: "I wait upon the Lord, and He renews my strength.",
-    action: "Spend five quiet minutes waiting on God without your phone."
-  },
-  {
-    theme: "GOLD",
-    title: "God supplies",
-    reference: "Philippians 4:19",
-    verse: "But my God shall supply all your need according to his riches in glory by Christ Jesus.",
-    reflection: "Paul wrote this to people who gave generously out of what they had. The God who sees your giving also sees your need.",
-    confession: "My God supplies all my need according to His riches in glory.",
-    action: "Give something today, however small."
-  },
-  {
-    theme: "GOSPEL",
-    title: "Go and tell",
-    reference: "Mark 16:15",
-    verse: "And he said unto them, Go ye into all the world, and preach the gospel to every creature.",
-    reflection: "The good news was never meant to stop with us. Your street, class and workplace are part of all the world.",
-    confession: "I am sent. I carry the good news wherever I go.",
-    action: "Share today's verse with someone."
-  },
-  {
-    theme: "GROWTH",
-    title: "He finishes what He starts",
-    reference: "Philippians 1:6",
-    verse: "Being confident of this very thing, that he which hath begun a good work in you will perform it until the day of Jesus Christ:",
-    reflection: "You may feel unfinished, and you are. But the One who began the work in you has promised to complete it.",
-    confession: "God began a good work in me, and He will complete it.",
-    action: "List one way you have grown this year, and thank God for it."
-  },
-  {
-    theme: "GOLD",
-    title: "Commit your work",
-    reference: "Proverbs 16:3",
-    verse: "Commit thy works unto the LORD, and thy thoughts shall be established.",
-    reflection: "Bring God your plans before you begin, not only after they go wrong. Committed work steadies our thoughts.",
-    confession: "I commit my works to the Lord, and my thoughts are established.",
-    action: "Pray over your plans for this week by name."
-  },
-  {
-    theme: "GOSPEL",
-    title: "The way",
-    reference: "John 14:6",
-    verse: "Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me.",
-    reflection: "Jesus does not only point to the way. He is the way. When you are confused about direction, come close to Him.",
-    confession: "Jesus is my way, my truth and my life.",
-    action: "Talk to Jesus about one decision you are facing."
-  },
-  {
-    theme: "GROWTH",
-    title: "Strong and courageous",
-    reference: "Joshua 1:9",
-    verse: "Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.",
-    reflection: "Joshua had a big task and a great leader to follow. God's answer to his fear was His own presence.",
-    confession: "I am strong and of good courage, for God is with me.",
-    action: "Do one thing today that fear has been delaying."
-  },
-  {
-    theme: "GOLD",
-    title: "A cheerful giver",
-    reference: "2 Corinthians 9:7",
-    verse: "Every man according as he purposeth in his heart, so let him give; not grudgingly, or of necessity: for God loveth a cheerful giver.",
-    reflection: "God looks at the heart behind the gift. Give because you want to, not because you are pressured.",
-    confession: "I am a cheerful giver. I give freely and with joy.",
-    action: "Bless someone who cannot pay you back."
-  },
-  {
-    theme: "GOSPEL",
-    title: "Come and rest",
-    reference: "Matthew 11:28",
-    verse: "Come unto me, all ye that labour and are heavy laden, and I will give you rest.",
-    reflection: "Jesus invites the tired, not only the strong. You do not need to pretend with Him.",
-    confession: "I come to Jesus, and He gives me rest.",
-    action: "Tell God honestly what is weighing on you."
-  },
-  {
-    theme: "GROWTH",
-    title: "Doers of the Word",
-    reference: "James 1:22",
-    verse: "But be ye doers of the word, and not hearers only, deceiving your own selves.",
-    reflection: "Hearing the Word feels good. Doing it changes us. One truth obeyed is worth more than ten admired.",
-    confession: "I am a doer of the Word, and not a hearer only.",
-    action: "Pick one thing you have heard recently and do it today."
+    title: "Filled with the knowledge of His will",
+    reference: "Colossians 1:9",
+    verse: "For this cause we also, since the day we heard it, do not cease to pray for you, and to desire that ye might be filled with the knowledge of his will in all wisdom and spiritual understanding;",
+    reflection: "Paul prayed this for believers he loved. God wants you to know His will, and to know it with wisdom and spiritual understanding.",
+    confession: "I am filled with the knowledge of God's will, in all wisdom and spiritual understanding.",
+    action: "Pray Colossians 1:9-11 for yourself and for one friend by name."
   },
   {
     theme: "GOLD",
     title: "Power to get wealth",
     reference: "Deuteronomy 8:18",
     verse: "But thou shalt remember the LORD thy God: for it is he that giveth thee power to get wealth, that he may establish his covenant which he sware unto thy fathers, as it is this day.",
-    reflection: "Skill, ideas and opportunity come from God. When He blesses you, remember Him and His purpose.",
-    confession: "I remember the Lord my God. He gives me ability for His purpose.",
-    action: "Thank God for one skill He has given you, and use it."
+    reflection: "God gives His people the ability to build and to gain. When it works, remember who gave it and why: so that His covenant is established.",
+    confession: "The Lord my God gives me power to get wealth, and I use it for His purpose.",
+    action: "Write down one skill God has given you and one way to put it to work this week."
   },
   {
     theme: "GOSPEL",
-    title: "Children of God",
-    reference: "John 1:12",
-    verse: "But as many as received him, to them gave he power to become the sons of God, even to them that believe on his name:",
-    reflection: "Receiving Jesus gives you a new family. You are not a visitor in God's house. You belong.",
-    confession: "I have received Jesus. I am a child of God.",
-    action: "Pray today and begin with the word Father."
+    title: "Who am I?",
+    reference: "2 Corinthians 5:17",
+    verse: "Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.",
+    reflection: "Your identity does not come from your past, your family's story or what people call you. In Christ you are a new creature.",
+    confession: "I am in Christ. I am a new creature. Old things have passed away.",
+    action: "Write down one old label and cross it out. Write \"new creature\" beside it."
   },
   {
     theme: "GROWTH",
-    title: "Power, love and a sound mind",
-    reference: "2 Timothy 1:7",
-    verse: "For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.",
-    reflection: "Fear is loud, but it did not come from God. He has given you power, love and a sound mind.",
-    confession: "God has not given me fear. I have power, love and a sound mind.",
-    action: "Say this verse aloud three times when worry comes."
+    title: "Led by the Spirit",
+    reference: "Acts 8:29",
+    verse: "Then the Spirit said unto Philip, Go near, and join thyself to this chariot.",
+    reflection: "The Spirit gave Philip one simple instruction, and a man heard the gospel because he obeyed. Being led by God is not a high point for a few people. It is for every day.",
+    confession: "I am led by the Spirit of God, and I am quick to obey.",
+    action: "Sit quietly for five minutes, ask the Lord what He wants you to do, and do it."
   },
   {
     theme: "GOLD",
-    title: "Do not grow weary",
-    reference: "Galatians 6:9",
-    verse: "And let us not be weary in well doing: for in due season we shall reap, if we faint not.",
-    reflection: "Seed takes time. If you cannot see results yet, it does not mean nothing is growing. Keep doing good.",
-    confession: "I will not be weary in well doing. In due season I will reap.",
-    action: "Encourage someone who is close to giving up."
+    title: "From wilderness to Eden",
+    reference: "Isaiah 51:3",
+    verse: "For the LORD shall comfort Zion: he will comfort all her waste places; and he will make her wilderness like Eden, and her desert like the garden of the LORD; joy and gladness shall be found therein, thanksgiving, and the voice of melody.",
+    reflection: "God does not only help His people survive dry places. He can turn the dry place itself into a garden, with joy and thanksgiving in it.",
+    confession: "The Lord comforts me. He makes my wilderness like Eden.",
+    action: "Thank God in advance for one dry area that He is turning around."
+  },
+  {
+    theme: "GOSPEL",
+    title: "Complete in Him",
+    reference: "Colossians 2:10",
+    verse: "And ye are complete in him, which is the head of all principality and power:",
+    reflection: "You are not waiting for one more thing to make you whole. In Christ, who is above every power, you are already complete.",
+    confession: "I am complete in Christ, the head of all principality and power.",
+    action: "Each time you feel \"not enough\" today, say this verse."
+  },
+  {
+    theme: "GROWTH",
+    title: "Always to pray",
+    reference: "Luke 18:1",
+    verse: "And he spake a parable unto them to this end, that men ought always to pray, and not to faint;",
+    reflection: "Jesus said we ought always to pray. Prayer releases the power of God's Spirit already at work within us. Some days it feels ordinary. Pray anyway.",
+    confession: "I pray always, and I do not faint. God's Spirit is at work within me.",
+    action: "Set a time to pray today, and keep it even if it feels ordinary."
+  },
+  {
+    theme: "GOLD",
+    title: "Enlarge my coast",
+    reference: "1 Chronicles 4:10",
+    verse: "And Jabez called on the God of Israel, saying, Oh that thou wouldest bless me indeed, and enlarge my coast, and that thine hand might be with me, and that thou wouldest keep me from evil, that it may not grieve me! And God granted him that which he requested.",
+    reflection: "Jabez began with a painful name, and he took it to God. He asked for blessing, for more room and for God's hand to stay with him. God granted it.",
+    confession: "God blesses me indeed. He enlarges my coast, and His hand is with me.",
+    action: "Pray the prayer of Jabez, and be specific about the room you are asking for."
+  },
+  {
+    theme: "GOSPEL",
+    title: "Christ is risen",
+    reference: "1 Corinthians 15:20",
+    verse: "But now is Christ risen from the dead, and become the firstfruits of them that slept.",
+    reflection: "Jesus died, was buried and rose again. He is the firstfruits, which means His resurrection is the beginning of ours.",
+    confession: "Christ is risen, and because He lives, death does not have the last word over me.",
+    action: "Tell someone today why the resurrection matters to you."
+  },
+  {
+    theme: "GROWTH",
+    title: "Fear and anxiety have no hold",
+    reference: "Philippians 4:6",
+    verse: "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.",
+    reflection: "God does not ask you to pretend that you have no worries. He asks you to turn each one into a prayer, and to add thanksgiving.",
+    confession: "I am careful for nothing. I bring everything to God with thanksgiving.",
+    action: "Write down what worries you, pray over each line, then thank God for hearing you."
+  },
+  {
+    theme: "GOLD",
+    title: "Taught to profit",
+    reference: "Isaiah 48:17",
+    verse: "Thus saith the LORD, thy Redeemer, the Holy One of Israel; I am the LORD thy God which teacheth thee to profit, which leadeth thee by the way that thou shouldest go.",
+    reflection: "The Lord calls Himself your teacher, even in the matter of profit. Before you decide which way to go, ask Him.",
+    confession: "The Lord my God teaches me to profit, and leads me by the way I should go.",
+    action: "Ask God about one money or work decision before you make it."
+  },
+  {
+    theme: "GOSPEL",
+    title: "Conscious of righteousness",
+    reference: "2 Corinthians 5:21",
+    verse: "For he hath made him to be sin for us, who knew no sin; that we might be made the righteousness of God in him.",
+    reflection: "Jesus took our sin, and we were made the righteousness of God in Him. When you know your sins are forgiven, you pray differently and you live differently.",
+    confession: "I am the righteousness of God in Christ Jesus. My sins are forgiven.",
+    action: "Begin your prayer today by thanking God that He has made you righteous."
+  },
+  {
+    theme: "GROWTH",
+    title: "A heart that is fixed",
+    reference: "Psalm 57:7",
+    verse: "My heart is fixed, O God, my heart is fixed: I will sing and give praise.",
+    reflection: "David sang this while he was hiding from Saul. A stable heart does not wait for calm days. It decides to praise in the middle of the trouble.",
+    confession: "My heart is fixed, O God, my heart is fixed. I will sing and give praise.",
+    action: "Sing one song of praise before you look at your phone."
+  },
+  {
+    theme: "GOLD",
+    title: "A cheerful giver",
+    reference: "2 Corinthians 9:7",
+    verse: "Every man according as he purposeth in his heart, so let him give; not grudgingly, or of necessity: for God loveth a cheerful giver.",
+    reflection: "What you give shows what is in your heart. God is not looking for pressure or guilt. He loves a person who gives gladly.",
+    confession: "I am a cheerful giver. I give freely and with joy.",
+    action: "Decide on one gift today, in money, time or help, and give it gladly."
+  },
+  {
+    theme: "GOSPEL",
+    title: "Peace with God",
+    reference: "Romans 5:1",
+    verse: "Therefore being justified by faith, we have peace with God through our Lord Jesus Christ:",
+    reflection: "Because of Jesus, the matter between you and God is settled. You are not on trial. You have peace with Him.",
+    confession: "I am justified by faith. I have peace with God through my Lord Jesus Christ.",
+    action: "Take a slow breath and thank God that He is not against you."
+  },
+  {
+    theme: "GROWTH",
+    title: "Until the Spirit is poured out",
+    reference: "Isaiah 32:15",
+    verse: "Until the spirit be poured upon us from on high, and the wilderness be a fruitful field, and the fruitful field be counted for a forest.",
+    reflection: "What changes a wilderness into a fruitful field is the Spirit poured out from on high. We make room for Him by asking and by waiting.",
+    confession: "The Spirit of God is poured out on me, and my life is a fruitful field.",
+    action: "Spend ten extra minutes in prayer, asking for a fresh work of the Spirit."
+  },
+  {
+    theme: "GOLD",
+    title: "Room at last",
+    reference: "Genesis 26:22",
+    verse: "And he removed from thence, and digged another well; and for that they strove not: and he called the name of it Rehoboth; and he said, For now the LORD hath made room for us, and we shall be fruitful in the land.",
+    reflection: "Isaac kept digging even when others fought him for his wells. Then he found one without a quarrel and called it Rehoboth, which means room. Keep digging.",
+    confession: "The Lord has made room for me, and I shall be fruitful in the land.",
+    action: "Go back to one good thing you gave up on, and try again."
+  },
+  {
+    theme: "GOSPEL",
+    title: "You are valuable",
+    reference: "Romans 5:8",
+    verse: "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
+    reflection: "The price paid for something shows what it is worth. Christ died for you while you were still a sinner. You do not have to prove your value to God.",
+    confession: "I am loved and I am valuable. Christ died for me.",
+    action: "Tell someone today that they matter to God."
+  },
+  {
+    theme: "GROWTH",
+    title: "He lights my candle",
+    reference: "Psalm 18:28",
+    verse: "For thou wilt light my candle: the LORD my God will enlighten my darkness.",
+    reflection: "When God wants to change a life, He sends light. Look for it in His Word and in prayer. The next verse shows what follows: David runs through a troop and leaps over a wall.",
+    confession: "The Lord lights my candle. He turns my darkness into light.",
+    action: "Read Psalm 18:28-29 aloud, and ask God for light on one question."
+  },
+  {
+    theme: "GOLD",
+    title: "Fresh oil",
+    reference: "Psalm 92:10",
+    verse: "But my horn shalt thou exalt like the horn of an unicorn: I shall be anointed with fresh oil.",
+    reflection: "Yesterday's strength was for yesterday. God lifts the heads of His people and gives them fresh oil for today.",
+    confession: "My horn is exalted. I am anointed with fresh oil.",
+    action: "Ask God for fresh strength for the work in front of you, then begin it."
+  },
+  {
+    theme: "GOSPEL",
+    title: "Mercy for the unqualified",
+    reference: "Titus 3:5",
+    verse: "Not by works of righteousness which we have done, but according to his mercy he saved us, by the washing of regeneration, and renewing of the Holy Ghost;",
+    reflection: "Nobody qualifies for salvation by good works. God saved us because He is merciful, and the Holy Ghost makes us new.",
+    confession: "I am saved by God's mercy. The Holy Ghost renews me.",
+    action: "Tell God about something you feel unqualified for, and receive His mercy."
+  },
+  {
+    theme: "GROWTH",
+    title: "The response of David",
+    reference: "1 Samuel 17:45",
+    verse: "Then said David to the Philistine, Thou comest to me with a sword, and with a spear, and with a shield: but I come to thee in the name of the LORD of hosts, the God of the armies of Israel, whom thou hast defied.",
+    reflection: "David was young, and Goliath had better weapons. David answered with the name of the Lord. Your age does not stop God from using you.",
+    confession: "I come in the name of the Lord of hosts. I do not run from giants.",
+    action: "Face one giant today: a hard talk, a hard subject or a hard habit."
+  },
+  {
+    theme: "GOLD",
+    title: "Bountiful harvest",
+    reference: "Psalm 126:5",
+    verse: "They that sow in tears shall reap in joy.",
+    reflection: "Some seeds are sown with tears: prayers, giving, study, service. God promises that the ones who sow this way will reap in joy.",
+    confession: "I have sown, and I will reap in joy.",
+    action: "Sow one seed today towards the harvest you are asking God for."
+  },
+  {
+    theme: "GOSPEL",
+    title: "Heirs with Christ",
+    reference: "Romans 8:17",
+    verse: "And if children, then heirs; heirs of God, and joint-heirs with Christ; if so be that we suffer with him, that we may be also glorified together.",
+    reflection: "God did not only forgive you. He made you His child, and a child is an heir. What belongs to Christ is shared with you, even when the road includes suffering.",
+    confession: "I am a child of God, an heir of God and a joint heir with Christ.",
+    action: "Pray today as a child in the Father's house, not as a stranger at the gate."
+  },
+  {
+    theme: "GROWTH",
+    title: "Faith in what you cannot see",
+    reference: "Hebrews 11:1",
+    verse: "Now faith is the substance of things hoped for, the evidence of things not seen.",
+    reflection: "Faith deals with what your senses cannot reach yet. It is not guessing. It is being sure, because God has spoken.",
+    confession: "I walk by faith. God's Word is my evidence, even before I see it.",
+    action: "Write down one promise of God that you are holding, and thank Him for it now."
+  },
+  {
+    theme: "GOLD",
+    title: "Fruit that remains",
+    reference: "John 15:16",
+    verse: "Ye have not chosen me, but I have chosen you, and ordained you, that ye should go and bring forth fruit, and that your fruit should remain: that whatsoever ye shall ask of the Father in my name, he may give it you.",
+    reflection: "You did not choose yourself for this. Jesus chose you, and He wants your life to bear fruit that lasts after the moment has passed.",
+    confession: "I am chosen and ordained to bring forth fruit, and my fruit remains.",
+    action: "Do one thing today that will still matter in a year."
   }
 ];
