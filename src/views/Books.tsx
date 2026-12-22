@@ -15,11 +15,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Download, BookOpen, Upload, MessageSquare, Star } from "lucide-react";
-import { Document, Page, pdfjs } from "react-pdf";
-import "react-pdf/dist/Page/AnnotationLayer.css";
-import "react-pdf/dist/Page/TextLayer.css";
+import dynamic from "next/dynamic";
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+const PdfPage = dynamic(() => import("@/components/PdfPage"), { ssr: false });
 
 interface Book {
   id: string;
@@ -362,18 +360,7 @@ const Books = () => {
           </DialogHeader>
           {readingBook && (
             <div className="flex-1 overflow-auto flex flex-col items-center">
-              <Document
-                file={readingBook.file_url}
-                onLoadSuccess={({ numPages }) => setNumPages(numPages)}
-                className="flex flex-col items-center"
-              >
-                <Page 
-                  pageNumber={pageNumber} 
-                  renderTextLayer={true}
-                  renderAnnotationLayer={true}
-                  className="max-w-full"
-                />
-              </Document>
+              <PdfPage file={readingBook.file_url} page={pageNumber} onPages={setNumPages} />
               {numPages && (
                 <div className="flex items-center gap-4 mt-4 sticky bottom-0 bg-background p-4 border-t border-border/50 rounded-t-xl shadow-elegant">
                   <Button

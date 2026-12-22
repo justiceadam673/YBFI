@@ -17,5 +17,5 @@ export const POST = route(async (request) => {
     request,
     z.object({ prayer: fields.text(LIMITS.prayer), is_anonymous: z.boolean().default(false) })
   );
-  await addPrayer({ id: user.id, name: nameOf(user) }, input.prayer, input.is_anonymous);
+  return addPrayer({ id: user.id, name: nameOf(user) }, input.prayer, input.is_anonymous);
 });

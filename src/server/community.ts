@@ -82,7 +82,7 @@ export const listPrayers = async (userId: string): Promise<PrayerRequest[]> => {
 
 export const addPrayer = async (member: Member, prayer: string, isAnonymous: boolean) => {
   const prayers = await col<PrayerDoc>("prayer_requests");
-  await prayers.insertOne({
+  const doc: PrayerDoc = {
     _id: newId(),
     user_id: member.id,
     name: isAnonymous ? "Anonymous" : member.name,
@@ -94,7 +94,9 @@ export const addPrayer = async (member: Member, prayer: string, isAnonymous: boo
     answer_note: null,
     answered_at: null,
     created_at: now(),
-  });
+  };
+  await prayers.insertOne(doc);
+  return toPrayer(doc, member.id, []);
 };
 
 /** Counts each member once, however often they tap. Returns false if there is no such request. */
