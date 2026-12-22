@@ -1,110 +1,183 @@
 "use client";
 
-import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-import { api } from "@/lib/api";
-import { useState, useEffect } from "react";
-import { Quote, Sparkles, Heart } from "lucide-react";
-import Navbar from "@/components/Navbar";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { motion } from "motion/react";
+import { toast } from "sonner";
+import { useCalmMotion } from "@/hooks/useCalmMotion";
 import Footer from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
+import Navbar from "@/components/Navbar";
+import { PageHeading } from "@/components/site/PageHeading";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/api";
+import { LIMITS, type Testimony, unwrap } from "@/lib/community";
+import { cn } from "@/lib/utils";
 
-const Testimonies = () => {
-  const [dbTestimonies, setDbTestimonies] = useState<
-    Array<{ name: string; testimony: string }>
-  >([]);
+const QUERY_KEY = ["testimonies"];
+const colours = ["bg-sky text-sky-foreground", "bg-brand text-white", "bg-flame text-flame-foreground"];
 
-  const fetchTestimonies = async () => {
-    const { data } = await api.get("testimonies");
-    if (data) setDbTestimonies(data);
-  };
-
-  useEffect(() => {
-    fetchTestimonies();
-  }, []);
-
-  useLiveRefresh(fetchTestimonies);
+const TestimonyPanel = ({ item, index }: { item: Testimony; index: number }) => {
+  const queryClient = useQueryClient();
+  const reducedMotion = useCalmMotion();
+  const amen = useMutation({
+    mutationFn: (value: boolean) => unwrap(api.post(`testimonies/${item.id}/amen`, { amen: value })),
+    onMutate: (value) => {
+      queryClient.setQueryData<Testimony[]>(QUERY_KEY, (current) =>
+        current?.map((entry) =>
+          entry.id === item.id
+            ? { ...entry, amen_by_me: value, amen_count: entry.amen_count + (value ? 1 : -1) }
+            : entry
+        )
+      );
+    },
+    onError: (error) => toast.error(error.message),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
+  });
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <motion.li
+      initial={reducedMotion ? false : { y: 160, rotate: index % 2 ? -4 : 4, opacity: 0 }}
+      whileInView={{ y: 0, rotate: 0, opacity: 1 }}
+      viewport={{ once: true, margin: "0px 0px -5% 0px" }}
+      transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+      className={cn("mb-5 break-inside-avoid rounded-3xl p-6 sm:p-9", colours[index % colours.length])}
+    >
+      <p
+        className={cn(
+          "whitespace-pre-line font-bold leading-tight tracking-tight [overflow-wrap:anywhere]",
+          item.testimony.length < 160 ? "text-3xl sm:text-4xl" : "text-xl sm:text-2xl"
+        )}
+      >
+        {item.testimony}
+      </p>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <p className="font-semibold">
+          {item.name}
+          <span className="block font-normal opacity-85">{format(new Date(item.created_at), "d MMMM yyyy")}</span>
+        </p>
+        <motion.button
+          type="button"
+          aria-pressed={item.amen_by_me}
+          disabled={amen.isPending}
+          onClick={() => amen.mutate(!item.amen_by_me)}
+          whileTap={reducedMotion ? undefined : { scale: 0.85 }}
+          className={cn(
+            "rounded-full border-2 border-current px-6 py-3 text-lg font-bold",
+            item.amen_by_me && "bg-white text-brand"
+          )}
+        >
+          Amen{item.amen_count > 0 && ` ${item.amen_count}`}
+        </motion.button>
+      </div>
+    </motion.li>
+  );
+};
+
+const ShareTestimony = () => {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [testimony, setTestimony] = useState("");
+
+  const submit = useMutation({
+    mutationFn: () => unwrap(api.post("testimonies", { testimony })),
+    onSuccess: () => {
+      toast.success("Your testimony is posted. Thank you for sharing it.");
+      setOpen(false);
+      setTestimony("");
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="rounded-full bg-brand px-8 py-4 text-lg font-bold text-white transition-transform duration-300 hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-current"
+        >
+          Share your testimony
+        </button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-2xl">Share your testimony</DialogTitle>
+          <DialogDescription>It appears with your name, and visitors to the site can read it.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit.mutate();
+          }}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="testimony-text">What has God done for you?</Label>
+            <Textarea
+              id="testimony-text"
+              required
+              rows={7}
+              maxLength={LIMITS.testimony}
+              value={testimony}
+              onChange={(event) => setTestimony(event.target.value)}
+            />
+          </div>
+          <Button type="submit" size="lg" className="w-full" disabled={submit.isPending}>
+            {submit.isPending ? "Posting..." : "Post testimony"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const Testimonies = () => {
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: () => unwrap(api.get<Testimony[]>("testimonies")),
+  });
+
+  return (
+    <>
       <Navbar />
+      <main className="min-h-svh">
+        <PageHeading
+          title="Testimonies"
+          intro="What God is doing in the lives of young builders."
+          className="bg-flame text-flame-foreground"
+        >
+          <ShareTestimony />
+        </PageHeading>
 
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-accent/5 via-primary/5 to-secondary/10" />
-          <div className="absolute top-20 left-20 w-72 h-72 bg-accent/10 rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-10 right-20 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
-          
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="text-center max-w-3xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent text-sm font-medium mb-6 animate-fade-in">
-                <Sparkles className="w-4 h-4" />
-                Stories of Transformation
-              </div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 animate-fade-in">
-                <span className="text-gradient">Testimonies</span>
-              </h1>
-              <p className="text-lg md:text-xl text-muted-foreground mb-8 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                Hear from young builders whose lives have been transformed by faith
-              </p>
+        <div className="mx-auto max-w-7xl overflow-hidden px-5 py-10 sm:px-8 md:py-14">
+          {isPending ? (
+            <p className="py-20 text-lg text-muted-foreground">Loading testimonies...</p>
+          ) : isError ? (
+            <div className="py-20">
+              <p className="text-lg">We could not load the testimonies.</p>
+              <Button className="mt-4" onClick={() => refetch()}>
+                Try again
+              </Button>
             </div>
-          </div>
-        </section>
-
-        {/* Testimonies Grid */}
-        <section className="py-12 container mx-auto px-4">
-          <div className="max-w-5xl mx-auto">
-            {dbTestimonies.length === 0 ? (
-              <div className="text-center py-16 glass-card rounded-2xl">
-                <Quote className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-                <p className="text-muted-foreground text-lg">No testimonies yet. Be the first to share your story!</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {dbTestimonies.map((item, index) => (
-                  <Card
-                    key={index}
-                    className="group glass-card border-border/50 hover:shadow-elegant hover:border-accent/20 transition-all duration-500 animate-fade-in overflow-hidden"
-                    style={{ animationDelay: `${index * 0.1}s` }}
-                  >
-                    <CardContent className="pt-8 pb-6 px-6 relative">
-                      <div className="absolute top-4 right-4 w-12 h-12 bg-accent/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <Quote className="w-6 h-6 text-accent" />
-                      </div>
-                      <p className="text-foreground/80 mb-6 leading-relaxed italic text-lg pr-12">
-                        "{item.testimony}"
-                      </p>
-                      <div className="flex items-center gap-3 pt-4 border-t border-border/50">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                          <Heart className="w-5 h-5 text-primary" />
-                        </div>
-                        <p className="font-bold text-foreground">— {item.name}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-
-            {/* CTA Section */}
-            <div className="mt-16 text-center p-10 glass-card rounded-2xl relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5" />
-              <div className="relative z-10">
-                <Quote className="w-12 h-12 text-accent mx-auto mb-4" />
-                <h3 className="text-2xl md:text-3xl font-bold mb-4">Share Your Story</h3>
-                <p className="text-muted-foreground max-w-xl mx-auto">
-                  Has Young Builders Foundation impacted your life? We'd love to
-                  hear your testimony. Use the form in the footer below to share
-                  your story with us.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+          ) : data.length === 0 ? (
+            <p className="max-w-lg py-20 text-2xl font-bold leading-snug">
+              No testimonies yet. Yours could be the first to build someone's faith.
+            </p>
+          ) : (
+            <ul className="gap-5 md:columns-2">
+              {data.map((item, index) => (
+                <TestimonyPanel key={item.id} item={item} index={index} />
+              ))}
+            </ul>
+          )}
+        </div>
       </main>
-
       <Footer />
-    </div>
+    </>
   );
 };
 

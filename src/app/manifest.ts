@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "YBFI - Young Builders Foundation International",
     short_name: "YBFI",
     description: "Empowering youth through faith, mentorship, and community engagement",
-    theme_color: "#3B82F6",
+    theme_color: "#1023d5",
     background_color: "#ffffff",
     display: "standalone",
     orientation: "portrait",

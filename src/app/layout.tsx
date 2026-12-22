@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Archivo } from "next/font/google";
 import type { ReactNode } from "react";
 import { siteUrl } from "@/server/email";
 import Providers from "./providers";
 import "./globals.css";
 
 // Downloaded when the site is built and served from this site, not from Google.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair" });
+// The width axis lets the animations stretch large words.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
 const title = "YBFI - Young Builders Foundation International | Youth Empowerment & Faith Ministry";
 const description =
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#3B82F6" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1023d5" };
 
 const organization = {
   "@context": "https://schema.org",
@@ -44,7 +44,7 @@ const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
+    <html lang="en" className={archivo.variable} suppressHydrationWarning>
       <body>
         {/* Sets the saved theme before the first paint, so dark mode doesn't flash white. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
