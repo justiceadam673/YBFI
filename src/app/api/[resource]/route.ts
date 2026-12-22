@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { getCurrentUser } from "@/server/auth";
 import { col, newId, now, toPublic } from "@/server/db";
 import { clientIp, HttpError, rateLimit, readBody, route } from "@/server/http";
+import { requestTranscript, wakeListenerIfNeeded } from "@/server/recordings";
 import { canChange, filterFrom, refusal, resources } from "@/server/resources";
 
 type Params = { resource: string };
@@ -16,6 +18,7 @@ export const GET = route<Params>(async (request, { resource: name }) => {
   const user = await getCurrentUser();
   if (!canChange(resource.read, null, user)) throw new HttpError(user ? 403 : 401, user ? refusal(resource.read) : "Please sign in first.");
   const docs = await (await col(name)).find(filterFrom(request, resource)).sort(resource.sort ?? { created_at: -1 }).limit(1000).toArray();
+  if (name === "messages") after(() => wakeListenerIfNeeded().catch((error) => console.error("Looking for recordings to listen to failed", error)));
   return docs.map((doc) => {
     const item = toPublic(doc, resource.hidden);
     return resource.view ? resource.view(item, doc, user) : item;
@@ -36,5 +39,6 @@ export const POST = route<Params>(async (request, { resource: name }) => {
   }
   const doc = { _id: newId(), ...input, ...resource.stamp?.(user, input), created_at: now() };
   await (await col(name)).insertOne(doc);
+  if (name === "messages") after(() => requestTranscript(doc._id).catch((error) => console.error("Asking for a transcript failed", error)));
   return toPublic(doc, resource.hidden);
 });

@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/server/auth";
 import { col, now, toPublic } from "@/server/db";
 import { deleteFiles } from "@/server/files";
 import { HttpError, readBody, route } from "@/server/http";
+import { forgetRecording } from "@/server/recordings";
 import { canChange, resources, type Resource } from "@/server/resources";
 
 type Params = { resource: string; id: string };
@@ -33,6 +34,7 @@ export const PATCH = route<Params>(async (request: NextRequest, params) => {
   if (!Object.keys(sent).length) throw new HttpError(400, "Nothing to change");
   const updated = await collection.findOneAndUpdate({ _id: params.id }, { $set: { ...sent, updated_at: now() } }, { returnDocument: "after" });
   await deleteFiles(...(resource.files ?? []).filter((key) => key in sent && sent[key] !== doc[key]).map((key) => doc[key]));
+  if (params.resource === "messages" && updated!.audio_url !== doc.audio_url) await forgetRecording(params.id);
   const item = toPublic(updated!, resource.hidden);
   return resource.view ? resource.view(item, updated!, user) : item;
 });
@@ -42,4 +44,5 @@ export const DELETE = route<Params>(async (_request, params) => {
   await collection.deleteOne({ _id: params.id });
   if (resource.children) await (await col(resource.children.collection)).deleteMany({ [resource.children.field]: params.id });
   await deleteFiles(...(resource.files ?? []).map((key) => doc[key]));
+  if (params.resource === "messages") await forgetRecording(params.id);
 });

@@ -36,3 +36,22 @@ export const withSources = (content: string, sources: TeachingSource[] | undefin
         .map((s) => `[${s.n}] ${s.title}${s.speaker ? `, ${s.speaker}` : ""}: ${new URL(momentUrl(s, s.moments[0]), origin)}`)
         .join("\n")}`
     : content;
+
+/** One thought in a recording, with the second where it begins. */
+export type Point = [at: number, text: string];
+
+/** What GospelBuddy knows about one recording. */
+export type Notes = { speaker: string | null; summary: string; points: Point[] };
+
+/** How far the work on a recording is: turning it into text, and writing the notes. */
+export type ListeningStatus = "none" | "waiting" | "working" | "done" | "failed";
+
+export const MAX_POINTS = 60;
+export const MAX_POINT_CHARS = 600;
+export const MAX_SUMMARY_CHARS = 1500;
+
+/** Reads "MM:SS" or "H:MM:SS". Anything else gives null. */
+export function readClock(time: string) {
+  if (!/^\d{1,3}(:[0-5]?\d){1,2}$/.test(time.trim())) return null;
+  return time.trim().split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+}
