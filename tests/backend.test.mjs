@@ -355,6 +355,18 @@ test("Daily Walk accepts only known steps on the current day", async () => {
   await Promise.all(["read", "read", "confess", "pray"].map((step) => ada.json("POST", "daily_walk", { day, step })));
 });
 
+test("letters are only for admins, and the letterhead keeps what was saved", async () => {
+  const details = { motto: "M", phone: "1", email: "a@example.com", address: "Jos", website: "https://example.com", telegram: "", whatsapp: "", signatory: "Ada", role: "Lead" };
+  const calls = [["GET", "letters/letterhead"], ["PUT", "letters/letterhead", details], ["POST", "letters/edit", { text: "Dear Sir, we are glad to write.", level: "correct" }], ["POST", "letters/read", { image: "AAAA" }]];
+  for (const [method, path, body] of calls) {
+    await visitor.json(method, path, body, 401);
+    await ada.json(method, path, body, 403);
+  }
+  await admin.json("PUT", "letters/letterhead", { ...details, website: "javascript:alert(1)" }, 400);
+  await admin.json("PUT", "letters/letterhead", details);
+  assert.deepEqual(await admin.json("GET", "letters/letterhead"), details);
+});
+
 test("the media workspace is only for its team", async () => {
   const items = {
     media_tasks: { title: "Flyer", kind: "flyer", due: "2026-12-27", link: "https://drive.google.com/x" },
