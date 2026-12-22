@@ -23,6 +23,7 @@ const NO_RECORDING = "none";
 type Line = ManualDesk["chapters"][number];
 
 const ChapterForm = ({ chapter, text: startText, recordings, onSaved }: { chapter: Line | null; text: string; recordings: Recording[]; onSaved: () => Promise<unknown> }) => {
+  const queryClient = useQueryClient();
   const file = useRef<HTMLInputElement>(null);
   const [recording, setRecording] = useState(chapter?.message_id ?? NO_RECORDING);
   const [subject, setSubject] = useState<Subject>(chapter?.subject ?? SUBJECTS[0]);
@@ -37,6 +38,14 @@ const ChapterForm = ({ chapter, text: startText, recordings, onSaved }: { chapte
   const load = useMutation({
     mutationFn: (id: string) => unwrap(api.get<{ text: string }>(`manual/recordings/${id}`)),
     onSuccess: (loaded) => setText(loaded.text),
+    onError: (error) => toast.error(error.message),
+  });
+  const ask = useMutation({
+    mutationFn: async (id: string) => {
+      await unwrap(api.post(`manual/recordings/${id}`, {}));
+      await queryClient.invalidateQueries({ queryKey: DESK_KEY });
+    },
+    onSuccess: () => toast.success("This recording is next. You can close this and come back later."),
     onError: (error) => toast.error(error.message),
   });
   const save = useMutation({
@@ -82,11 +91,29 @@ const ChapterForm = ({ chapter, text: startText, recordings, onSaved }: { chapte
             {recordings.map((item) => (
               <SelectItem key={item.id} value={item.id}>
                 {item.title}
-                {{ ready: " (text ready)", waiting: " (being written down)", none: "" }[item.text]}
+                {{ ready: " (text ready)", waiting: " (being written down)", failed: "", none: "" }[item.text]}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+        {chosen && chosen.text !== "ready" && (
+          <div className="flex flex-wrap items-center gap-3 pt-1" role="status">
+            <p className="min-w-0 flex-1 basis-64 text-muted-foreground">
+              {
+                {
+                  waiting: "The site is writing this recording down. It can take a while.",
+                  failed: "The site could not write this recording down. You can try again, or bring your own text.",
+                  none: "The site has not written this recording down yet.",
+                }[chosen.text]
+              }
+            </p>
+            {chosen.text !== "waiting" && (
+              <Button type="button" size="sm" disabled={ask.isPending} onClick={() => ask.mutate(chosen.id)}>
+                {ask.isPending ? "Asking..." : chosen.text === "failed" ? "Try again" : "Write this one down first"}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
       {!chosen && (
         <div className="space-y-2">
@@ -174,7 +201,11 @@ const AdminManual = () => {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<{ chapter: Line | null } | null>(null);
   const [asking, setAsking] = useState<{ kind: "publish" | "delete"; chapter: Line } | null>(null);
-  const { data, isError, refetch } = useQuery({ queryKey: DESK_KEY, queryFn: () => unwrap(api.get<ManualDesk>("manual/desk")) });
+  const { data, isError, refetch } = useQuery({
+    queryKey: DESK_KEY,
+    queryFn: () => unwrap(api.get<ManualDesk>("manual/desk")),
+    refetchInterval: (query) => (query.state.data?.recordings.some((recording) => recording.text === "waiting") ? 20_000 : false),
+  });
   const reload = () => queryClient.invalidateQueries({ queryKey: DESK_KEY });
 
   const act = useMutation({
