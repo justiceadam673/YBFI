@@ -1,11 +1,27 @@
 import React from "react";
+import { clock, momentUrl, readMark, SOURCE_MARK, type TeachingSource } from "@/lib/teachings";
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
+  /** Teachings the text refers to as [1], [2] and so on. */
+  sources?: TeachingSource[];
 }
 
-const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className = "" }) => {
+const SourceMark = ({ source, at }: { source: TeachingSource; at?: number }) => (
+  <a
+    href={momentUrl(source, at)}
+    target="_blank"
+    rel="noopener noreferrer"
+    title={at === undefined ? source.title : `${source.title}, ${clock(at)}`}
+    aria-label={`Source ${source.n}: ${source.title}`}
+    className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-flame px-1 align-text-top text-xs font-bold not-italic text-flame-foreground no-underline hover:opacity-80"
+  >
+    {source.n}
+  </a>
+);
+
+const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className = "", sources }) => {
   const parseMarkdown = (text: string) => {
     const lines = text.split("\n");
     const elements: React.ReactNode[] = [];
@@ -44,7 +60,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
           }
           parts.push(
             <strong key={key++} className="font-semibold text-foreground">
-              {boldMatch[1]}
+              {linkSources(boldMatch[1])}
             </strong>
           );
           remaining = remaining.slice(boldMatch.index + boldMatch[0].length);
@@ -54,6 +70,14 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
         }
       }
       return parts.length === 1 ? parts[0] : <>{parts}</>;
+    };
+
+    const linkSources = (text: string): React.ReactNode => {
+      if (!sources?.length) return text;
+      return text.split(new RegExp(`(${SOURCE_MARK.source})`)).map((part, index) => {
+        const mark = readMark(part, sources);
+        return mark ? <SourceMark key={index} {...mark} /> : part;
+      });
     };
 
     const parseItalic = (text: string, baseKey: number): React.ReactNode => {
@@ -66,16 +90,16 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
         const italicMatch = remaining.match(/\*([^*]+)\*/);
         if (italicMatch && italicMatch.index !== undefined) {
           if (italicMatch.index > 0) {
-            parts.push(<span key={`${baseKey}-${key++}`}>{remaining.slice(0, italicMatch.index)}</span>);
+            parts.push(<span key={`${baseKey}-${key++}`}>{linkSources(remaining.slice(0, italicMatch.index))}</span>);
           }
           parts.push(
             <em key={`${baseKey}-${key++}`} className="italic text-muted-foreground">
-              {italicMatch[1]}
+              {linkSources(italicMatch[1])}
             </em>
           );
           remaining = remaining.slice(italicMatch.index + italicMatch[0].length);
         } else {
-          parts.push(<span key={`${baseKey}-${key++}`}>{remaining}</span>);
+          parts.push(<span key={`${baseKey}-${key++}`}>{linkSources(remaining)}</span>);
           break;
         }
       }
@@ -99,6 +123,15 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
       }
 
       // Headers
+      if (trimmedLine.startsWith("#### ")) {
+        flushList();
+        elements.push(
+          <h4 key={elements.length} className="text-sm font-semibold text-foreground mt-3 mb-1">
+            {parseInline(trimmedLine.slice(5))}
+          </h4>
+        );
+        return;
+      }
       if (trimmedLine.startsWith("### ")) {
         flushList();
         elements.push(
@@ -155,7 +188,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
         flushList();
         elements.push(
           <div key={elements.length} className="my-3 p-3 bg-primary/5 rounded-lg border-l-4 border-primary">
-            <p className="text-sm font-medium text-primary mb-1">{trimmedLine.split(">")[0].trim()}</p>
+            <p className="text-sm font-medium text-primary mb-1">{parseInline(trimmedLine.split(">")[0].trim())}</p>
             {trimmedLine.includes(">") && (
               <p className="text-sm text-muted-foreground italic">
                 {parseInline(trimmedLine.split(">").slice(1).join(">").trim())}

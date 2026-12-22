@@ -1,9 +1,12 @@
 import { z } from "zod";
-import { askAi, gospelBuddyPrompts } from "@/server/ai";
+import { SOURCE_MARK } from "@/lib/teachings";
 import { requireUser } from "@/server/auth";
+import { askGospelBuddy } from "@/server/gospelBuddy";
 import { rateLimit, readBody, route } from "@/server/http";
 
 export const maxDuration = 60;
+
+const OLD_MARKS = new RegExp(`\\s?${SOURCE_MARK.source}`, "g");
 
 const schema = z.object({
   message: z.string().trim().min(1).max(4000),
@@ -15,9 +18,9 @@ export const POST = route(async (request) => {
   const user = await requireUser();
   await rateLimit("ai", user.id, 30, 3600);
   const { message, mode, history } = await readBody(request, schema);
-  const prompt = Object.hasOwn(gospelBuddyPrompts, mode) ? gospelBuddyPrompts[mode] : gospelBuddyPrompts.questions;
   // A conversation sent to the AI has to open with the person.
   const firstUser = history.findIndex((m) => m.role === "user");
-  const context = firstUser < 0 ? [] : history.slice(firstUser);
-  return { response: await askAi(prompt, [...context, { role: "user", content: message }], { maxTokens: 8192 }) };
+  // Source numbers belong to the old answer, so the AI should not see and copy them.
+  const context = firstUser < 0 ? [] : history.slice(firstUser).map((m) => ({ ...m, content: m.content.replace(OLD_MARKS, "") || "..." }));
+  return askGospelBuddy(mode, [...context, { role: "user", content: message }]);
 });

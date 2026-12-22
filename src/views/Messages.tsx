@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/hooks/useAuth";
 import { api, uploadFile } from "@/lib/api";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Plus, Loader2, Trash2, Mic, Search, Square, ArrowUpRight } from "lucide-react";
 import { format } from "date-fns";
@@ -27,6 +28,8 @@ import {
 } from "@/components/ui/pagination";
 import { toast } from "@/hooks/use-toast";
 import { formatDay } from "@/lib/dates";
+import { clock } from "@/lib/teachings";
+import { cn } from "@/lib/utils";
 import { isNewRecording, TELEGRAM_CHANNEL, type TelegramRecording } from "@/lib/telegram";
 
 const dayOneTakeover = "/audio/day-1-takeover.mp3";
@@ -262,10 +265,19 @@ function RecordVoiceNoteDialog({ onAdded }: { onAdded: () => void }) {
 }
 
 /* ─── One message ─── */
-function MessageRow({ message, index, onDeleted }: { message: Message; index: number; onDeleted: () => void }) {
+function MessageRow({ message, index, startAt, onDeleted }: { message: Message; index: number; startAt?: number; onDeleted: () => void }) {
   const { isAdmin } = useAuth();
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const linked = startAt !== undefined;
+
+  useEffect(() => {
+    if (startAt === undefined || !audioRef.current) return;
+    audioRef.current.scrollIntoView({ block: "center" });
+    // The browser keeps this position until the recording is ready to play.
+    if (startAt > 0) audioRef.current.currentTime = startAt;
+  }, [startAt]);
 
   const remove = async () => {
     setDeleting(true);
@@ -281,7 +293,7 @@ function MessageRow({ message, index, onDeleted }: { message: Message; index: nu
   };
 
   return (
-    <Rise as="li" index={index} className="rounded-3xl bg-card p-5 sm:p-8">
+    <Rise as="li" index={index} className={cn("rounded-3xl bg-card p-5 sm:p-8", linked && "outline outline-4 outline-flame")}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-2xl font-extrabold leading-tight [overflow-wrap:anywhere] md:text-3xl">{message.title}</h3>
@@ -295,7 +307,8 @@ function MessageRow({ message, index, onDeleted }: { message: Message; index: nu
           </Button>
         )}
       </div>
-      <audio controls className="mt-5 w-full" preload="metadata" src={message.audio_url} aria-label={message.title}>
+      {startAt ? <p className="mt-4 font-semibold">Press play to listen from {clock(startAt)}.</p> : null}
+      <audio ref={audioRef} controls className="mt-5 w-full" preload="metadata" src={message.audio_url} aria-label={message.title}>
         Your browser does not support the audio element.
       </audio>
       <ConfirmDialog
@@ -357,11 +370,20 @@ const Messages = ({ recordings }: { recordings: TelegramRecording[] }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [speakerFilter, setSpeakerFilter] = useState("");
+  // GospelBuddy links to one message, and to a moment in it: /messages?play=<id>&at=<seconds>
+  const params = useSearchParams();
+  const linkedId = params.get("play");
+  const linkedAt = Math.max(0, Math.floor(Number(params.get("at")) || 0));
 
   const fetchMessages = useCallback(async () => {
     const { data } = await api.get<Message[]>("messages");
     if (data) setMessages(data);
   }, []);
+
+  useEffect(() => {
+    const position = messages.findIndex((m) => m.id === linkedId);
+    if (position >= 0) setCurrentPage(Math.floor(position / ITEMS_PER_PAGE) + 1);
+  }, [messages, linkedId]);
 
   useEffect(() => {
     fetchMessages();
@@ -419,7 +441,7 @@ const Messages = ({ recordings }: { recordings: TelegramRecording[] }) => {
               <>
                 <ul className="mt-6 space-y-4">
                   {paginated.map((message, index) => (
-                    <MessageRow key={message.id} message={message} index={index} onDeleted={fetchMessages} />
+                    <MessageRow key={message.id} message={message} index={index} startAt={message.id === linkedId ? linkedAt : undefined} onDeleted={fetchMessages} />
                   ))}
                 </ul>
 
