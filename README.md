@@ -20,6 +20,7 @@ The website of Young Builders Foundation International. It is one Next.js app: t
 | `src/app/api` | The backend, one folder per address. |
 | `src/server` | Database, sign-in, files, email and AI. Never sent to the browser. |
 | `src/lib/api.ts` | How the pages call the backend. |
+| `android` | The Android app that opens this website. See its own README. |
 
 Simple collections (announcements, messages, books, blog and so on) share one route. `src/server/resources.ts` says who may read and change each one.
 

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.ybfi",
+      "sha256_cert_fingerprints": [
+        "F9:E5:29:23:43:65:12:10:B5:FC:2C:65:67:4B:6F:E1:1B:78:DF:6B:CA:70:59:DE:EE:1F:FF:8E:31:86:13:47"
+      ]
+    }
+  }
+]

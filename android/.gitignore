@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+
+# This repository is public. The signing key must never be in it.
+keystore.properties
+*.jks
+*.keystore
