@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { rankByQuestion } from "../src/lib/ranking.ts";
 import { readClock } from "../src/lib/teachings.ts";
-import { fromLines, fromWords } from "../src/lib/transcript.ts";
+import { fromLines, fromWords, isSong } from "../src/lib/transcript.ts";
 
 test("words become paragraphs that start at the right second and end with a sentence", () => {
   const words = Array.from({ length: 100 }, (_, i) => ({ word: i % 10 === 9 ? `end${i}.` : `word${i}`, startOffset: `${i}.5s` }));
@@ -36,4 +36,10 @@ test("the message that fits the question comes first", () => {
   const items = ["Giving opens doors and builds the church", "Prayer changes the church", "Faith comes by hearing in the church"];
   assert.equal(rankByQuestion(items, "How should I be praying?", (x) => x)[0], items[1]);
   assert.deepEqual(rankByQuestion(items, "Hello", (x) => x), items);
+});
+
+test("songs are told from teaching, and sound marks are left out", () => {
+  assert.ok(isSong("We are hungry, a feast of fatness. We are thirsty, a feast of fatness. Holy Ghost, a feast of fatness. Give me your bread, a feast of fatness. Give me your wine, a feast of fatness."));
+  assert.ok(!isSong("When I pray in tongues, I am accurate. When I pray in tongues, I do not miss. And praying in tongues helps you to pray with the same strength for a long time, because the Spirit knows the will of God for you."));
+  assert.deepEqual(fromWords([{ word: "<music>", startOffset: "0s" }, { word: "I", startOffset: "1s" }, { word: "am", startOffset: "2s" }, { word: "strong.</music>", startOffset: "3s" }, { word: "[music]", startOffset: "4s" }], 0), [{ at: 0, text: "I am strong." }]);
 });
