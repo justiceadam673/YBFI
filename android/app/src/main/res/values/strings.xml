@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">YBFI</string>
+    <string name="website" translatable="false">https://ybfi.vercel.app/</string>
+    <string name="website_host" translatable="false">ybfi.vercel.app</string>
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": { \"namespace\": \"web\", \"site\": \"https://ybfi.vercel.app\" }
+        }]
+    </string>
+</resources>
