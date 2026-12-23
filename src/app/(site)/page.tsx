@@ -4,8 +4,11 @@ import { getHomeUpdates } from "@/server/home";
 import { listPlans } from "@/server/readingPlans";
 import { latestRecordings } from "@/server/telegram";
 import { dayKey, getDevotional } from "@/lib/dailyWalk";
+import { publicPage, SITE_DESCRIPTION } from "@/lib/seo";
 import MemberHome from "@/views/MemberHome";
 import Welcome from "@/views/Welcome";
+
+export const metadata = publicPage({ description: SITE_DESCRIPTION, path: "/" });
 
 export const dynamic = "force-dynamic";
 
