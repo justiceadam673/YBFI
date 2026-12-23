@@ -95,7 +95,7 @@ export const FlameHero = () => {
         <h1 className="absolute inset-x-0 top-[17%] flex h-[53%] [@media(max-height:700px)]:h-[49%] flex-col justify-between px-4 sm:px-8 md:top-[22%] md:h-auto md:gap-[2svh]">
           <motion.span className={word} style={{ x: leftX, fontStretch: introStretch }}>
             Young
-          </motion.span>
+          </motion.span>{" "}
           <motion.span className={`${word} text-right md:text-left`} style={{ x: rightX, fontStretch: introStretch }}>
             Builders
           </motion.span>
@@ -106,7 +106,7 @@ export const FlameHero = () => {
           style={{ opacity: introOpacity }}
         >
           <p className="max-w-md text-lg leading-snug sm:text-xl">
-            We are a family of young people growing in the Word of Faith and the power of God.
+            Young Builders Foundation International (YBFI) is a family growing in the Word of Faith and the power of God.
           </p>
           <TransitionLink
             href="/auth?join"
