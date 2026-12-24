@@ -77,7 +77,7 @@ export const PATCH = route<{ id: string }>(async (request, { id: member }) => {
   const { can_edit } = await getMemberRecord(user, member);
   if (!can_edit) throw new HttpError(403, "Only the super admin can correct this record.");
   const reason = body.action === "day" ? body.review : body.action === "commitment" ? body.why : undefined;
-  if ((reason !== undefined || body.action === "decide") && user.corner_role !== "super") throw new HttpError(403, "Only the super admin can read a member's reasons and decide on them.");
+  if ((reason !== undefined || body.action === "decide") && user.corner_role !== "super") throw new HttpError(403, "Only the super admin can read a billionaire's reasons and decide on them.");
   const result = await change(member, body);
   const record = await getMemberRecord(user, member);
   if (body.action === "decide" && (result as Awaited<ReturnType<typeof decideDay>>).opened && record.person.email && emailConfigured()) {

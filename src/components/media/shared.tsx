@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -114,6 +115,15 @@ export function Pills<Key extends string>({ label, value, onChange, items }: Omi
     </div>
   );
 }
+
+/** One group of choices in a tool, under its own heading. */
+export const Step = ({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) => (
+  <fieldset className="min-w-0 space-y-3">
+    <legend className="mb-3 text-xl font-bold">{title}</legend>
+    {intro && <p className="-mt-2 text-muted-foreground">{intro}</p>}
+    {children}
+  </fieldset>
+);
 
 export const LoadState = ({ isError, onRetry }: { isError: boolean; onRetry: () => void }) =>
   isError ? (

@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { isAdmin, isSuperAdmin, superAdminFilter } from "./auth";
 import { removeBirthdays } from "./birthdays";
+import { removeMessagesOf } from "./cornerMessages";
 import { col, type Doc } from "./db";
 import { accountDeletedEmail, emailConfigured, sendEmail } from "./email";
 import { deleteFiles } from "./files";
@@ -46,6 +47,7 @@ export async function deleteAccount(account: Doc) {
 
   for (const name of OWNED) await (await col(name)).deleteMany({ user_id: id });
   await (await col("trackers")).deleteOne({ _id: id });
+  await removeMessagesOf(id);
   await removeBirthdays(id);
 
   await prayers.updateMany({ prayed_by: id }, { $pull: { prayed_by: id } } as object);

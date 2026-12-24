@@ -138,7 +138,7 @@ export async function requireMedia(): Promise<CurrentUser> {
 /** Someone who was let into Billionaire's Corner. Everything members do there needs this. */
 export async function requireCornerMember(): Promise<CurrentUser> {
   const user = await requireUser();
-  if (!user.in_corner) throw new HttpError(403, "Billionaire's Corner is only open to approved members.");
+  if (!user.in_corner) throw new HttpError(403, "Billionaire's Corner is only open to approved billionaires.");
   return user;
 }
 

@@ -44,7 +44,7 @@ const JoinCorner = ({ access }: { access: CornerAccess | null }) => {
       className="grid items-start gap-12 lg:grid-cols-2 lg:gap-20"
     >
       <section>
-        <h2 className="text-3xl font-extrabold leading-tight sm:text-5xl">Only approved members can enter.</h2>
+        <h2 className="text-3xl font-extrabold leading-tight sm:text-5xl">Only approved billionaires can enter.</h2>
         <p className="mt-6 text-lg">Inside you will find:</p>
         <ul className="mt-4 divide-y border-y text-lg">
           {inside.map((item) => (

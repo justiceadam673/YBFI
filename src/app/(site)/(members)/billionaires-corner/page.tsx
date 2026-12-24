@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cornerPageUser } from "@/server/auth";
+import { cornerPageUser, nameOf } from "@/server/auth";
 import { listPlans } from "@/server/readingPlans";
 import { getTracker } from "@/server/tracker";
 import { dayKey } from "@/lib/dailyWalk";
@@ -11,5 +11,5 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   const user = await cornerPageUser();
   const [tracker, plans] = await Promise.all([getTracker(user.id), listPlans(user.id)]);
-  return <BillionairesCorner serverDay={dayKey(new Date())} tracker={tracker} plans={plans} />;
+  return <BillionairesCorner serverDay={dayKey(new Date())} tracker={tracker} plans={plans} name={nameOf(user)} />;
 }

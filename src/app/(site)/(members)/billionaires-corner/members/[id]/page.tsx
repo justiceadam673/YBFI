@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/server/auth";
 import { dayKey } from "@/lib/dailyWalk";
 import CornerMemberRecord from "@/views/CornerMemberRecord";
 
-export const metadata: Metadata = { title: "Member of Billionaire's Corner" };
+export const metadata: Metadata = { title: "Billionaire" };
 export const dynamic = "force-dynamic";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

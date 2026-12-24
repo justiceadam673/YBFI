@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CommitmentForm } from "@/components/corner/CommitmentForm";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { ClosedDay } from "@/components/corner/ClosedDay";
+import { NewMessages } from "@/components/corner/NewMessages";
 import { SeasonLaunch } from "@/components/corner/SeasonLaunch";
 import { PastSeasons } from "@/components/habits/PastSeasons";
 import { EditHabits } from "@/components/habits/EditHabits";
@@ -32,9 +33,10 @@ interface BillionairesCornerProps {
   serverDay: string;
   tracker: Tracker;
   plans: ReadingPlan[];
+  name: string;
 }
 
-const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initialPlans }: BillionairesCornerProps) => {
+const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initialPlans, name }: BillionairesCornerProps) => {
   const today = useToday(serverDay);
   const { tracker, setCount, saveHabits } = useTracker(initialTracker);
   const plans = useReadingPlans(initialPlans);
@@ -97,7 +99,7 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
   return (
     <CornerFrame
       title="Billionaire's Corner"
-      intro="We are raising billionaires for Christ: rich in God, rich in character and rich in dollars."
+      intro={`Welcome, Billionaire ${name}. We are raising billionaires for Christ: rich in God, rich in character and rich in dollars.`}
       actions={
         committed && (
           <Button size="lg" className="bg-flame text-flame-foreground hover:bg-flame" onClick={() => setEditing(true)}>
@@ -106,6 +108,7 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
         )
       }
     >
+      <NewMessages />
       {!committed ? (
         <CommitmentForm today={today} />
       ) : launching ? (

@@ -42,8 +42,8 @@ async function formatOf(address: string) {
   return format;
 }
 
-/** Cuts a recording of this site into parts of five minutes, and gives a way to read each one. The files are removed afterwards. */
-export async function withParts<T>(address: string, use: (count: number, read: (n: number) => Promise<Sound>) => Promise<T>): Promise<T> {
+/** Puts a recording of this site in a folder of its own for as long as `use` needs it. */
+async function withFile<T>(address: string, use: (whole: string, folder: string, ending: string, type: string) => Promise<T>): Promise<T> {
   const [ending, type] = await formatOf(address);
   const folder = await mkdtemp(join(tmpdir(), "recording-"));
   try {
@@ -54,6 +54,15 @@ export async function withParts<T>(address: string, use: (count: number, read: (
     } finally {
       await target.close();
     }
+    return await use(whole, folder, ending, type);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
+/** Cuts a recording into parts of five minutes, and gives a way to read each one. The files are removed afterwards. */
+export const withParts = <T>(address: string, use: (count: number, read: (n: number) => Promise<Sound>) => Promise<T>): Promise<T> =>
+  withFile(address, async (whole, folder, ending, type) => {
     // The sound is copied as it is, which takes seconds and keeps the times exact.
     await promisify(execFile)(
       ffmpeg!,
@@ -61,8 +70,18 @@ export async function withParts<T>(address: string, use: (count: number, read: (
       { timeout: 60_000 },
     );
     const parts = (await readdir(folder)).filter((name) => name.startsWith("part-")).sort();
-    return await use(parts.length, async (n) => ({ type, data: await readFile(join(folder, parts[n]), "base64") }));
-  } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
-}
+    return use(parts.length, async (n) => ({ type, data: await readFile(join(folder, parts[n]), "base64") }));
+  });
+
+/** One part of a recording as an MP3 with less background noise, or null when the recording ends before it. */
+export const cutClip = (address: string, from: number, seconds: number): Promise<Buffer | null> =>
+  withFile(address, async (whole, folder) => {
+    const clip = join(folder, "clip.mp3");
+    await promisify(execFile)(
+      ffmpeg!,
+      ["-v", "error", "-ss", String(from), "-t", String(seconds), "-i", whole, "-vn", "-af", "afftdn=nr=10:nf=-32:tn=1", "-ac", "1", "-ar", "48000", "-c:a", "libmp3lame", "-b:a", "128k", clip],
+      { timeout: 40_000 },
+    );
+    const bytes = await readFile(clip).catch(() => null);
+    return bytes && bytes.length > 4000 ? bytes : null;
+  });

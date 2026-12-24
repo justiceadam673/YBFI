@@ -66,7 +66,7 @@ const canEdit = (reader: CurrentUser, account: Doc) => reader.corner_role === "s
 
 export const getMemberRecord = async (reader: CurrentUser, id: string): Promise<MemberRecord> => {
   const account = await (await col("users")).findOne({ _id: id });
-  if (!account || !inCorner(account)) throw new HttpError(404, "This member is not in Billionaire's Corner.");
+  if (!account || !inCorner(account)) throw new HttpError(404, "This billionaire is not in Billionaire's Corner.");
   const [tracker, plans, wealth, reports] = await Promise.all([getTracker(id), listPlans(id), getWealth(id), listReports(id)]);
   const isSuper = reader.corner_role === "super";
   return {

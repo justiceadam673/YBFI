@@ -41,7 +41,7 @@ export const Seasons = ({ seasons, today }: { seasons: Season[]; today: string }
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    // A later date can still be removed. Today changes every member's streak at once.
+    // A later date can still be removed. Today changes every billionaire's streak at once.
     if (day <= today) setAsking({ kind: "start" });
     else change.mutate(null);
   };
@@ -51,7 +51,7 @@ export const Seasons = ({ seasons, today }: { seasons: Season[]; today: string }
       <h2 id="corner-seasons" className="text-3xl font-extrabold sm:text-4xl">
         Seasons
       </h2>
-      <p className="mt-2 max-w-2xl text-lg text-muted-foreground">On the day you choose, every member's streak starts again from zero and they are invited to launch into the season. Their records and past streaks are kept.</p>
+      <p className="mt-2 max-w-2xl text-lg text-muted-foreground">On the day you choose, every billionaire's streak starts again from zero and they are invited to launch into the season. Their records and past streaks are kept.</p>
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
         <form onSubmit={submit} className="space-y-5 self-start rounded-[2rem] bg-card p-6 sm:p-8">
           <div className="space-y-2">
@@ -92,7 +92,7 @@ export const Seasons = ({ seasons, today }: { seasons: Season[]; today: string }
       <ConfirmDialog
         open={asking !== null}
         title={asking?.kind === "remove" ? `Remove ${asking.season.name}?` : `Start ${name} today?`}
-        description={asking?.kind === "remove" ? "Streaks then go on as if this season had not been set." : "Every member's streak starts again from zero now. You can still remove the season today."}
+        description={asking?.kind === "remove" ? "Streaks then go on as if this season had not been set." : "Every billionaire's streak starts again from zero now. You can still remove the season today."}
         confirmLabel={asking?.kind === "remove" ? "Remove the season" : "Start it today"}
         destructive={asking?.kind === "remove"}
         busy={change.isPending}
