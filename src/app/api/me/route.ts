@@ -5,6 +5,7 @@ import { col, now, type Doc } from "@/server/db";
 import { deleteFiles } from "@/server/files";
 import { HttpError, rateLimit, readBody, route } from "@/server/http";
 import { fields } from "@/server/resources";
+import { DETAIL_KEYS } from "@/lib/details";
 
 const view = (account: Doc) => ({
   user: { id: account._id, email: account.email ?? "" },
@@ -17,8 +18,8 @@ const view = (account: Doc) => ({
     display_name: account.display_name ?? null,
     avatar_url: account.avatar_url ?? null,
     bio: account.bio ?? null,
-    phone: account.phone ?? null,
     location: account.location ?? null,
+    ...Object.fromEntries(DETAIL_KEYS.map((key) => [key, account[key] ?? null])),
     created_at: account.created_at,
     updated_at: account.updated_at,
   },
@@ -33,8 +34,6 @@ export const GET = route(async () => {
 const schema = z.object({
   display_name: fields.text(50),
   bio: fields.optional(1000),
-  phone: fields.optional(40),
-  location: fields.optional(200),
   avatar_url: fields.optionalFile,
 });
 

@@ -9,7 +9,6 @@ const schema = z.object({
   email: fields.email,
   password: z.string().min(8, "Password must be at least 8 characters").max(72, "Password is too long"),
   display_name: z.string().trim().min(2, "Name must be at least 2 characters").max(50, "Name is too long"),
-  phone: fields.optional(40),
 });
 
 export const POST = route(async (request) => {

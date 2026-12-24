@@ -23,6 +23,8 @@ export type CurrentUser = {
   corner_role: CornerRole | null;
   /** May open Billionaire's Corner: approved by its leaders, or one of them. */
   in_corner: boolean;
+  /** Hasn't filled in /details yet, so the members' pages stay closed. */
+  needs_details: boolean;
 };
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -99,13 +101,19 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     is_media: isMedia(account),
     corner_role: cornerRole(account),
     in_corner: inCorner(account),
+    needs_details: !account.details_at,
   };
 }
 
-export async function requireUser(): Promise<CurrentUser> {
-  const user = await getCurrentUser();
+/** Someone signed in who has given the details every member must give. */
+export function checkMember(user: CurrentUser | null): CurrentUser {
   if (!user) throw new HttpError(401, "Please sign in first.");
+  if (user.needs_details) throw new HttpError(403, "Please fill in your details first. Reload this page to do that.");
   return user;
+}
+
+export async function requireUser(): Promise<CurrentUser> {
+  return checkMember(await getCurrentUser());
 }
 
 export async function requireAdmin(): Promise<CurrentUser> {
@@ -172,7 +180,7 @@ export async function redeemResetToken(token: string, password: string) {
   return reset.user_id as string;
 }
 
-export async function createUser(input: { email: string; password: string; display_name: string; phone: string | null }) {
+export async function createUser(input: { email: string; password: string; display_name: string }) {
   const created = now();
   const user = {
     _id: newId(),
@@ -182,8 +190,6 @@ export async function createUser(input: { email: string; password: string; displ
     display_name: input.display_name,
     avatar_url: null,
     bio: null,
-    phone: input.phone,
-    location: null,
     created_at: created,
     updated_at: created,
   };

@@ -1,7 +1,7 @@
 import { after, type NextRequest } from "next/server";
 import { z } from "zod";
 import { tellAsker } from "@/server/alerts";
-import { getCurrentUser } from "@/server/auth";
+import { requireUser } from "@/server/auth";
 import { col, now, toPublic } from "@/server/db";
 import { deleteFiles } from "@/server/files";
 import { HttpError, readBody, route } from "@/server/http";
@@ -14,8 +14,7 @@ async function load(params: Params, action: "update" | "remove") {
   const resource: Resource | null = Object.hasOwn(resources, params.resource) ? resources[params.resource] : null;
   const access = resource?.[action];
   if (!resource || !access) throw new HttpError(404, "Not found");
-  const user = await getCurrentUser();
-  if (!user) throw new HttpError(401, "Please sign in first.");
+  const user = await requireUser();
   const collection = await col(params.resource);
   const doc = await collection.findOne({ _id: params.id });
   if (!doc) throw new HttpError(404, "Not found");

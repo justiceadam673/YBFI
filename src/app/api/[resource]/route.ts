@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { getCurrentUser } from "@/server/auth";
+import { checkMember, getCurrentUser } from "@/server/auth";
 import { col, newId, now, toPublic } from "@/server/db";
 import { alertTeam } from "@/server/alerts";
 import { clientIp, HttpError, rateLimit, readBody, route } from "@/server/http";
@@ -17,7 +17,8 @@ function find(name: string) {
 export const GET = route<Params>(async (request, { resource: name }) => {
   const resource = find(name);
   const user = await getCurrentUser();
-  if (!canChange(resource.read, null, user)) throw new HttpError(user ? 403 : 401, user ? refusal(resource.read) : "Please sign in first.");
+  if (resource.read !== "anyone") checkMember(user);
+  if (!canChange(resource.read, null, user)) throw new HttpError(403, refusal(resource.read));
   const docs = await (await col(name)).find(filterFrom(request, resource)).sort(resource.sort ?? { created_at: -1 }).limit(1000).toArray();
   if (name === "messages") after(() => wakeListenerIfNeeded().catch((error) => console.error("Looking for recordings to listen to failed", error)));
   return docs.map((doc) => {
@@ -29,7 +30,8 @@ export const GET = route<Params>(async (request, { resource: name }) => {
 export const POST = route<Params>(async (request, { resource: name }) => {
   const resource = find(name);
   const user = await getCurrentUser();
-  if (!canChange(resource.create, null, user)) throw new HttpError(user ? 403 : 401, user ? refusal(resource.create) : "Please sign in first.");
+  if (resource.create !== "anyone") checkMember(user);
+  if (!canChange(resource.create, null, user)) throw new HttpError(403, refusal(resource.create));
   if (user?.role !== "admin") await rateLimit(`create:${name}`, user?.id ?? clientIp(request), 10, 600);
   const input = await readBody(request, resource.input);
   const problem = resource.check?.(input);

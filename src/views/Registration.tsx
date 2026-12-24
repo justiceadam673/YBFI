@@ -275,7 +275,7 @@ const Registration = () => {
               </DialogHeader>
               <RegisterForm
                 program={registeringFor}
-                initial={{ name: profile?.display_name ?? "", email: user?.email ?? "", phone: profile?.phone ?? "" }}
+                initial={{ name: profile?.full_name ?? profile?.display_name ?? "", email: user?.email ?? "", phone: profile?.phone ?? "", gender: profile?.gender ?? "", denomination: profile?.church ?? "" }}
                 saving={register.isPending}
                 onSave={(values) => register.mutate({ program: registeringFor, values })}
               />

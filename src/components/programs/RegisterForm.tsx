@@ -24,14 +24,14 @@ export interface RegisterValues {
 
 interface RegisterFormProps {
   program: Program;
-  initial: { name: string; email: string; phone: string };
+  initial: { name: string; email: string; phone: string; gender: string; denomination: string };
   saving: boolean;
   onSave: (values: RegisterValues) => void;
 }
 
 export const RegisterForm = ({ program, initial, saving, onSave }: RegisterFormProps) => {
-  const [values, setValues] = useState({ ...initial, denomination: "", special_request: "", role: "" });
-  const [gender, setGender] = useState("");
+  const [values, setValues] = useState({ ...initial, special_request: "", role: "" });
+  const [gender, setGender] = useState(initial.gender);
   const [serving, setServing] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
