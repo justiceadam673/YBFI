@@ -5,6 +5,7 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:theme="@style/Theme.Ybfi">
 
         <!-- Lets the browser trust this app with the website. The website names this app in /.well-known/assetlinks.json. -->
@@ -62,6 +63,16 @@
                 <data android:scheme="https" />
                 <data android:host="@string/website_host" />
             </intent-filter>
+        </activity>
+
+        <!-- Opens the website's data settings from the phone's storage settings. LauncherActivity crashes at start if this is missing. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <meta-data
+                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="@string/website" />
         </activity>
 
         <!-- Hands the opening picture to the browser. -->
