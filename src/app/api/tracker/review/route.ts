@@ -1,5 +1,7 @@
+import { after } from "next/server";
 import { z } from "zod";
-import { requireCornerMember } from "@/server/auth";
+import { alertTeam } from "@/server/alerts";
+import { nameOf, requireCornerMember } from "@/server/auth";
 import { isCurrentDay } from "@/server/community";
 import { readBody, route } from "@/server/http";
 import { fields } from "@/server/resources";
@@ -16,4 +18,5 @@ export const POST = route(async (request) => {
   const user = await requireCornerMember();
   const { day, review } = await readBody(request, input);
   await saveReview(user.id, day, review);
+  after(() => alertTeam("corner_reasons", { _id: user.id, name: nameOf(user), day }).catch((error) => console.error("Telling the super admin by email failed", error)));
 });

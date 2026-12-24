@@ -30,6 +30,16 @@ export interface CornerRequest extends CornerPerson {
   asked_at: string;
 }
 
+export interface WaitingReason {
+  day: string;
+  /** Only the super admin gets this. */
+  reason: string | null;
+  /** How many days in a row were missed, up to that one. */
+  missed: number;
+  /** The streak they get back if it is restored. */
+  streak: number;
+}
+
 /** One line in the list of members. */
 export interface CornerMember extends CornerPerson {
   signed: boolean;
@@ -38,6 +48,8 @@ export interface CornerMember extends CornerPerson {
   week: number[];
   /** Yesterday was missed and they have not said why. */
   owes_reason: boolean;
+  /** They wrote why they missed a day, and their next day is closed until the super admin decides. */
+  waiting: WaitingReason | null;
   plans: { title: string; percent: number }[];
 }
 

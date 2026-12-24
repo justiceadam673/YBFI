@@ -8,7 +8,7 @@ registerHooks({
 });
 const { describeReading, finishDay, finishesToday, longestPlan, planChapters, planDays, planStatus } = await import("../src/lib/readingPlans.ts");
 const { addDays, daysBetween, weekStart } = await import("../src/lib/dates.ts");
-const { autoCount, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isEasier, isHabitDone, MORE_HABITS, rankAt, withCore } = await import("../src/lib/habits.ts");
+const { autoCount, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isClosed, isEasier, isHabitDone, missedRun, MORE_HABITS, rankAt, restoredDays, waitingDay, withCore } = await import("../src/lib/habits.ts");
 
 const START = "2027-01-01";
 const bible = (scope, end, extra = {}) => ({
@@ -139,6 +139,36 @@ test("one missed day takes the count back to zero and must be answered for", () 
   assert.equal(dayToAnswerFor(tracker, START), null);
   assert.equal(dayToAnswerFor({ ...tracker, commitment: { signed_day: START } }, START), null);
   assert.deepEqual([rankAt(20).rank.name, rankAt(21).rank.name, rankAt(400).next], ["Faithful", "Disciplined", null]);
+});
+
+test("a missed day closes the next one until the super admin restores the streak or resets it", () => {
+  const full = () => day({ bible: 3, prayer: 30, confession: 2, books: 10, building: 60 });
+  const missed = (verdict, decided_on) => ({ ...day({ bible: 3 }), review: "I slept too late", verdict, decided_on });
+  const days = { "2026-12-27": full(), "2026-12-28": full(), "2026-12-29": full(), "2026-12-30": missed("waiting") };
+  const tracker = { commitment: { signed_day: "2026-12-27" }, habits: CORE_HABITS, days };
+  const on = (extra) => ({ ...tracker, days: { ...days, ...extra } });
+
+  // It stays closed for as long as it takes, and nobody is asked about the days in between.
+  for (const today of ["2026-12-31", START, "2027-01-04"]) {
+    assert.deepEqual([waitingDay(tracker, today), dayToAnswerFor(tracker, today), isClosed(tracker, today), fullDays(tracker, today)], ["2026-12-30", null, true, 0]);
+    assert.equal(restoredDays(tracker, "2026-12-30", today), 3);
+  }
+  // Decided two days later: the day spent waiting is passed over.
+  const restored = on({ "2026-12-30": missed("restored", START) });
+  assert.deepEqual([fullDays(restored, START), isClosed(restored, START), habitStreak(restored, prayer, START), habitStreak(restored, bibleHabit, START)], [3, false, 3, 4]);
+  assert.equal(fullDays({ ...restored, days: { ...restored.days, [START]: full() } }, START), 4);
+  assert.equal(dayToAnswerFor(restored, "2027-01-02"), START, "a day that was open counts again");
+  const reset = on({ "2026-12-30": missed("reset", START) });
+  assert.deepEqual([fullDays(reset, START), isClosed(reset, START)], [0, false]);
+  assert.equal(fullDays({ ...reset, days: { ...reset.days, [START]: full() } }, "2027-01-02"), 1);
+
+  // Restoring covers the missed days before it that nobody asked about, but never one that was reset.
+  const away = { commitment: tracker.commitment, habits: CORE_HABITS, days: { "2026-12-27": full(), "2026-12-30": missed("restored", "2026-12-31") } };
+  assert.deepEqual([missedRun(away, "2026-12-30").length, fullDays(away, "2026-12-31")], [3, 1]);
+  const twice = on({ "2026-12-30": missed("reset", "2026-12-31"), "2026-12-31": missed("restored", START) });
+  assert.equal(fullDays(twice, START), 0);
+  // Reasons from before this rule keep the day open.
+  assert.equal(isClosed(on({ "2026-12-30": missed(null) }), "2026-12-31"), false);
 });
 
 test("a finished plan day is enough, and finishing it asks for a note", () => {
