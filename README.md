@@ -46,6 +46,10 @@ People delete their own account on `/profile` with their password, and admins de
 
 A contact message, a question or a gift is emailed to `SUPER_ADMIN_EMAIL`, or to `GMAIL_USER` when that is empty, at most 40 times a day (`src/server/alerts.ts`). Admins read messages and check gifts at `/admin-inbox`. The first answer to a question is emailed to the person who asked. `/privacy` tells people what the site keeps and who can see it, so change `src/views/PrivacyTerms.tsx` whenever that changes.
 
+## Seasons
+
+The super admin sets season dates on `/billionaires-corner/members` (`corner_seasons`). Nothing runs on the day itself: `src/lib/habits.ts` stops counting a streak at the start of the season, so earlier records stay and are shown as past seasons. A new season also opens a day that was closed after a missed one.
+
 ## The learning manual
 
 Admins turn teachings into chapters at `/admin-manual`, and members of the Corner read them at `/billionaires-corner/manual`. `transcripts` holds what software heard in a recording; a chapter in `manual_chapters` starts from it and keeps its own corrected copy, so people must read a text before members do. In each subject (`SUBJECTS` in `src/lib/manual.ts`) the next chapter opens when the member's report on the one before is written. Never put a transcript in this repository: it is public, and the recordings name members.

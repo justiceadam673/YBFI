@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { DecideDay } from "@/components/corner/DecideDay";
 import { CornerFrame } from "@/components/corner/CornerFrame";
+import { Seasons } from "@/components/corner/Seasons";
 import { CountFilters } from "@/components/site/AdminPage";
 import { Flame } from "@/components/site/Flame";
 import { TransitionLink } from "@/components/site/PageTransition";
@@ -323,6 +324,7 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
               </li>
             ))}
           </ul>
+          {role === "super" && <Seasons seasons={data.seasons} today={today} />}
           {data.admins && <Admins admins={data.admins} />}
         </>
       )}

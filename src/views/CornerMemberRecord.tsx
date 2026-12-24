@@ -12,6 +12,7 @@ import { CorrectDay } from "@/components/corner/CorrectDay";
 import { CorrectPlan } from "@/components/corner/CorrectPlan";
 import { kindName, MoneyForm } from "@/components/corner/MoneyForm";
 import { EditHabits } from "@/components/habits/EditHabits";
+import { PastSeasons } from "@/components/habits/PastSeasons";
 import { MonthTotals, Weeks } from "@/components/habits/Progress";
 import { NewPlan } from "@/components/plans/NewPlan";
 import { PlanNotes } from "@/components/plans/PlanNotes";
@@ -194,6 +195,8 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
           )}
         </section>
       </div>
+
+      <PastSeasons tracker={tracker} today={today} />
 
       {isSuper && (
         <section className="mt-16" aria-labelledby="member-reasons">

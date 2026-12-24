@@ -1,6 +1,7 @@
 import type { Tracker } from "@/lib/habits";
 import type { MemberReport } from "@/lib/manual";
 import type { ReadingPlan } from "@/lib/readingPlans";
+import type { Season } from "@/lib/seasons";
 import type { Wealth } from "@/lib/wealth";
 
 /**
@@ -56,6 +57,7 @@ export interface CornerMember extends CornerPerson {
 export interface CornerOverview {
   requests: CornerRequest[];
   members: CornerMember[];
+  seasons: Season[];
   /** The people the super admin chose. Only the super admin gets this list. */
   admins: CornerPerson[] | null;
 }

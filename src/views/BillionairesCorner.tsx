@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { CommitmentForm } from "@/components/corner/CommitmentForm";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { ClosedDay } from "@/components/corner/ClosedDay";
+import { SeasonLaunch } from "@/components/corner/SeasonLaunch";
+import { PastSeasons } from "@/components/habits/PastSeasons";
 import { EditHabits } from "@/components/habits/EditHabits";
 import { HabitTile } from "@/components/habits/HabitTile";
 import { MonthTotals, Weeks } from "@/components/habits/Progress";
@@ -20,9 +22,10 @@ import { declarations } from "@/data/declarations";
 import { itemOfDay } from "@/lib/daily";
 import { formatDay } from "@/lib/dates";
 import {
-  autoCount, dayCount, fullDays, habitStreak, isClosed, isCommitted, isHabitDone, periodCount, rankAt,
+  autoCount, dayCount, fullDays, habitStreak, isClosed, isCommitted, isHabitDone, periodCount, rankAt, seasonToLaunch,
   type Habit, type Tracker,
 } from "@/lib/habits";
+import { nextSeason, seasonOn } from "@/lib/seasons";
 import { describeReading, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 
 interface BillionairesCornerProps {
@@ -41,6 +44,9 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
   const weekly = tracker.habits.filter((habit) => habit.every === "week");
   const finished = daily.filter((habit) => isHabitDone(tracker, habit, today)).length;
   const closed = isClosed(tracker, today);
+  const launching = seasonToLaunch(tracker, today);
+  const season = seasonOn(tracker.seasons, today);
+  const upcoming = nextSeason(tracker.seasons, today);
   const streak = fullDays(tracker, today);
   const { rank, next } = rankAt(streak);
   const declaration = itemOfDay(declarations, today);
@@ -102,6 +108,8 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
     >
       {!committed ? (
         <CommitmentForm today={today} />
+      ) : launching ? (
+        <SeasonLaunch season={launching} tracker={tracker} today={today} />
       ) : closed ? (
         <ClosedDay tracker={tracker} today={today} />
       ) : (
@@ -134,6 +142,7 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
               </span>
             </h2>
             <div className="pb-3">
+              {season && <p className="text-lg font-bold text-primary [overflow-wrap:anywhere]">{season.name}, since {formatDay(season.start_day)}</p>}
               <p className="text-2xl font-extrabold sm:text-3xl">{rank.name}</p>
               {next && (
                 <>
@@ -144,6 +153,11 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
                     <div className="h-full origin-left rounded-full bg-flame transition-transform duration-1000" style={{ transform: `scaleX(${(streak - rank.days) / (next.days - rank.days)})` }} />
                   </div>
                 </>
+              )}
+              {upcoming && (
+                <p className="mt-5 rounded-2xl bg-sky p-4 text-lg text-sky-foreground [overflow-wrap:anywhere]">
+                  <strong>{upcoming.name}</strong> begins on {formatDay(upcoming.start_day)}. Every streak starts again that day, and what you did in this season is kept.
+                </p>
               )}
             </div>
           </section>
@@ -179,6 +193,7 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
           <MonthTotals tracker={tracker} today={today} />
         </section>
       </div>
+      <PastSeasons tracker={tracker} today={today} />
 
         </>
       )}

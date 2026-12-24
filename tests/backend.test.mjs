@@ -842,3 +842,28 @@ test("people delete their own account, admins delete others, and nothing of thei
   await boss.json("DELETE", "me", { password: PASSWORD }, 403);
   await boss.json("DELETE", `users/${helper.id}`);
 });
+
+test("only the super admin sets seasons, and members launch into one that has begun", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const boss = person();
+  await boss.json("POST", "auth/signin", { email: process.env.SUPER_ADMIN_EMAIL ?? "super@example.com", password: PASSWORD });
+  for (const [who, status] of [[visitor, 401], [ben, 403], [admin, 403]]) {
+    await who.json("POST", "corner/seasons", { name: "No", start_day: day }, status);
+    await who.json("DELETE", "corner/seasons/x", undefined, status);
+  }
+  await boss.json("POST", "corner/seasons", { name: "Late", start_day: inDays(-9) }, 400);
+  await boss.json("POST", "corner/seasons", { name: "", start_day: day }, 400);
+  await boss.json("POST", "corner/seasons", { name: "Harvest", start_day: inDays(30) });
+  await boss.json("POST", "corner/seasons", { name: "Again", start_day: inDays(30) }, 409);
+  await boss.json("POST", "corner/seasons", { name: "Increase", start_day: day });
+  const { seasons } = await boss.json("GET", `corner/members?day=${day}`);
+  assert.deepEqual(seasons.map((season) => season.name), ["Increase", "Harvest"]);
+
+  await visitor.json("POST", "tracker/season", { day, id: seasons[0].id }, 401);
+  await ben.json("POST", "tracker/season", { day, id: seasons[1].id }, 404);
+  await ben.json("POST", "tracker/season", { day, id: seasons[0].id });
+  const tracker = await ben.json("GET", "tracker");
+  assert.deepEqual([tracker.launched, tracker.seasons.length, tracker.days[day].counts.prayer], [seasons[0].id, 2, 30], "records stay");
+  for (const { id } of seasons) await boss.json("DELETE", `corner/seasons/${id}`);
+  await boss.json("DELETE", `corner/seasons/${seasons[0].id}`, undefined, 404);
+});

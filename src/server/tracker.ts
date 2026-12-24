@@ -2,11 +2,12 @@ import "server-only";
 import { col, newId, type Doc } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { getDailyProgress } from "@/server/community";
+import { listSeasons } from "@/server/seasons";
 import { moneyHabits } from "@/server/wealth";
 import { addDays, formatDay } from "@/lib/dates";
 import { dayToAnswerFor, EASIER_AFTER_DAYS, isCore, isEasier, waitingDay, withCore, type Commitment, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
 
-type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; least?: LeastGoals; easier_from?: string };
+type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; least?: LeastGoals; easier_from?: string; launched?: string };
 type TrackerDayDoc = Doc & { user_id: string; day: string } & Partial<Omit<TrackerDay, "walk" | "money">>;
 
 /** Enough for a year of full days. */
@@ -18,7 +19,7 @@ const trackerDays = () => col<TrackerDayDoc>("tracker_days");
 const findTracker = async (userId: string) => {
   const doc = await (await trackers()).findOne({ _id: userId });
   const least = doc?.least ?? {};
-  return { commitment: doc?.commitment ?? null, easier_from: doc?.easier_from ?? null, least, habits: withCore(doc?.habits ?? [], least) };
+  return { commitment: doc?.commitment ?? null, easier_from: doc?.easier_from ?? null, launched: doc?.launched ?? null, least, habits: withCore(doc?.habits ?? [], least) };
 };
 
 /** Whether someone recorded anything in the Corner, even if they are no longer in it. */
@@ -26,18 +27,19 @@ export const hasRecord = async (userId: string) => (await (await trackers()).cou
 
 export const getTracker = async (userId: string): Promise<Tracker> => {
   const first = addDays(new Date().toISOString().slice(0, 10), -DAYS_IN_VIEW);
-  const [tracker, docs, walks, money] = await Promise.all([
+  const [tracker, docs, walks, money, seasons] = await Promise.all([
     findTracker(userId),
     trackerDays().then((days) => days.find({ user_id: userId, day: { $gte: first } }).toArray()),
     getDailyProgress(userId),
     moneyHabits(userId, first),
+    listSeasons(),
   ]);
   const days: Tracker["days"] = {};
   const on = (day: string) => (days[day] ??= { counts: {}, plans: {}, goals: {}, review: null, walk: [], money: {} });
   for (const { day, counts, plans, goals, review, verdict, decided_on } of docs) Object.assign(on(day), { verdict: verdict ?? null, decided_on: decided_on ?? null, counts: counts ?? {}, plans: plans ?? {}, goals: goals ?? {}, review: review ?? null });
   for (const [day, walk] of Object.entries(walks)) on(day).walk = walk;
   for (const [day, habits] of Object.entries(money)) on(day).money = habits;
-  return { ...tracker, days };
+  return { ...tracker, seasons, days };
 };
 
 const goalsOf = (habits: Habit[]) => Object.fromEntries(habits.map(({ key, unit, goal }) => [key, { unit, goal }]));
@@ -75,6 +77,12 @@ export const saveReview = async (userId: string, day: string, review: string) =>
       throw error;
     });
   if (!result) throw new HttpError(409, "You have already written why you missed this day.");
+};
+
+/** Takes the member into a season that has begun. */
+export const launchSeason = async (userId: string, day: string, id: string) => {
+  if (!(await listSeasons()).some((season) => season.id === id && season.start_day <= day)) throw new HttpError(404, "This season has not begun.");
+  await (await trackers()).updateOne({ _id: userId }, { $set: { launched: id } }, { upsert: true });
 };
 
 /** Changes the habits from this day on. Raising is always allowed; making them easier has to wait. */
