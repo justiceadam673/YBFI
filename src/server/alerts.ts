@@ -1,6 +1,7 @@
 import "server-only";
 import type { Doc } from "./db";
 import { alertEmail, answerEmail, emailConfigured, sendEmail } from "./email";
+import { formatDay } from "@/lib/dates";
 import { rateLimit } from "./http";
 import { hasRealEmail } from "./programs";
 
@@ -17,6 +18,12 @@ const describe: Record<string, (doc: Doc) => Parameters<typeof alertEmail>[0]> =
   corner_requests: (doc) => ({
     title: `${doc.name} asks to join Billionaire's Corner`,
     lines: [doc.note ?? "", "They can't open it until you approve them."],
+    path: "/billionaires-corner/members",
+  }),
+  // Reasons are for the super admin only, so the email never quotes them.
+  corner_reasons: (doc) => ({
+    title: `${doc.name} missed ${formatDay(doc.day)} and wrote why`,
+    lines: ["Their day stays closed until you restore their streak or reset it to zero."],
     path: "/billionaires-corner/members",
   }),
   donations: (doc) => ({

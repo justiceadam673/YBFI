@@ -4,11 +4,12 @@ import { col, now, type Doc } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { listReports } from "@/server/manual";
 import { listPlans } from "@/server/readingPlans";
+import { listSeasons } from "@/server/seasons";
 import { getTracker } from "@/server/tracker";
 import { getWealth } from "@/server/wealth";
-import type { CornerOverview, CornerPerson, CornerRole, MemberRecord } from "@/lib/corner";
+import type { CornerOverview, CornerPerson, CornerRole, MemberRecord, WaitingReason } from "@/lib/corner";
 import { addDays } from "@/lib/dates";
-import { dayShare, dayToAnswerFor, fullDays, isCommitted, type Tracker } from "@/lib/habits";
+import { dayShare, dayToAnswerFor, fullDays, isCommitted, missedRun, restoredDays, waitingDay, type Tracker } from "@/lib/habits";
 import { isActive, type ReadingPlan } from "@/lib/readingPlans";
 
 const toPerson = (account: Doc, role: CornerRole): CornerPerson => ({
@@ -18,12 +19,19 @@ const toPerson = (account: Doc, role: CornerRole): CornerPerson => ({
   email: role === "super" ? account.email ?? null : null,
 });
 
+const findWaiting = (tracker: Tracker, role: CornerRole, today: string): WaitingReason | null => {
+  const day = waitingDay(tracker, today);
+  if (!day) return null;
+  return { day, reason: role === "super" ? tracker.days[day].review : null, missed: missedRun(tracker, day).length, streak: restoredDays(tracker, day, today) };
+};
+
 export const getOverview = async (role: CornerRole, today: string): Promise<CornerOverview> => {
   const users = await col("users");
-  const [candidates, asked, admins] = await Promise.all([
+  const [candidates, asked, admins, seasons] = await Promise.all([
     users.find({ $or: [{ corner_access: "approved" }, { corner_admin: true }, ...superAdminFilter()] }).toArray(),
     users.find({ corner_access: "asked" }).sort({ corner_asked_at: 1 }).toArray(),
     role === "super" ? users.find({ corner_admin: true }).sort({ display_name: 1 }).toArray() : null,
+    listSeasons(),
   ]);
   const members = await Promise.all(
     candidates.filter(inCorner).map(async (account) => {
@@ -34,6 +42,7 @@ export const getOverview = async (role: CornerRole, today: string): Promise<Corn
         full_days: fullDays(tracker, today),
         week: Array.from({ length: 7 }, (_, index) => dayShare(tracker, addDays(today, index - 6))),
         owes_reason: dayToAnswerFor(tracker, today) !== null,
+        waiting: findWaiting(tracker, role, today),
         plans: plans.filter(isActive).map(({ title, position, total }) => ({ title, percent: Math.floor((position / total) * 100) })),
       };
     }),
@@ -41,7 +50,7 @@ export const getOverview = async (role: CornerRole, today: string): Promise<Corn
   const requests = asked
     .filter((account) => !inCorner(account))
     .map((account) => ({ ...toPerson(account, role), note: account.corner_note ?? null, asked_at: account.corner_asked_at }));
-  return { requests, members, admins: admins?.map((account) => toPerson(account, role)) ?? null };
+  return { requests, members, seasons, admins: admins?.map((account) => toPerson(account, role)) ?? null };
 };
 
 /** What members write as a reason is for the super admin only. */

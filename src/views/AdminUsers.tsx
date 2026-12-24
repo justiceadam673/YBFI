@@ -206,7 +206,7 @@ const AdminUsers = () => {
           {shown.length === 0 && (
             <p className="py-16 text-2xl font-bold">{words ? "Nobody matches your search here." : "Nobody is in this list."}</p>
           )}
-          <ul className="mt-6 grid gap-4 md:grid-cols-2">
+          <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
             {shown.map((member, index) => (
               <motion.li
                 key={member.id}
@@ -263,7 +263,7 @@ const AdminUsers = () => {
                 <div className="flex flex-wrap gap-x-6 gap-y-2">
                   {open.phone && (
                     <a href={`tel:${open.phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 underline-offset-4 hover:underline">
-                      <Phone className="h-4 w-4" aria-hidden="true" /> {open.phone}
+                      <Phone className="h-4 w-4 shrink-0" aria-hidden="true" /> {open.phone}
                     </a>
                   )}
                   {(addressOf(open) ?? open.location) && (
