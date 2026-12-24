@@ -78,6 +78,7 @@ export const PlanPanel = ({ plan, today, onRead, onPage, onNotes, onSchedule, on
     <article className={cn("overflow-hidden rounded-[2rem]", bible ? "bg-brand text-white" : "bg-sky text-sky-foreground")}>
       <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-16">
         <div className="min-w-0">
+          {plan.challenge_id && <p className="mb-2 font-bold text-flame">Challenge for all billionaires</p>}
           <h2 className="text-xl font-bold [overflow-wrap:anywhere]">
             {plan.title}
             {plan.author && <span className="block text-base font-medium">{plan.author}</span>}
@@ -164,7 +165,7 @@ export const PlanPanel = ({ plan, today, onRead, onPage, onNotes, onSchedule, on
             <button type="button" onClick={onNotes} className={cn(button, "px-3 underline underline-offset-4")}>
               <NotebookPen className="h-5 w-5" /> My notes
             </button>
-            {status !== "finished" && (
+            {status !== "finished" && !plan.challenge_id && (
               <button type="button" onClick={onChange} className={cn(button, "px-3 underline underline-offset-4")}>
                 <SlidersHorizontal className="h-5 w-5" /> Change plan
               </button>

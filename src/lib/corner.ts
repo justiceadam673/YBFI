@@ -1,3 +1,4 @@
+import type { ChallengeProgress } from "@/lib/challenges";
 import type { Tracker } from "@/lib/habits";
 import type { MemberReport } from "@/lib/manual";
 import type { ReadingPlan } from "@/lib/readingPlans";
@@ -58,6 +59,7 @@ export interface CornerOverview {
   requests: CornerRequest[];
   members: CornerMember[];
   seasons: Season[];
+  challenges: ChallengeProgress[];
   /** The people the super admin chose. Only the super admin gets this list. */
   admins: CornerPerson[] | null;
 }

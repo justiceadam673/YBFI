@@ -31,7 +31,7 @@ import { unwrap } from "@/lib/community";
 import type { CornerRole, MemberRecord } from "@/lib/corner";
 import { formatDay } from "@/lib/dates";
 import { dayCount, describeCount, fullDays, isCommitted, isHabitDone, rankAt, restoredDays, type Tracker, type Verdict } from "@/lib/habits";
-import { describeReading, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
+import { describeReading, hasOwnPlan, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 import { dollars, latestWorth, type MoneyEntry } from "@/lib/wealth";
 import { cn } from "@/lib/utils";
 
@@ -132,7 +132,7 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
   const ordered = [...plans].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || b.created_at.localeCompare(a.created_at));
   const plan = dialog && "id" in dialog ? plans.find((item) => item.id === dialog.id) : undefined;
   const entry = dialog?.kind === "money" ? wealth.entries.find((item) => item.id === dialog.id) : undefined;
-  const has = (kind: PlanKind) => plans.some((item) => item.kind === kind && isActive(item));
+  const has = (kind: PlanKind) => hasOwnPlan(plans, kind);
 
   return (
     <>
@@ -249,6 +249,7 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <h3 className="text-xl font-extrabold [overflow-wrap:anywhere]">{item.title}</h3>
+                  {item.challenge_id && <p className="font-semibold">Challenge for all billionaires</p>}
                   {item.author && <p className="[overflow-wrap:anywhere]">{item.author}</p>}
                 </div>
                 <p className="text-4xl font-extrabold leading-none tabular-nums">{Math.floor((item.position / item.total) * 100)}%</p>

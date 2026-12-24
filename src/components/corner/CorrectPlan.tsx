@@ -61,9 +61,11 @@ export const CorrectPlan = ({ plan, saving, onSave, onDelete }: CorrectPlanProps
       <Button type="submit" size="lg" className="w-full" disabled={saving}>
         {saving ? "Saving..." : "Save the plan"}
       </Button>
-      <Button type="button" variant="secondary" disabled={saving} onClick={onDelete}>
-        Delete this plan
-      </Button>
+      {!plan.challenge_id && (
+        <Button type="button" variant="secondary" disabled={saving} onClick={onDelete}>
+          Delete this plan
+        </Button>
+      )}
     </form>
   );
 };
