@@ -52,9 +52,12 @@ export const menuGroups: { title: string; links: SiteLink[] }[] = [
   },
 ];
 
+export const cornerMessagesLink: SiteLink = { name: "From your leaders", path: "/billionaires-corner/from-your-leaders" };
+
 /** The parts of Billionaire's Corner. All reading and tracking lives here. */
 export const cornerLinks: SiteLink[] = [
   { name: "Today", path: "/billionaires-corner" },
+  cornerMessagesLink,
   { name: "Reading plans", path: "/billionaires-corner/reading" },
   { name: "Learning manual", path: "/billionaires-corner/manual" },
   { name: "Wealth", path: "/billionaires-corner/wealth" },
@@ -63,7 +66,7 @@ export const cornerLinks: SiteLink[] = [
 ];
 
 /** Only shown to the super admin and the admins of the Corner. */
-export const cornerMembersLink: SiteLink = { name: "Members", path: "/billionaires-corner/members" };
+export const cornerMembersLink: SiteLink = { name: "Billionaires", path: "/billionaires-corner/members" };
 
 /** Only shown to the media team and admins. */
 export const mediaLink: SiteLink = { name: "Media team", path: "/media" };

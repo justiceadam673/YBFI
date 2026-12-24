@@ -54,6 +54,10 @@ People delete their own account on `/profile` with their password, and admins de
 
 A contact message, a question or a gift is emailed to `SUPER_ADMIN_EMAIL`, or to `GMAIL_USER` when that is empty, at most 40 times a day (`src/server/alerts.ts`). Admins read messages and check gifts at `/admin-inbox`. The first answer to a question is emailed to the person who asked. `/privacy` tells people what the site keeps and who can see it, so change `src/views/PrivacyTerms.tsx` whenever that changes.
 
+## Messages in the Corner
+
+The super admin and the admins of the Corner write to one person or to everyone in it (`corner_messages`, `src/server/cornerMessages.ts`). People read them at `/billionaires-corner/from-your-leaders`; only a message to one person is also emailed. Admins see what they sent, and the super admin sees what every leader sent. On the site, people in the Corner are called billionaires, not members.
+
 ## Seasons
 
 The super admin sets season dates on `/billionaires-corner/members` (`corner_seasons`). Nothing runs on the day itself: `src/lib/habits.ts` stops counting a streak at the start of the season, so earlier records stay and are shown as past seasons. A new season also opens a day that was closed after a missed one.

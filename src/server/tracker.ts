@@ -139,7 +139,7 @@ export const correctCommitment = async (userId: string, { name, why, goal_usd }:
     { _id: userId, commitment: { $exists: true } },
     { $set: { "commitment.name": name, "commitment.goal_usd": goal_usd, ...(why === undefined ? {} : { "commitment.why": why }) } },
   );
-  if (!result.matchedCount) throw new HttpError(400, "This member has not signed yet.");
+  if (!result.matchedCount) throw new HttpError(400, "This billionaire has not signed yet.");
 };
 
 /** The member has to sign again before they can go on. Their records stay. */

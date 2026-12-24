@@ -11,6 +11,7 @@ import { CorrectCommitment } from "@/components/corner/CorrectCommitment";
 import { CorrectDay } from "@/components/corner/CorrectDay";
 import { CorrectPlan } from "@/components/corner/CorrectPlan";
 import { kindName, MoneyForm } from "@/components/corner/MoneyForm";
+import { WriteMessage } from "@/components/corner/WriteMessage";
 import { EditHabits } from "@/components/habits/EditHabits";
 import { PastSeasons } from "@/components/habits/PastSeasons";
 import { MonthTotals, Weeks } from "@/components/habits/Progress";
@@ -22,6 +23,7 @@ import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/useAuth";
 import { useCornerAccess } from "@/hooks/useCornerAccess";
 import { useToday } from "@/hooks/useToday";
 import { api } from "@/lib/api";
@@ -94,6 +96,7 @@ const Heading = ({ id, children }: { id: string; children: string }) => (
 const Record = ({ record, today, isSuper }: { record: MemberRecord; today: string; isSuper: boolean }) => {
   const { person, tracker, plans, wealth, reports, can_edit: canEdit } = record;
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const [day, setDay] = useState(today);
@@ -155,18 +158,19 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
               {isSuper && <p className="[overflow-wrap:anywhere]">Why: {commitment.why}</p>}
             </div>
           )}
-          {canEdit && (
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" className="bg-flame text-flame-foreground hover:bg-flame" onClick={() => setDialog({ kind: "habits" })}>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {person.id !== user?.id && <WriteMessage person={person} role={isSuper ? "super" : "admin"} className="bg-flame text-flame-foreground hover:bg-flame" />}
+            {canEdit && (
+              <Button size="lg" variant="outline" onClick={() => setDialog({ kind: "habits" })}>
                 <SlidersHorizontal /> Change the goals
               </Button>
-              {commitment && (
-                <Button size="lg" variant="outline" onClick={() => setDialog({ kind: "commitment" })}>
-                  <Pencil /> Change the commitment
-                </Button>
-              )}
-            </div>
-          )}
+            )}
+            {canEdit && commitment && (
+              <Button size="lg" variant="outline" onClick={() => setDialog({ kind: "commitment" })}>
+                <Pencil /> Change the commitment
+              </Button>
+            )}
+          </div>
         </div>
         <div className="self-end">
           <p className="type-massive text-[clamp(6rem,14vw,11rem)] tabular-nums">{streak}</p>
@@ -458,9 +462,9 @@ const CornerMemberRecord = ({ serverDay, role, id }: { serverDay: string; role: 
   const today = useToday(serverDay);
   const { data, error, refetch } = useQuery({ queryKey: ["corner-member", id], queryFn: () => unwrap(api.get<MemberRecord>(`corner/members/${id}`)) });
   return (
-    <CornerFrame title="Members" intro={role === "super" ? "You see everything this member writes, and you can correct it." : "You see this member's habits, reading plans and money, and you can correct them. Their reasons and notes are for the super admin."}>
-      <TransitionLink href="/billionaires-corner/members" label="Members" className="mb-6 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
-        <ArrowLeft className="h-5 w-5" aria-hidden="true" /> All members
+    <CornerFrame title="Billionaires" intro={role === "super" ? "You see everything this billionaire writes, and you can correct it." : "You see this billionaire's habits, reading plans and money, and you can correct them. Their reasons and notes are for the super admin."}>
+      <TransitionLink href="/billionaires-corner/members" label="Billionaires" className="mb-6 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" /> All billionaires
       </TransitionLink>
       {error ? (
         <div>
@@ -475,7 +479,7 @@ const CornerMemberRecord = ({ serverDay, role, id }: { serverDay: string; role: 
           {data.can_remove && <RemoveMember person={data.person} />}
         </>
       ) : (
-        <p className="text-lg text-muted-foreground">Loading this member...</p>
+        <p className="text-lg text-muted-foreground">Loading this billionaire...</p>
       )}
     </CornerFrame>
   );

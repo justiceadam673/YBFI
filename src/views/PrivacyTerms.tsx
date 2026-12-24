@@ -17,7 +17,7 @@ const privacy: { title: string; points: string[] }[] = [
       "Your short bio, if you add one to your profile.",
       "What you write or send on the site: prayer requests, testimonies, comments, reviews, birthday wishes, visions and dreams, questions, messages to us and gifts you tell us about.",
       "Your details for each programme you register for.",
-      "Your progress in the Daily Walk and in Billionaire's Corner, including the reading, prayer and money you record there.",
+      "Your progress in the Daily Walk and in Billionaire's Corner, including the reading, prayer and money you record there, and the messages our leaders send you in the Corner.",
     ],
   },
   {
