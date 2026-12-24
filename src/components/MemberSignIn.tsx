@@ -47,7 +47,7 @@ export default function MemberSignIn({ member, onChanged }: { member: Member; on
     <div className="space-y-3 rounded-2xl bg-secondary p-4">
       {member.email ? (
         <p className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
-          <Mail className="h-4 w-4 text-muted-foreground" /> {member.email}
+          <Mail className="h-4 w-4 shrink-0 text-muted-foreground" /> {member.email}
         </p>
       ) : (
         <div className="flex gap-2">
