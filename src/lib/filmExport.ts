@@ -11,9 +11,31 @@ const even = (size: number) => Math.round(size / 2) * 2;
 
 export class FilmStopped extends Error {}
 
+/** Makes sure that this browser can write sound, and says how. Some can't on their own. */
+async function readySound() {
+  const { canEncodeAudio, Quality } = await import("mediabunny");
+  const quality = new Quality({ bitrate: SOUND_BITS });
+  if (!(await canEncodeAudio("aac", { numberOfChannels: 2, sampleRate: SOUND_RATE, quality }))) (await import("@mediabunny/aac-encoder")).registerAacEncoder();
+  return quality;
+}
+
+/** Writes a song as a sound file that can be played, kept and used again. */
+export async function saveSound(sound: AudioBuffer, name: string): Promise<File> {
+  const { AudioBufferSource, BufferTarget, Mp4OutputFormat, Output } = await import("mediabunny");
+  const source = new AudioBufferSource({ codec: "aac", quality: await readySound() });
+  const target = new BufferTarget();
+  const output = new Output({ format: new Mp4OutputFormat(), target });
+  output.addAudioTrack(source);
+  await output.start();
+  for (let at = 0; at < sound.duration; at += 1) await source.add(piece(sound, at, 1));
+  source.close();
+  await output.finalize();
+  return new File([target.buffer!], `${name}.m4a`, { type: "audio/mp4" });
+}
+
 /** Draws every frame and writes the MP4 file on this device. Nothing is uploaded. */
 export async function saveFilm(parts: FilmParts, sound: AudioBuffer, size: { width: number; height: number }, onProgress: (share: number) => void, signal: AbortSignal): Promise<Blob> {
-  const { AudioBufferSource, BufferTarget, canEncodeAudio, canEncodeVideo, CanvasSource, Mp4OutputFormat, Output, Quality } = await import("mediabunny");
+  const { AudioBufferSource, BufferTarget, canEncodeVideo, CanvasSource, Mp4OutputFormat, Output, Quality } = await import("mediabunny");
   const quality = new Quality({ bitrate: PICTURE_BITS });
   let canvas: HTMLCanvasElement | null = null;
   for (const scale of SCALES) {
@@ -22,8 +44,7 @@ export async function saveFilm(parts: FilmParts, sound: AudioBuffer, size: { wid
     if (!canvas && typeof VideoEncoder !== "undefined" && (await canEncodeVideo("avc", { width, height, quality }))) canvas = Object.assign(document.createElement("canvas"), { width, height });
   }
   if (!canvas) throw new Error("This browser can't make videos. Please use the newest Chrome, Edge or Safari.");
-  const soundQuality = new Quality({ bitrate: SOUND_BITS });
-  if (!(await canEncodeAudio("aac", { numberOfChannels: 2, sampleRate: SOUND_RATE, quality: soundQuality }))) (await import("@mediabunny/aac-encoder")).registerAacEncoder();
+  const soundQuality = await readySound();
 
   const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
   const pictures = new CanvasSource(canvas, { codec: "avc", quality });

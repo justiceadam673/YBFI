@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Clapperboard, Download, Pause, Play, Share2 } from "lucide-react";
+import { Clapperboard, Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { type DraftPhoto, FilmPhotos } from "@/components/media/FilmPhotos";
 import { FilmPlayer } from "@/components/media/FilmPlayer";
+import { FilmSongs, type OwnSong } from "@/components/media/FilmSongs";
 import { type DraftClip, FilmVoices } from "@/components/media/FilmVoices";
 import { Pills, Step } from "@/components/media/shared";
 import { Button } from "@/components/ui/button";
@@ -16,10 +17,11 @@ import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import { formatDayRange, nigeriaDay } from "@/lib/dates";
 import { canShareFile, downloadFile, shareFile } from "@/lib/deliver";
-import { barOf, FILM_FORMATS, type FilmFormat, layOut, MAX_FILM_SECONDS, SONG_LEVELS, SONGS, type SongKey, type SongLevel } from "@/lib/film";
+import { barOf, FILM_FORMATS, type FilmFormat, layOut, MAX_FILM_SECONDS, SONG_LEVELS, type SongKey, type SongLevel } from "@/lib/film";
 import type { FilmParts } from "@/lib/filmDraw";
 import { FilmStopped, saveFilm } from "@/lib/filmExport";
-import { loadSong, mixFilm, songAddress, songFromFile, type SongSound } from "@/lib/filmSound";
+import { loadSong, mixFilm } from "@/lib/filmSound";
+import type { NewSong } from "@/lib/songMaker";
 import { MINISTRY_LOGO, ministryLinks } from "@/lib/ministry";
 import type { Program } from "@/lib/programs";
 import { clock } from "@/lib/teachings";
@@ -34,10 +36,13 @@ interface Draft {
   format: FilmFormat;
   song: SongKey;
   level: SongLevel;
-  own: { name: string; sound: SongSound } | null;
+  own: OwnSong | null;
+  /** The latest song of the generator, and the one before it. */
+  fresh: NewSong | null;
+  before: NewSong["recipe"] | null;
 }
 
-const EMPTY: Draft = { photos: [], clips: [], title: "Building a generation on faith.", subtitle: "", ending: "Join the family", format: "story", song: "rise-and-build", level: "normal", own: null };
+const EMPTY: Draft = { photos: [], clips: [], title: "Building a generation on faith.", subtitle: "", ending: "Join the family", format: "story", song: "rise-and-build", level: "normal", own: null, fresh: null, before: null };
 
 /** The team moves between the tools while it works, so the draft outlives this one. It is gone when the page is closed. */
 let kept = EMPTY;
@@ -55,7 +60,9 @@ export const FilmMaker = () => {
   const [canShare, setCanShare] = useState(false);
   const work = useRef<AbortController | null>(null);
   const mixed = useRef<{ parts: FilmParts; level: SongLevel; sound: Promise<AudioBuffer> } | null>(null);
-  const { photos, clips, title, subtitle, ending, format, song, level, own } = draft;
+  const { photos, clips, title, subtitle, ending, format, song, level, own, fresh, before } = draft;
+  /** The song that the person brought or had made, when that is the one they chose. */
+  const special = song === "own" ? own : song === "new" ? fresh : null;
   const set = (changes: Partial<Draft>) => setDraft((current) => ({ ...current, ...changes }));
   const changePhotos = useCallback((change: (photos: DraftPhoto[]) => DraftPhoto[]) => setDraft((current) => ({ ...current, photos: change(current.photos) })), []);
   const changeClips = useCallback((change: (clips: DraftClip[]) => DraftClip[]) => setDraft((current) => ({ ...current, clips: change(current.clips) })), []);
@@ -81,9 +88,9 @@ export const FilmMaker = () => {
 
   const parts = useMemo<FilmParts | null>(() => {
     if (!family) return null;
-    const plan = { title, subtitle, ending, photos, clips, bar: barOf(song) };
+    const plan = { title, subtitle, ending, photos, clips, bar: song === "new" && fresh ? fresh.bar : barOf(song) };
     return { plan, film: layOut(plan), pictures: new Map(photos.map((photo) => [photo.id, photo.picture])), levels: clips.map((clip) => clip.voice.levels), logo, family, links: LINKS };
-  }, [family, logo, photos, clips, title, subtitle, ending, song]);
+  }, [family, logo, photos, clips, title, subtitle, ending, song, special]);
 
   // A finished video no longer shows what is on the page once something is changed.
   const finished = made && made.parts === parts ? made : null;
@@ -96,13 +103,13 @@ export const FilmMaker = () => {
     if (mixed.current?.parts === parts && mixed.current.level === level) return mixed.current.sound;
     const { under } = SONG_LEVELS.find((item) => item.key === level)!;
     const mix = (async () => {
-      const music = song === "none" ? null : song === "own" ? own?.sound ?? null : await loadSong(song);
+      const music = song === "none" ? null : special ? special.sound : await loadSong(song);
       return mixFilm(parts.film, clips.map((clip) => clip.voice), music, under);
     })();
     mixed.current = { parts, level, sound: mix };
     mix.catch(() => (mixed.current = null));
     return mix;
-  }, [parts, level, song, own, clips]);
+  }, [parts, level, song, special, clips]);
 
   const make = async () => {
     if (!parts) return;
@@ -121,15 +128,6 @@ export const FilmMaker = () => {
       }
     } finally {
       setProgress(null);
-    }
-  };
-
-  const chooseOwn = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      set({ own: { name: file.name, sound: await songFromFile(file) }, song: "own" });
-    } catch (error) {
-      toast.error((error as Error).message);
     }
   };
 
@@ -186,13 +184,8 @@ export const FilmMaker = () => {
         <Step title="2. The pastor's voice" intro="Take clips from any point in our messages. Each one plays over your pictures.">
           <FilmVoices clips={clips} onChange={changeClips} />
         </Step>
-        <Step title="3. Song" intro="Original music made for YBFI, without singing. It turns down while the pastor speaks.">
-          <SongList song={song} onChoose={(key) => set({ song: key })} own={own?.name ?? null} />
-          <div className="space-y-2 pt-2">
-            <Label htmlFor="film-song">Or use a song of your own</Label>
-            <Input id="film-song" type="file" accept="audio/*" onChange={(event) => chooseOwn(event.target.files?.[0])} />
-            <p className="text-sm text-muted-foreground">Use only songs you have permission for. Instagram and YouTube may mute others.</p>
-          </div>
+        <Step title="3. Song" intro="Have a new song made, use one of your own, or take one of the six made for YBFI. It turns down while the pastor speaks.">
+          <FilmSongs song={song} onChoose={(key) => set({ song: key })} own={own} onOwn={(next) => set({ own: next, song: "own" })} fresh={fresh} before={before} onFresh={(next) => set({ fresh: next, before: fresh?.recipe ?? null, song: "new" })} />
           {clips.length > 0 && song !== "none" && (
             <div className="space-y-2 pt-2">
               <p className="text-sm font-medium">Song while the pastor speaks</p>
@@ -228,47 +221,5 @@ export const FilmMaker = () => {
         </Step>
       </div>
     </div>
-  );
-};
-
-/** The songs, each with a button to hear it. */
-const SongList = ({ song, onChoose, own }: { song: SongKey; onChoose: (key: SongKey) => void; own: string | null }) => {
-  const player = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState<SongKey | null>(null);
-  const listen = (key: SongKey) => {
-    const audio = player.current!;
-    if (playing === key) return audio.pause();
-    audio.src = songAddress(key);
-    setPlaying(key);
-    audio.play().catch(() => {
-      setPlaying(null);
-      toast.error("The song could not be played.");
-    });
-  };
-  const others = [...(own ? [{ key: "own" as const, label: own, mood: "Your own song" }] : []), { key: "none" as const, label: "No song", mood: "Only the pastor's voice" }];
-  return (
-    <>
-      <audio ref={player} onPause={() => setPlaying(null)} onEnded={() => setPlaying(null)} />
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {[...SONGS, ...others].map((item) => (
-          <li key={item.key} className={cn("flex items-center gap-3 rounded-2xl p-3 transition-colors duration-300", item.key === song ? "bg-foreground text-background" : "bg-card")}>
-            {"bpm" in item && (
-              <button
-                type="button"
-                aria-label={playing === item.key ? `Stop ${item.label}` : `Hear ${item.label}`}
-                onClick={() => listen(item.key)}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-flame text-flame-foreground transition-transform duration-300 hover:scale-105 [&_svg]:size-4"
-              >
-                {playing === item.key ? <Pause /> : <Play />}
-              </button>
-            )}
-            <button type="button" aria-pressed={item.key === song} onClick={() => onChoose(item.key)} className="min-h-11 min-w-0 flex-1 text-left">
-              <span className="block truncate font-bold">{item.label}</span>
-              <span className="block text-sm opacity-75">{item.mood}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 };
