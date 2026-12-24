@@ -280,7 +280,7 @@ const Books = () => {
             <>
               <DialogHeader>
                 <DialogTitle className="text-3xl">Add a book</DialogTitle>
-                <DialogDescription>Every member can read and download it.</DialogDescription>
+                <DialogDescription>Every billionaire can read and download it.</DialogDescription>
               </DialogHeader>
               <BookForm onDone={() => setDialog(null)} />
             </>
@@ -315,7 +315,7 @@ const Books = () => {
             <>
               <DialogHeader>
                 <DialogTitle className="text-3xl [overflow-wrap:anywhere]">{dialog.book.title}</DialogTitle>
-                <DialogDescription>What members say about this book.</DialogDescription>
+                <DialogDescription>What billionaires say about this book.</DialogDescription>
               </DialogHeader>
               <Reviews book={dialog.book} />
             </>

@@ -139,9 +139,12 @@ export const answerEmail = (name: string, question: string, answer: string) => (
 <div style="background:#f1f5f9;border-left:4px solid #2459d6;padding:16px 16px 0;margin-bottom:24px;">${paragraphs(question)}</div>${paragraphs(answer)}`),
 });
 
+/** Everyone in the Corner is addressed as a billionaire. */
+const greeting = (name: string) => `<p>Hello Billionaire ${esc(name)},</p>`;
+
 export const cornerEmail = (name: string) => ({
   subject: "Welcome to Billionaire's Corner",
-  html: layout("You are approved", `<p>Hello ${esc(name)},</p><p>Your YBFI leaders have approved you for Billionaire's Corner. Open it to read the rules and sign your commitment for the year.</p>${button(`${siteUrl()}/billionaires-corner`, "Open Billionaire's Corner")}`),
+  html: layout("You are approved", `${greeting(name)}<p>Your YBFI leaders have approved you for Billionaire's Corner. Open it to read the rules and sign your commitment for the year.</p>${button(`${siteUrl()}/billionaires-corner`, "Open Billionaire's Corner")}`),
 });
 
 const DECIDED: Record<Decision, string> = {
@@ -152,7 +155,12 @@ const DECIDED: Record<Decision, string> = {
 
 export const dayOpenEmail = (name: string, decision: Decision) => ({
   subject: "Your day is open in Billionaire's Corner",
-  html: layout("Your day is open", `<p>Hello ${esc(name)},</p><p>Your reason has been read. ${DECIDED[decision]} Your day is open now, and it closes at midnight.</p>${button(`${siteUrl()}/billionaires-corner`, "Start today")}`),
+  html: layout("Your day is open", `${greeting(name)}<p>Your reason has been read. ${DECIDED[decision]} Your day is open now, and it closes at midnight.</p>${button(`${siteUrl()}/billionaires-corner`, "Start today")}`),
+});
+
+export const cornerMessageEmail = (name: string, from: string, body: string) => ({
+  subject: `${from} wrote to you in Billionaire's Corner`,
+  html: layout("A message for you", `${greeting(name)}${paragraphs(body)}<p>${esc(from)}</p>${button(`${siteUrl()}/billionaires-corner/from-your-leaders`, "Open it in the Corner")}`),
 });
 
 export const accountDeletedEmail = (name: string) => ({

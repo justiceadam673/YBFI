@@ -847,6 +847,51 @@ test("the learning manual opens in order, and drafts and reports stay where they
   assert.deepEqual(await ben.json("GET", "manual"), []);
 });
 
+test("the Corner's leaders write to one billionaire or to all, and nobody else reads it", async () => {
+  const users = await boss.json("GET", "users");
+  const idOf = (name) => users.find((user) => user.email === email(name)).id;
+  const ids = Object.fromEntries(["ben", "ada", "admin"].map((name) => [name, idOf(name)]));
+  for (const name of ["ben", "ada"]) await boss.json("PUT", `corner/access/${ids[name]}`, { approved: true });
+  await boss.json("PUT", `corner/admins/${ids.ada}`, { admin: true });
+  await boss.json("PUT", `corner/access/${ids.admin}`, { approved: false });
+  const send = (who, to, body, expected) => who.json("POST", "corner/messages", { to, body }, expected);
+  const find = async (who, body, list = "received") => (await who.json("GET", "corner/messages"))[list]?.find((message) => message.body === body);
+
+  // Only leaders send, and only to people in the Corner.
+  await visitor.json("GET", "corner/messages", undefined, 401);
+  await admin.json("GET", "corner/messages", undefined, 403);
+  await send(ben, ids.ada, "Hi", 403);
+  await send(admin, null, "Hi", 403);
+  await send(ada, ids.admin, "Hi", 404);
+  await send(ada, ids.ada, "Hi", 400);
+  await send(ada, ids.ben, "  ", 400);
+
+  const [one, all, own] = ["one", "all", "own"].map((word) => `${word} ${run}`);
+  assert.equal((await send(ada, ids.ben, one)).people, 1);
+  assert.ok((await send(boss, null, all)).people >= 2);
+  await send(boss, ids.ada, own);
+  const got = await find(ben, one);
+  assert.deepEqual([got.everyone, got.read, (await find(ben, all)).everyone, await find(ben, own)], [false, false, true, undefined]);
+  assert.equal((await ben.json("GET", "corner/messages")).sent, null);
+  assert.equal(await find(boss, all), undefined);
+
+  // Admins see only what they sent; the super admin sees everything that was sent.
+  assert.deepEqual([(await find(ada, one, "sent")).read_by, await find(ada, own, "sent"), (await find(boss, one, "sent")).people], [0, undefined, 1]);
+
+  await admin.json("PUT", `corner/messages/${got.id}`, {}, 403);
+  await ada.json("PUT", `corner/messages/${got.id}`, {}, 404);
+  await ben.json("PUT", `corner/messages/${got.id}`, {});
+  await ben.json("PUT", `corner/messages/${got.id}`, {});
+  assert.deepEqual([(await find(ben, one)).read, (await find(ada, one, "sent")).read_by], [true, 1]);
+
+  const everyone = await find(ben, all);
+  await ben.json("DELETE", `corner/messages/${got.id}`, undefined, 403);
+  await ada.json("DELETE", `corner/messages/${everyone.id}`, undefined, 404);
+  await boss.json("DELETE", `corner/messages/${got.id}`);
+  assert.equal(await find(ben, one), undefined);
+  await boss.json("PUT", `corner/admins/${ids.ada}`, { admin: false });
+});
+
 test("people delete their own account, admins delete others, and nothing of theirs stays", async () => {
   const day = new Date().toISOString().slice(0, 10);
   const name = `Goner ${run}`;
@@ -859,6 +904,7 @@ test("people delete their own account, admins delete others, and nothing of thei
     await boss.json("PUT", `corner/access/${id}`, { approved: true });
     await who.json("POST", "tracker/commitment", { name, why: NOTE, goal_usd: 1000, signed_day: day });
     await who.json("POST", "wealth", { kind: "income", day, amount: 5, currency: "USD" });
+    await boss.json("POST", "corner/messages", { to: id, body: name });
     const audio = await upload(who, "vision-audio", "audio/webm", Buffer.from("sound"));
     await who.json("PATCH", "me", { avatar_url: await upload(who, "avatar", "image/png", Buffer.from("face")) });
     await who.json("POST", "visions_dreams", { title: name, description: "D", category: "dream", status: "new", date_received: day, audio_url: audio });
@@ -873,6 +919,7 @@ test("people delete their own account, admins delete others, and nothing of thei
     assert.equal(await who.json("GET", "me"), null);
     await who.json("POST", "auth/signin", { email: email(key), password: PASSWORD }, 401);
     for (const path of ["users", "testimonies", "prayer_requests", "visions_dreams", "registrations"]) assert.ok(!JSON.stringify(await admin.json("GET", path)).includes(name), path);
+    assert.ok(!JSON.stringify(await boss.json("GET", "corner/messages")).includes(name), "messages");
     assert.ok(JSON.stringify(await admin.json("GET", "donations")).includes(name), "gifts are the ministry's money record");
     assert.equal((await fetch(BASE + audio)).status, 404);
     // Their place in the programme is free again.

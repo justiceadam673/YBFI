@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { PageFrame } from "@/components/site/PageFrame";
 import { TransitionLink } from "@/components/site/PageTransition";
 import { useAuth } from "@/hooks/useAuth";
-import { cornerLinks, cornerMembersLink } from "@/lib/navigation";
+import { useCornerMessages } from "@/hooks/useCornerMessages";
+import { cornerLinks, cornerMembersLink, cornerMessagesLink } from "@/lib/navigation";
 
 interface CornerFrameProps {
   title: string;
@@ -18,6 +19,7 @@ interface CornerFrameProps {
 export const CornerFrame = ({ title, intro, actions, children }: CornerFrameProps) => {
   const pathname = usePathname();
   const { cornerRole } = useAuth();
+  const unread = useCornerMessages().data?.received.filter((message) => !message.read).length ?? 0;
   const pages = cornerRole ? [...cornerLinks, cornerMembersLink] : cornerLinks;
   const isCurrent = (path: string) => pathname === path || (path !== cornerLinks[0].path && pathname.startsWith(`${path}/`));
   const links = useRef<HTMLElement>(null);
@@ -39,6 +41,11 @@ export const CornerFrame = ({ title, intro, actions, children }: CornerFrameProp
                 className="flex min-h-11 items-center rounded-full bg-secondary px-5 font-semibold text-secondary-foreground transition-colors duration-300 aria-[current=page]:bg-brand aria-[current=page]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {link.name}
+                {link === cornerMessagesLink && unread > 0 && (
+                  <span className="ml-2 rounded-full bg-flame px-2 text-sm font-bold tabular-nums text-flame-foreground">
+                    {unread} <span className="sr-only">new</span>
+                  </span>
+                )}
               </TransitionLink>
             </li>
           ))}

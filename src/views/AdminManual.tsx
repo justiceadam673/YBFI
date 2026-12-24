@@ -54,7 +54,7 @@ const ChapterForm = ({ chapter, text: startText, recordings, onSaved }: { chapte
       await unwrap(chapter ? api.put(`manual/desk/${chapter.id}`, body) : api.post("manual/desk", body));
       await onSaved();
     },
-    onSuccess: () => toast.success(chapter ? "The chapter is saved." : "The chapter is saved as a draft. Members can't see it yet."),
+    onSuccess: () => toast.success(chapter ? "The chapter is saved." : "The chapter is saved as a draft. Billionaires can't see it yet."),
     onError: (error) => toast.error(error.message),
   });
 
@@ -178,11 +178,11 @@ const ChapterForm = ({ chapter, text: startText, recordings, onSaved }: { chapte
         />
         <Textarea id="chapter-text" required rows={18} maxLength={CHAPTER_CHARS} className="leading-relaxed" value={text} onChange={(event) => setText(event.target.value)} />
         <p className="text-sm text-muted-foreground">
-          Leave an empty line between paragraphs. A time such as [12:40] at the start of a paragraph lets members play the recording from there.
+          Leave an empty line between paragraphs. A time such as [12:40] at the start of a paragraph lets billionaires play the recording from there.
           {paragraphs.length > 0 && ` ${paragraphs.length} ${paragraphs.length === 1 ? "paragraph" : "paragraphs"}, about ${readingMinutes(paragraphs)} min to read.`}
         </p>
       </div>
-      <p className="rounded-2xl bg-sky p-4 text-sky-foreground">Text made by software has mistakes. Read it through, check the Bible references, and take out members' names and private stories.</p>
+      <p className="rounded-2xl bg-sky p-4 text-sky-foreground">Text made by software has mistakes. Read it through, check the Bible references, and take out people's names and private stories.</p>
       <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
         {save.isPending ? "Saving..." : chapter ? "Save the chapter" : "Save as a draft"}
       </Button>
@@ -218,7 +218,7 @@ const AdminManual = () => {
     },
     onSuccess: (_, { kind }) => {
       setAsking(null);
-      if (kind !== "order") toast.success({ publish: "Members can read this chapter now.", hide: "Members can't see this chapter any more.", delete: "The chapter is deleted." }[kind]);
+      if (kind !== "order") toast.success({ publish: "Billionaires can read this chapter now.", hide: "Billionaires can't see this chapter any more.", delete: "The chapter is deleted." }[kind]);
     },
     onError: (error) => {
       setAsking(null);
@@ -234,7 +234,7 @@ const AdminManual = () => {
   return (
     <AdminPage
       title="Manual"
-      intro="Turn teachings into chapters of the learning manual in Billionaire's Corner. In each subject, members read them in this order and write a report on each."
+      intro="Turn teachings into chapters of the learning manual in Billionaire's Corner. In each subject, billionaires read them in this order and write a report on each."
       actions={
         data && (
           <Button size="lg" className="bg-flame text-flame-foreground hover:bg-flame/85" onClick={() => setOpen({ chapter: null })}>
@@ -305,7 +305,7 @@ const AdminManual = () => {
         <DialogContent className="max-w-4xl" onInteractOutside={(event) => event.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="text-3xl">{open?.chapter ? "Read and correct" : "New chapter"}</DialogTitle>
-            <DialogDescription>{open?.chapter ? "Changes show to members as soon as you save, if the chapter is in the manual." : "Choose a recording or bring your own text. It stays a draft until you put it in the manual."}</DialogDescription>
+            <DialogDescription>{open?.chapter ? "Changes show to billionaires as soon as you save, if the chapter is in the manual." : "Choose a recording or bring your own text. It stays a draft until you put it in the manual."}</DialogDescription>
           </DialogHeader>
           {open &&
             data &&
@@ -319,7 +319,7 @@ const AdminManual = () => {
       <ConfirmDialog
         open={asking !== null}
         title={asking ? (asking.kind === "publish" ? `Put ${asking.chapter.title} in the manual?` : `Delete ${asking.chapter.title}?`) : ""}
-        description={asking?.kind === "publish" ? "Every member of Billionaire's Corner can read it. Do this after someone has read the whole text and taken out names and private stories." : "The corrected text is deleted and can't be brought back. The recording stays."}
+        description={asking?.kind === "publish" ? "Everyone in Billionaire's Corner can read it. Do this after someone has read the whole text and taken out names and private stories." : "The corrected text is deleted and can't be brought back. The recording stays."}
         confirmLabel={asking?.kind === "publish" ? "Put it in the manual" : "Delete the chapter"}
         destructive={asking?.kind === "delete"}
         busy={act.isPending}

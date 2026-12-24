@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { DecideDay } from "@/components/corner/DecideDay";
 import { CornerFrame } from "@/components/corner/CornerFrame";
+import { WriteMessage } from "@/components/corner/WriteMessage";
 import { Seasons } from "@/components/corner/Seasons";
 import { CountFilters } from "@/components/site/AdminPage";
 import { Flame } from "@/components/site/Flame";
@@ -88,8 +89,8 @@ const PickPerson = ({ leaveOut, busy, onPick }: { leaveOut: CornerPerson[]; busy
     queryKey: ["admin-users"],
     queryFn: () => unwrap(api.get<{ id: string; display_name: string | null; email?: string | null; avatar_url: string | null }[]>("users")),
   });
-  if (isError) return <p>We could not load the members. Close this and try again.</p>;
-  if (!data) return <p className="text-muted-foreground">Loading members...</p>;
+  if (isError) return <p>We could not load the list. Close this and try again.</p>;
+  if (!data) return <p className="text-muted-foreground">Loading...</p>;
   const found = data.filter((person) => !leaveOut.some((other) => other.id === person.id) && matches(search.trim().toLowerCase(), person.display_name, person.email));
   return (
     <div className="min-w-0 space-y-4">
@@ -122,7 +123,7 @@ const Admins = ({ admins }: { admins: CornerPerson[] }) => {
     onSuccess: async (_, { admin }) => {
       await queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
       setAdding(false);
-      toast.success(admin ? "They can now follow the members." : "They can no longer follow the members.");
+      toast.success(admin ? "They can now follow the billionaires." : "They can no longer follow the billionaires.");
     },
     onError: (error) => toast.error(error.message),
   });
@@ -133,14 +134,14 @@ const Admins = ({ admins }: { admins: CornerPerson[] }) => {
           <h2 id="corner-admins" className="text-3xl font-extrabold sm:text-4xl">
             Admins of the Corner
           </h2>
-          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every member's habits, reading plans and money. They don't see reasons or notes, only you decide on missed days, and they can't correct their own record.</p>
+          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every billionaire's habits, reading plans and money. They don't see reasons or notes, only you decide on missed days, and they can't correct their own record. They can also send messages.</p>
         </div>
         <Button size="lg" onClick={() => setAdding(true)}>
           <UserPlus /> Add an admin
         </Button>
       </div>
       {admins.length === 0 ? (
-        <p className="mt-6 text-lg">Nobody yet. Only you can see the members.</p>
+        <p className="mt-6 text-lg">Nobody yet. Only you can see the billionaires.</p>
       ) : (
         <ul className="mt-6 divide-y border-y">
           {admins.map((admin) => (
@@ -161,7 +162,7 @@ const Admins = ({ admins }: { admins: CornerPerson[] }) => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="text-3xl">Add an admin</DialogTitle>
-            <DialogDescription>Choose who may follow the members of the Corner.</DialogDescription>
+            <DialogDescription>Choose who may follow the billionaires of the Corner.</DialogDescription>
           </DialogHeader>
           <PickPerson leaveOut={admins} busy={setAdmin.isPending} onPick={(id) => setAdmin.mutate({ id, admin: true })} />
         </DialogContent>
@@ -216,12 +217,12 @@ const AddMember = ({ members }: { members: CornerPerson[] }) => {
   return (
     <>
       <Button size="lg" onClick={() => setAdding(true)}>
-        <UserPlus /> Add a member
+        <UserPlus /> Add a billionaire
       </Button>
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-3xl">Add a member</DialogTitle>
+            <DialogTitle className="text-3xl">Add a billionaire</DialogTitle>
             <DialogDescription>They can open the Corner at once, without asking.</DialogDescription>
           </DialogHeader>
           <PickPerson
@@ -239,7 +240,7 @@ const AddMember = ({ members }: { members: CornerPerson[] }) => {
 const Reasons = ({ members, today }: { members: CornerMember[]; today: string }) => (
   <section aria-labelledby="corner-reasons" className="mb-14 rounded-[2rem] bg-ink p-6 text-white sm:p-10">
     <h2 id="corner-reasons" className="text-3xl font-extrabold sm:text-4xl">
-      {members.length} {members.length === 1 ? "member waits" : "members wait"} for your answer
+      {members.length} {members.length === 1 ? "billionaire waits" : "billionaires wait"} for your answer
     </h2>
     <p className="mt-2 max-w-2xl text-lg">They missed a day and wrote why. Their next day opens when you decide.</p>
     <p className="mt-3 max-w-2xl">Restore everything keeps what they recorded, shows the day as restored and gives the streak back. The day itself adds 0. Restore only the streak gives the streak back, but the day stays missed.</p>
@@ -286,24 +287,25 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
 
   return (
     <CornerFrame
-      title="Members"
-      intro={role === "super" ? "Follow every member of the Corner. Open one to see their reasons, their money and their plans, and to correct anything." : "Follow every member of the Corner. Open one to see their habits, plans and money, and to correct them."}
+      title="Billionaires"
+      intro={role === "super" ? "Follow every billionaire in the Corner. Open one to see their reasons, their money and their plans, and to correct anything." : "Follow every billionaire in the Corner. Open one to see their habits, plans and money, and to correct them."}
+      actions={<WriteMessage role={role} className="bg-flame text-flame-foreground hover:bg-flame" />}
     >
       {isError ? (
         <div>
-          <p className="text-lg">We could not load the members.</p>
+          <p className="text-lg">We could not load the billionaires.</p>
           <Button className="mt-4" onClick={() => refetch()}>
             Try again
           </Button>
         </div>
       ) : !data ? (
-        <p className="text-lg text-muted-foreground">Loading members...</p>
+        <p className="text-lg text-muted-foreground">Loading billionaires...</p>
       ) : (
         <>
           {role === "super" && waiting.length > 0 && <Reasons members={waiting} today={today} />}
           {data.requests.length > 0 && <Requests requests={data.requests} />}
           <CountFilters
-            label="Show members"
+            label="Show billionaires"
             value={filter}
             onChange={setFilter}
             items={[

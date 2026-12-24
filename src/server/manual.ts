@@ -151,7 +151,7 @@ export const orderChapters = async (ids: string[]) => {
 
 export const removeChapter = async (id: string) => {
   if (await (await reports()).findOne({ chapter_id: id }, { projection: { _id: 1 } })) {
-    throw new HttpError(400, "Members have written reports on this chapter. Take it out of the manual instead, and their reports stay.");
+    throw new HttpError(400, "Billionaires have written reports on this chapter. Take it out of the manual instead, and their reports stay.");
   }
   await (await chapters()).deleteOne({ _id: id });
 };

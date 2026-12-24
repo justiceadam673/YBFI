@@ -40,7 +40,7 @@ export const addPlan = async (userId: string, input: NewPlan) => {
     throw new HttpError(400, `Finish your ${input.kind === "bible" ? "Bible" : "book"} plan first. You follow one at a time.`);
   }
   if ((await collection.countDocuments({ user_id: userId })) >= MAX_PLANS) {
-    throw new HttpError(400, "You have reached the most plans one member can have.");
+    throw new HttpError(400, "You have reached the most plans one billionaire can have.");
   }
 
   let details: Pick<ReadingPlan, "title" | "author" | "scope" | "books" | "total">;
@@ -176,7 +176,7 @@ export const correctPlan = async (userId: string, id: string, today: string, inp
   const from = plan.start_day > today ? plan.start_day : today;
   const goesOn = !input.stopped && input.position < total;
   if (goesOn && !isActive(plan) && (await listPlans(userId)).some((other) => other.id !== id && other.kind === plan.kind && isActive(other))) {
-    throw new HttpError(400, `This member already follows another ${plan.kind === "bible" ? "Bible" : "book"} plan. Stop or finish that one first.`);
+    throw new HttpError(400, `This billionaire already follows another ${plan.kind === "bible" ? "Bible" : "book"} plan. Stop or finish that one first.`);
   }
   const moved = input.position !== plan.position || total !== plan.total;
   if (goesOn && input.end_day !== plan.end_day && input.end_day < from) throw new HttpError(400, "Please choose a finish date that has not passed.");
