@@ -45,7 +45,7 @@ const CompleteDetails = () => {
           <p className="text-lg text-muted-foreground">Loading your details...</p>
         )}
         <p className="mt-8 text-muted-foreground">
-          Only our admins can see these details. Read our{" "}
+          Only our admins can see these details, except your birthday: every member sees the day when it comes, so we can celebrate you. Read our{" "}
           <Link href="/privacy" className="text-primary underline underline-offset-4">privacy policy</Link>.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">

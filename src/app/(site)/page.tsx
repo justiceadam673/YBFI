@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, nameOf } from "@/server/auth";
+import { listBirthdays } from "@/server/birthdays";
 import { getDailyProgress, listPrayers, listTestimonies } from "@/server/community";
 import { getHomeUpdates } from "@/server/home";
 import { listPlans } from "@/server/readingPlans";
@@ -45,17 +46,19 @@ export default async function HomePage() {
 
   if (user.needs_details) redirect("/details");
 
-  const [updates, progress, prayers, recordings, plans] = await Promise.all([
+  const [updates, progress, prayers, recordings, plans, birthdays] = await Promise.all([
     getHomeUpdates(),
     getDailyProgress(user.id),
     listPrayers(user),
     latestRecordings(1),
     user.in_corner ? listPlans(user.id) : [],
+    listBirthdays(user),
   ]);
   const prayer = prayers.find((item) => item.status === "open" && !item.is_mine && !item.prayed_by_me) ?? null;
 
   return (
     <MemberHome
+      userId={user.id}
       serverDay={dayKey(new Date())}
       firstName={nameOf(user).split(/\s+/)[0]}
       progress={progress}
@@ -63,6 +66,7 @@ export default async function HomePage() {
       prayer={prayer}
       recording={recordings[0] ?? null}
       plans={plans}
+      birthdays={birthdays}
     />
   );
 }

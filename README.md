@@ -36,7 +36,11 @@ GospelBuddy answers from the recordings on the Messages page. After an upload, `
 
 ## Details every member gives
 
-Everyone fills in `/details` before the members' pages open, once after sign-up or the next time an older member comes back. `src/lib/details.ts` lists the details and checks them. An account without `details_at` is sent there by the members' layout and the home page, and `requireUser` refuses its API calls. Members change their details on `/profile`; only admins see them, in `/admin-users`.
+Everyone fills in `/details` before the members' pages open, once after sign-up or the next time an older member comes back. `src/lib/details.ts` lists the details and checks them. An account without `details_at` is sent there by the members' layout and the home page, and `requireUser` refuses its API calls. Members change their details on `/profile`; only admins see them, in `/admin-users`, except the birthday.
+
+## Birthdays
+
+`src/server/birthdays.ts` finds whose birthday it is from the day and month in their details, on Nigeria's clock. Each member sees the celebration once, the next time they open the home page, and up to seven days late. The home page keeps the wishes for that week, and for 30 days for the person themselves. `birthday_cards` holds who has seen and prayed over one birthday in one year, and `birthday_wishes` what people wrote.
 
 ## Admins
 

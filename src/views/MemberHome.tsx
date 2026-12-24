@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
 import { formatMoment } from "@/lib/dates";
 import { opensLater } from "@/lib/programs";
+import { Birthdays } from "@/components/birthdays/Birthdays";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { ContactSection } from "@/components/site/ContactSection";
@@ -14,6 +15,7 @@ import { Flame } from "@/components/site/Flame";
 import { TransitionLink } from "@/components/site/PageTransition";
 import { useDailyWalk } from "@/hooks/useDailyWalk";
 import { useSessionSync } from "@/hooks/useSignedIn";
+import type { Birthday } from "@/lib/birthdays";
 import type { PrayerRequest } from "@/lib/community";
 import { DAILY_STEPS, dayKey, type DailyProgress } from "@/lib/dailyWalk";
 import type { HomeUpdates } from "@/lib/home";
@@ -75,6 +77,7 @@ const UpdateRow = ({ href, label, kind, title, detail, external }: UpdateRowProp
 };
 
 interface MemberHomeProps {
+  userId: string;
   serverDay: string;
   firstName: string;
   progress: DailyProgress;
@@ -82,9 +85,10 @@ interface MemberHomeProps {
   prayer: PrayerRequest | null;
   recording: TelegramRecording | null;
   plans: ReadingPlan[];
+  birthdays: Birthday[];
 }
 
-const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording, plans }: MemberHomeProps) => {
+const MemberHome = ({ userId, serverDay, firstName, progress, updates, prayer, recording, plans, birthdays }: MemberHomeProps) => {
   useSessionSync(true);
   const { today, devotional, doneSteps, isComplete, streak } = useDailyWalk(progress, serverDay);
   const reducedMotion = useCalmMotion();
@@ -139,6 +143,8 @@ const MemberHome = ({ serverDay, firstName, progress, updates, prayer, recording
             </div>
           </div>
         </section>
+
+        <Birthdays userId={userId} initial={birthdays} />
 
         {hasUpdates && (
           <section className="mx-auto max-w-7xl py-14 md:py-20" aria-labelledby="updates-heading">
