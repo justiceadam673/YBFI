@@ -145,7 +145,7 @@ const AdminUsers = () => {
     admins: found.filter((member) => member.is_admin),
     media: found.filter((member) => member.media_team),
     new: found.filter((member) => Date.parse(member.created_at) > weekAgo),
-    details: found.filter((member) => !member.details_at),
+    details: found.filter((member) => !member.details_at || !member.avatar_url),
     stuck: found.filter(cannotSignIn),
   };
   const shown = lists[filter];
@@ -258,7 +258,7 @@ const AdminUsers = () => {
                 </DialogDescription>
               </DialogHeader>
               {open.bio && <p className="[overflow-wrap:anywhere]">{open.bio}</p>}
-              {!open.details_at && <p className="font-semibold">They have not filled in their details yet. The site asks them the next time they open it.</p>}
+              {(!open.details_at || !open.avatar_url) && <p className="font-semibold">They have not {open.details_at ? "added their picture" : "filled in their details"} yet. The site asks them the next time they open it.</p>}
               {(open.phone || open.location || addressOf(open)) && (
                 <div className="flex flex-wrap gap-x-6 gap-y-2">
                   {open.phone && (

@@ -2,11 +2,13 @@
 
 import { type ComponentProps, type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import { PhotoField } from "@/components/PhotoField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type Profile, useAuth } from "@/hooks/useAuth";
+import { uploadFile } from "@/lib/api";
 import { daysIn, detailsSchema, MONTHS } from "@/lib/details";
 
 const start = (profile: Profile) => ({
@@ -29,18 +31,28 @@ interface DetailsFormProps {
   profile: Profile;
   email: string;
   label: string;
+  /** Asks for a picture too. The profile page has its own button for that. */
+  withPhoto?: boolean;
   onSaved: () => void;
 }
 
 /** The details every member gives, on /details the first time and on their profile afterwards. */
-export const DetailsForm = ({ profile, email, label, onSaved }: DetailsFormProps) => {
+export const DetailsForm = ({ profile, email, label, withPhoto = false, onSaved }: DetailsFormProps) => {
   const { saveDetails } = useAuth();
   const [values, setValues] = useState(() => start(profile));
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  // Kept, so that trying again after an error doesn't store the same picture twice.
+  const [uploaded, setUploaded] = useState<{ photo: Blob; url: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (key: keyof Values, value: string) => setValues((current) => ({ ...current, [key]: value }));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (withPhoto && !photo && !profile.avatar_url) {
+      toast.error("Please add your picture.");
+      document.getElementById("details-photo")?.focus();
+      return;
+    }
     const details = detailsSchema.safeParse({
       ...values,
       birth_day: values.birth_day ? Number(values.birth_day) : undefined,
@@ -53,7 +65,18 @@ export const DetailsForm = ({ profile, email, label, onSaved }: DetailsFormProps
       return;
     }
     setSaving(true);
-    const { error } = await saveDetails(details.data);
+    let avatar_url = uploaded?.photo === photo ? uploaded?.url : undefined;
+    if (photo && !avatar_url) {
+      const sent = await uploadFile(photo, "avatar", { name: "picture.jpg" });
+      if (sent.error) {
+        setSaving(false);
+        toast.error(sent.error.message);
+        return;
+      }
+      avatar_url = sent.data;
+      setUploaded({ photo, url: avatar_url });
+    }
+    const { error } = await saveDetails({ ...details.data, avatar_url });
     setSaving(false);
     if (error) toast.error(error.message);
     else onSaved();
@@ -88,6 +111,7 @@ export const DetailsForm = ({ profile, email, label, onSaved }: DetailsFormProps
 
   return (
     <form onSubmit={submit} className="space-y-8">
+      {withPhoto && <PhotoField name={values.full_name || "?"} current={profile.avatar_url} chosen={photo} onChoose={setPhoto} />}
       <fieldset className="space-y-4">
         <legend className="mb-4 text-2xl font-extrabold">About you</legend>
         {field("full_name", "Full name", { required: true, maxLength: 200, autoComplete: "name" })}

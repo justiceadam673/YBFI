@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { UPLOAD_KINDS, type UploadKind } from "@/lib/uploads";
-import { requireUser } from "@/server/auth";
+import { checkMember, requireSignedIn } from "@/server/auth";
 import { startUpload } from "@/server/files";
 import { rateLimit, readBody, route } from "@/server/http";
 
@@ -12,7 +12,10 @@ const schema = z.object({
 });
 
 export const POST = route(async (request) => {
-  const user = await requireUser();
+  const user = await requireSignedIn();
   if (user.role !== "admin") await rateLimit("upload", user.id, 20, 3600);
-  return startUpload(user, await readBody(request, schema));
+  const input = await readBody(request, schema);
+  // The details page asks for a picture, so that one upload is open before the rest of the site.
+  if (input.kind !== "avatar") checkMember(user);
+  return startUpload(user, input);
 });

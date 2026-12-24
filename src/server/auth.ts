@@ -23,7 +23,7 @@ export type CurrentUser = {
   corner_role: CornerRole | null;
   /** May open Billionaire's Corner: approved by its leaders, or one of them. */
   in_corner: boolean;
-  /** Hasn't filled in /details yet, so the members' pages stay closed. */
+  /** Hasn't filled in /details or has no picture yet, so the members' pages stay closed. */
   needs_details: boolean;
 };
 
@@ -101,7 +101,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     is_media: isMedia(account),
     corner_role: cornerRole(account),
     in_corner: inCorner(account),
-    needs_details: !account.details_at,
+    needs_details: !account.details_at || !account.avatar_url,
   };
 }
 
@@ -109,6 +109,13 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 export function checkMember(user: CurrentUser | null): CurrentUser {
   if (!user) throw new HttpError(401, "Please sign in first.");
   if (user.needs_details) throw new HttpError(403, "Please fill in your details first. Reload this page to do that.");
+  return user;
+}
+
+/** Someone signed in, even if they still have to give their details. Only for what the details page itself needs. */
+export async function requireSignedIn(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) throw new HttpError(401, "Please sign in first.");
   return user;
 }
 

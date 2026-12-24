@@ -12,9 +12,9 @@ const privacy: { title: string; points: string[] }[] = [
     title: "What we keep",
     points: [
       "Your name, email and password. The password is scrambled, so nobody can read it.",
-      "The details every member gives: full name, phone number, address, gender, and the day and month of your birthday. We use them to reach you and care for you.",
+      "The details every member gives: your picture, full name, phone number, address, gender, and the day and month of your birthday. We use them to reach you and care for you.",
       "Your church and an emergency contact, if you add them. Please ask that person before you give us their number.",
-      "Your photo and short bio, if you add them to your profile.",
+      "Your short bio, if you add one to your profile.",
       "What you write or send on the site: prayer requests, testimonies, comments, reviews, visions and dreams, questions, messages to us and gifts you tell us about.",
       "Your details for each programme you register for.",
       "Your progress in the Daily Walk and in Billionaire's Corner, including the reading, prayer and money you record there.",
@@ -25,6 +25,7 @@ const privacy: { title: string; points: string[] }[] = [
     points: [
       "Testimonies, comments and book reviews are public and show your name.",
       "Prayer requests and visions and dreams can be read by every signed-in member. If you hide your name on a prayer request, members don't see it.",
+      "Other members may see your name and picture.",
       "Our admins can see members' details, registrations, questions, messages and gifts.",
       `Billionaire's Corner is only open to members our leaders approve. ${WHO_CAN_SEE}`,
     ],

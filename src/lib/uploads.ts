@@ -5,7 +5,8 @@ const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 const AUDIO = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/ogg", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/webm"];
 
 export const UPLOAD_KINDS = {
-  avatar: { types: IMAGES, maxBytes: 5 * MB, adminOnly: false },
+  // The browser shrinks these first (toProfilePhoto), because the database is small.
+  avatar: { types: IMAGES, maxBytes: MB, adminOnly: false },
   "tag-photo": { types: IMAGES, maxBytes: 10 * MB, adminOnly: false },
   "vision-image": { types: IMAGES, maxBytes: 10 * MB, adminOnly: false },
   "vision-audio": { types: AUDIO, maxBytes: 25 * MB, adminOnly: false },

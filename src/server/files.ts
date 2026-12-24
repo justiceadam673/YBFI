@@ -62,6 +62,13 @@ export async function finishUpload(user: CurrentUser, id: string) {
   return fileUrl(file);
 }
 
+/** Refuses a profile picture that isn't a finished upload of the member's own, because changing it later deletes the file. */
+export async function checkOwnAvatar(userId: string, url: string) {
+  const id = url.match(/^\/api\/files\/([0-9a-f-]{36})\//)?.[1];
+  const file = id && (await (await col("files")).findOne({ _id: id, owner_id: userId, kind: "avatar", complete: true }, { projection: { _id: 1 } }));
+  if (!file) throw new HttpError(400, "Please add your picture again.");
+}
+
 /** Deletes stored files behind the given addresses. Addresses of anything else are ignored. */
 export async function deleteFiles(...urls: (string | null | undefined)[]) {
   const ids = urls.map((url) => url?.match(/^\/api\/files\/([0-9a-f-]{36})\//)?.[1]).filter((id): id is string => Boolean(id));

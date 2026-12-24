@@ -36,7 +36,7 @@ GospelBuddy answers from the recordings on the Messages page. After an upload, `
 
 ## Details every member gives
 
-Everyone fills in `/details` before the members' pages open, once after sign-up or the next time an older member comes back. `src/lib/details.ts` lists the details and checks them. An account without `details_at` is sent there by the members' layout and the home page, and `requireUser` refuses its API calls. Members change their details on `/profile`; only admins see them, in `/admin-users`.
+Everyone fills in `/details`, with a picture, before the members' pages open, once after sign-up or the next time an older member comes back. `src/lib/details.ts` lists the details and checks them. An account without `details_at` or a picture is sent there by the members' layout and the home page, and `requireUser` refuses its API calls. Members change their details on `/profile`; only admins see them, in `/admin-users`.
 
 ## Admins
 

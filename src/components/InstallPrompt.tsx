@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Download, X } from "lucide-react";
 
 const InstallPrompt = () => {
+  const pathname = usePathname();
   const [showPrompt, setShowPrompt] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
@@ -69,7 +71,8 @@ const InstallPrompt = () => {
     localStorage.setItem("install-prompt-dismissed", "true");
   };
 
-  if (!showPrompt) {
+  // It would cover the form there. It shows on the next page instead.
+  if (!showPrompt || pathname === "/details") {
     return null;
   }
 
