@@ -5,7 +5,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   // The program that cuts recordings into parts has to travel with the routes that listen to them.
   serverExternalPackages: ["ffmpeg-static"],
-  outputFileTracingIncludes: { "/api/recordings/run": ["./node_modules/ffmpeg-static/ffmpeg"] },
+  outputFileTracingIncludes: Object.fromEntries(["/api/recordings/run", "/api/media/voice", "/api/media/voice/words"].map((route) => [route, ["./node_modules/ffmpeg-static/ffmpeg"]])),
   async headers() {
     return [
       {

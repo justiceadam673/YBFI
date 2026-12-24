@@ -50,6 +50,10 @@ The super admin is the account whose email is in `SUPER_ADMIN_EMAIL`. In `/billi
 
 People delete their own account on `/profile` with their password, and admins delete others in `/admin-users`. `src/server/accounts.ts` lists what goes with an account: add any new collection that keeps members' records there.
 
+## The video maker
+
+`/media#video` turns pictures, clips of the messages and a song into an MP4. The browser does all of it, so nothing is uploaded or stored: `src/lib/film.ts` lays the scenes out on the bars of the song, `filmDraw.ts` draws a frame at any second, `filmSound.ts` mixes the voices and the song, and `filmExport.ts` writes the file with Mediabunny. The server only cuts the clips (`/api/media/voice`) and has Gemini write down what is said in them (`/api/media/voice/words`). The songs in `public/audio/songs` are original and come from `design/songs/make.py`; `SONGS` in `film.ts` holds the tempo and length of each.
+
 ## Alerts to the ministry
 
 A contact message, a question or a gift is emailed to `SUPER_ADMIN_EMAIL`, or to `GMAIL_USER` when that is empty, at most 40 times a day (`src/server/alerts.ts`). Admins read messages and check gifts at `/admin-inbox`. The first answer to a question is emailed to the person who asked. `/privacy` tells people what the site keeps and who can see it, so change `src/views/PrivacyTerms.tsx` whenever that changes.
