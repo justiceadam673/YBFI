@@ -14,10 +14,11 @@ async function member(name, ago) {
   const day = new Date(Date.now() + 3_600_000 - ago * 86_400_000);
   let cookie = "";
   const json = async (method, path, body, expected = 200) => {
+    const raw = body instanceof Uint8Array;
     const response = await fetch(`${BASE}/api/${path}`, {
       method,
-      headers: { cookie, "x-forwarded-for": `birthdays-${run}`, "Content-Type": "application/json" },
-      body: body && JSON.stringify(body),
+      headers: { cookie, "x-forwarded-for": `birthdays-${run}`, "Content-Type": raw ? "application/octet-stream" : "application/json" },
+      body: raw ? body : body && JSON.stringify(body),
     });
     const set = response.headers.getSetCookie().find((value) => value.startsWith("ybfi_session="));
     if (set) cookie = set.split(";")[0];
@@ -26,7 +27,11 @@ async function member(name, ago) {
     return data;
   };
   await json("POST", "auth/signup", { email: `${name}-${run}@example.com`, password: PASSWORD, display_name: `${name}-${run}` });
+  const { id: picture } = await json("POST", "files", { kind: "avatar", name: "me.jpg", type: "image/jpeg", size: 50 });
+  await json("PUT", `files/${picture}/0`, new Uint8Array(randomBytes(50)));
+  const { url: avatar_url } = await json("POST", `files/${picture}/finish`);
   await json("PUT", "me/details", {
+    avatar_url,
     full_name: `Private ${name}`, phone: "0803 000 0000", street: "9 Hidden Street", city: "Jos", state: "Plateau", country: "Nigeria",
     gender: "female", birth_day: day.getUTCDate(), birth_month: day.getUTCMonth() + 1,
   });

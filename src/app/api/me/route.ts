@@ -2,7 +2,7 @@ import { z } from "zod";
 import { deleteAccount } from "@/server/accounts";
 import { checkPassword, cornerRole, endSession, getAccount, isAdmin, isMedia, requireUser } from "@/server/auth";
 import { col, now, type Doc } from "@/server/db";
-import { deleteFiles } from "@/server/files";
+import { checkOwnAvatar, deleteFiles } from "@/server/files";
 import { HttpError, rateLimit, readBody, route } from "@/server/http";
 import { fields } from "@/server/resources";
 import { DETAIL_KEYS } from "@/lib/details";
@@ -34,7 +34,7 @@ export const GET = route(async () => {
 const schema = z.object({
   display_name: fields.text(50),
   bio: fields.optional(1000),
-  avatar_url: fields.optionalFile,
+  avatar_url: fields.file,
 });
 
 export const PATCH = route(async (request) => {
@@ -43,6 +43,7 @@ export const PATCH = route(async (request) => {
   const parsed = schema.partial().parse(raw);
   const changes = Object.fromEntries(Object.entries(parsed).filter(([key]) => key in raw));
   if (!Object.keys(changes).length) throw new HttpError(400, "Nothing to change");
+  if (changes.avatar_url && changes.avatar_url !== user.avatar_url) await checkOwnAvatar(user.id, changes.avatar_url);
   const account = await (await col("users")).findOneAndUpdate({ _id: user.id }, { $set: { ...changes, updated_at: now() } }, { returnDocument: "after" });
   if ("avatar_url" in changes && user.avatar_url !== changes.avatar_url) await deleteFiles(user.avatar_url);
   return view(account!);

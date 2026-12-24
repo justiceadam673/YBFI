@@ -16,8 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { type Profile as ProfileData, useAuth } from "@/hooks/useAuth";
 import { uploadFile } from "@/lib/api";
-
-const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+import { unwrap } from "@/lib/community";
+import { toProfilePhoto } from "@/lib/images";
 
 const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: string }) => {
   const router = useRouter();
@@ -42,16 +42,16 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
   };
 
   const savePhoto = async (file: File) => {
-    if (!PHOTO_TYPES.includes(file.type)) {
-      toast.error("Please choose a JPG, PNG or WEBP picture.");
-      return;
-    }
     setUploading(true);
-    const { data: avatar_url, error: uploadError } = await uploadFile(file, "avatar");
-    const { error } = uploadError ? { error: uploadError } : await updateProfile({ avatar_url });
+    try {
+      const avatar_url = await unwrap(uploadFile(await toProfilePhoto(file), "avatar", { name: "picture.jpg" }));
+      const { error } = await updateProfile({ avatar_url });
+      if (error) throw error;
+      toast.success("Your photo is saved.");
+    } catch (error) {
+      toast.error((error as Error).message);
+    }
     setUploading(false);
-    if (error) toast.error(error.message);
-    else toast.success("Your photo is saved.");
   };
 
   const leave = async () => {
@@ -75,7 +75,7 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
         <input
           ref={photoInput}
           type="file"
-          accept={PHOTO_TYPES.join(",")}
+          accept="image/jpeg,image/png,image/webp"
           className="hidden"
           aria-label="Profile photo"
           onChange={(event) => {

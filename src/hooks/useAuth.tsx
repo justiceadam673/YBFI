@@ -33,8 +33,8 @@ interface AuthContextType {
   signUp: (email: string, password: string, displayName: string) => Outcome;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<Pick<Profile, "display_name" | "bio" | "avatar_url">>) => Outcome;
-  /** The details every member must give. */
-  saveDetails: (details: Details) => Outcome;
+  /** The details every member must give, with a new picture when they chose one. */
+  saveDetails: (details: Details & { avatar_url?: string }) => Outcome;
   refresh: () => Promise<void>;
 }
 

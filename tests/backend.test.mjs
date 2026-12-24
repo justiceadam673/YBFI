@@ -61,8 +61,9 @@ const DETAILS = {
 /** Makes an account and fills in the details every member must give. */
 async function join(who, address, name) {
   await who.json("POST", "auth/signup", { email: address, password: PASSWORD, display_name: name });
-  await who.json("PUT", "me/details", DETAILS);
+  await who.json("PUT", "me/details", { ...DETAILS, avatar_url: await face(who) });
 }
+const face = (who) => upload(who, "avatar", "image/jpeg", randomBytes(50));
 
 before(async () => {
   for (const [who, name] of [[admin, "admin"], [ada, "ada"], [ben, "ben"]]) {
@@ -103,7 +104,20 @@ test("nothing for members opens before someone gives their details", async () =>
   ]) await eve.json("PUT", "me/details", { ...DETAILS, ...wrong }, 400);
   await eve.json("GET", "prayer_requests", undefined, 403);
 
-  await eve.json("PUT", "me/details", { ...DETAILS, church: " Grace ", role: "admin", details_at: "x" });
+  // A picture is needed too, and only their own upload will do.
+  await eve.json("PUT", "me/details", DETAILS, 400);
+  const adas = (await ada.json("GET", "me")).profile.avatar_url;
+  for (const avatar_url of ["/images/ybf-logo.jpeg", adas, "https://elsewhere.example/x.png"]) await eve.json("PUT", "me/details", { ...DETAILS, avatar_url }, 400);
+  await eve.json("POST", "files", { kind: "vision-image", name: "a", type: "image/png", size: 5 }, 403);
+  const avatar_url = await face(eve);
+  await eve.json("PUT", "me/details", { ...DETAILS, avatar_url, church: " Grace ", role: "admin", details_at: "x" });
+  await eve.json("PATCH", "me", { avatar_url: null }, 400);
+  await eve.json("PATCH", "me", { avatar_url: adas }, 400);
+  // Changing the details keeps the picture; a new picture takes the old one's place.
+  await eve.json("PUT", "me/details", DETAILS);
+  assert.equal((await eve.json("GET", "me")).profile.avatar_url, avatar_url);
+  await eve.json("PUT", "me/details", { ...DETAILS, church: "Grace", avatar_url: await face(eve) });
+  assert.equal((await fetch(BASE + avatar_url)).status, 404);
   await eve.json("GET", "prayer_requests");
   const me = await eve.json("GET", "me");
   assert.deepEqual([me.profile.church, me.profile.birth_day, me.profile.emergency_name, me.is_admin], ["Grace", 29, null, false]);
@@ -344,7 +358,7 @@ test("files: rules, pieces, ranges and clean-up", async () => {
   await visitor.json("POST", "files", { kind: "avatar", name: "a", type: "image/png", size: 5 }, 401);
   await ada.json("POST", "files", { kind: "gallery", name: "a", type: "image/png", size: 5 }, 403);
   await ada.json("POST", "files", { kind: "avatar", name: "a.svg", type: "image/svg+xml", size: 5 }, 400);
-  await ada.json("POST", "files", { kind: "avatar", name: "a.png", type: "image/png", size: 6 * 1024 * 1024 }, 400);
+  await ada.json("POST", "files", { kind: "avatar", name: "a.png", type: "image/png", size: 2 * 1024 * 1024 }, 400);
   const started = await ada.json("POST", "files", { kind: "avatar", name: "a.png", type: "image/png", size: 10 });
   await ben.json("PUT", `files/${started.id}/0`, new Uint8Array(10), 404);
   await ada.json("PUT", `files/${started.id}/0`, new Uint8Array(9), 400);

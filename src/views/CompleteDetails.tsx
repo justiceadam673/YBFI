@@ -24,7 +24,11 @@ const CompleteDetails = () => {
     <main className="min-h-svh">
       <PageHeading
         title="Your details"
-        intro="Please fill this in once, so your YBFI family can reach you and care for you. It takes about a minute."
+        intro={
+          profile?.gender
+            ? "One more thing: please add your picture, so your YBFI family knows you. Your other details are already here."
+            : "Please fill this in once, so your YBFI family can reach you and care for you. It takes about a minute."
+        }
         className="bg-brand text-white"
       />
       <div className="mx-auto max-w-3xl px-5 py-12 sm:px-8 md:py-16">
@@ -35,6 +39,7 @@ const CompleteDetails = () => {
               profile={profile}
               email={user.email}
               label="Save and continue"
+              withPhoto
               onSaved={() => {
                 toast.success("Thank you. Your details are saved.");
                 router.replace("/");
@@ -45,7 +50,7 @@ const CompleteDetails = () => {
           <p className="text-lg text-muted-foreground">Loading your details...</p>
         )}
         <p className="mt-8 text-muted-foreground">
-          Only our admins can see these details, except your birthday: every member sees the day when it comes, so we can celebrate you. Read our{" "}
+          Only our admins can see these details, except your name, picture and birthday: every member sees them when the day comes, so we can celebrate you. Read our{" "}
           <Link href="/privacy" className="text-primary underline underline-offset-4">privacy policy</Link>.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">

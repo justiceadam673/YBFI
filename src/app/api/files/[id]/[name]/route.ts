@@ -1,4 +1,4 @@
-import { requireUser } from "@/server/auth";
+import { requireSignedIn } from "@/server/auth";
 import { finishUpload, saveChunk, serveFile } from "@/server/files";
 import { HttpError, route } from "@/server/http";
 
@@ -10,12 +10,12 @@ export const HEAD = GET;
 
 /** PUT /api/files/:id/0, /1, /2... stores one piece. */
 export const PUT = route<Params>(async (request, { id, name }) => {
-  const user = await requireUser();
+  const user = await requireSignedIn();
   await saveChunk(user, id, Number(name), new Uint8Array(await request.arrayBuffer()));
 });
 
 /** POST /api/files/:id/finish closes the upload and returns the file's address. */
 export const POST = route<Params>(async (_request, { id, name }) => {
   if (name !== "finish") throw new HttpError(404, "Not found");
-  return { url: await finishUpload(await requireUser(), id) };
+  return { url: await finishUpload(await requireSignedIn(), id) };
 });
