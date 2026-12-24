@@ -15,7 +15,7 @@ const privacy: { title: string; points: string[] }[] = [
       "The details every member gives: your picture, full name, phone number, address, gender, and the day and month of your birthday. We use them to reach you and care for you.",
       "Your church and an emergency contact, if you add them. Please ask that person before you give us their number.",
       "Your short bio, if you add one to your profile.",
-      "What you write or send on the site: prayer requests, testimonies, comments, reviews, visions and dreams, questions, messages to us and gifts you tell us about.",
+      "What you write or send on the site: prayer requests, testimonies, comments, reviews, birthday wishes, visions and dreams, questions, messages to us and gifts you tell us about.",
       "Your details for each programme you register for.",
       "Your progress in the Daily Walk and in Billionaire's Corner, including the reading, prayer and money you record there.",
     ],
@@ -26,6 +26,7 @@ const privacy: { title: string; points: string[] }[] = [
       "Testimonies, comments and book reviews are public and show your name.",
       "Prayer requests and visions and dreams can be read by every signed-in member. If you hide your name on a prayer request, members don't see it.",
       "Other members may see your name and picture.",
+      "On your birthday and for a week after, every signed-in member sees your name, picture and the day of your birthday, so the family can celebrate you. Birthday wishes can be read by every signed-in member.",
       "Our admins can see members' details, registrations, questions, messages and gifts.",
       `Billionaire's Corner is only open to members our leaders approve. ${WHO_CAN_SEE}`,
     ],
@@ -48,7 +49,7 @@ const privacy: { title: string; points: string[] }[] = [
   {
     title: "Your choices",
     points: [
-      "You can change your details on your Profile page, and delete the prayer requests, testimonies, comments, reviews, visions and dreams you wrote.",
+      "You can change your details on your Profile page, and delete the prayer requests, testimonies, comments, reviews, birthday wishes, visions and dreams you wrote. You can also delete wishes written to you.",
       "Every email we send to many people has a link that stops them.",
       "You can delete your account on your Profile page. That removes your details, your posts, your registrations and everything you recorded. We keep our list of gifts, because it is our money record, and messages you sent us through the contact form.",
       "To see, correct or delete anything else we keep about you, write to us at the email address at the bottom of this page.",

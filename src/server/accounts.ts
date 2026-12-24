@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { isAdmin, isSuperAdmin, superAdminFilter } from "./auth";
+import { removeBirthdays } from "./birthdays";
 import { col, type Doc } from "./db";
 import { accountDeletedEmail, emailConfigured, sendEmail } from "./email";
 import { deleteFiles } from "./files";
@@ -11,7 +12,7 @@ import { CREW } from "@/lib/media";
 /** Everything that belongs to one member and carries their `user_id`. Add a new collection here when it keeps members' records. */
 const OWNED = [
   "daily_walk", "tracker_days", "reading_plans", "reading_notes", "money_entries", "manual_reports",
-  "prayer_encouragements", "testimonies", "blog_comments", "book_reviews", "questions", "password_resets",
+  "prayer_encouragements", "testimonies", "blog_comments", "book_reviews", "questions", "password_resets", "birthday_wishes",
 ];
 
 /** Refuses when nobody could run the site afterwards. */
@@ -45,6 +46,7 @@ export async function deleteAccount(account: Doc) {
 
   for (const name of OWNED) await (await col(name)).deleteMany({ user_id: id });
   await (await col("trackers")).deleteOne({ _id: id });
+  await removeBirthdays(id);
 
   await prayers.updateMany({ prayed_by: id }, { $pull: { prayed_by: id } } as object);
   await (await col("testimonies")).updateMany({ amen_by: id }, { $pull: { amen_by: id } } as object);

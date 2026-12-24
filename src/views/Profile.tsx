@@ -122,7 +122,7 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
         <section className="space-y-6 rounded-[2rem] bg-card p-6 sm:p-10">
           <div>
             <h2 className="text-3xl font-extrabold">Your details</h2>
-            <p className="mt-2 text-muted-foreground">Only our admins can see these.</p>
+            <p className="mt-2 text-muted-foreground">Only our admins can see these, except your birthday. Every member sees the day when it comes, so we can celebrate you.</p>
           </div>
           <DetailsForm profile={profile} email={email} label="Save my details" onSaved={() => toast.success("Your details are saved.")} />
         </section>
