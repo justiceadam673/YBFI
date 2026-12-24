@@ -8,7 +8,7 @@ registerHooks({
 });
 const { describeReading, finishDay, finishesToday, longestPlan, planChapters, planDays, planStatus } = await import("../src/lib/readingPlans.ts");
 const { addDays, daysBetween, weekStart } = await import("../src/lib/dates.ts");
-const { autoCount, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isClosed, isEasier, isHabitDone, missedRun, MORE_HABITS, pastSeasons, rankAt, restoredDays, seasonToLaunch, waitingDay, withCore } = await import("../src/lib/habits.ts");
+const { autoCount, clearedDays, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isClosed, isEasier, isHabitDone, missedRun, MORE_HABITS, pastSeasons, rankAt, restoredDays, seasonToLaunch, waitingDay, withCore } = await import("../src/lib/habits.ts");
 
 const START = "2027-01-01";
 const bible = (scope, end, extra = {}) => ({
@@ -161,6 +161,11 @@ test("a missed day closes the next one until the super admin restores the streak
   const reset = on({ "2026-12-30": missed("reset", START) });
   assert.deepEqual([fullDays(reset, START), isClosed(reset, START)], [0, false]);
   assert.equal(fullDays({ ...reset, days: { ...reset.days, [START]: full() } }, "2027-01-02"), 1);
+
+  // Restoring everything counts the same, and the days are no longer shown as missed. Nothing is added to the streak.
+  const cleared = on({ "2026-12-30": missed("cleared", START) });
+  assert.deepEqual([fullDays(cleared, START), isClosed(cleared, START), habitStreak(cleared, bibleHabit, START), dayShare(cleared, "2026-12-30")], [3, false, 4, 0.2]);
+  assert.deepEqual([[...clearedDays(cleared, START)], [...clearedDays(restored, START)]], [["2026-12-30", "2026-12-31"], []]);
 
   // Restoring covers the missed days before it that nobody asked about, but never one that was reset.
   const away = { commitment: tracker.commitment, habits: CORE_HABITS, days: { "2026-12-27": full(), "2026-12-30": missed("restored", "2026-12-31") } };

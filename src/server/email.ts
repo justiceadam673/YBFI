@@ -1,5 +1,6 @@
 import "server-only";
 import { createTransport } from "nodemailer";
+import type { Decision } from "@/lib/habits";
 import { formatDayRange } from "@/lib/dates";
 import { MINISTRY_LOGO, MINISTRY_NAME, ministryLinks } from "@/lib/ministry";
 import { personalise } from "@/lib/outreach";
@@ -143,9 +144,15 @@ export const cornerEmail = (name: string) => ({
   html: layout("You are approved", `<p>Hello ${esc(name)},</p><p>Your YBFI leaders have approved you for Billionaire's Corner. Open it to read the rules and sign your commitment for the year.</p>${button(`${siteUrl()}/billionaires-corner`, "Open Billionaire's Corner")}`),
 });
 
-export const dayOpenEmail = (name: string, restored: boolean) => ({
+const DECIDED: Record<Decision, string> = {
+  cleared: "Your missed day is restored. What you recorded that day is kept, and your streak goes on as it was.",
+  restored: "Your streak is back as it was.",
+  reset: "Your streak starts again from zero.",
+};
+
+export const dayOpenEmail = (name: string, decision: Decision) => ({
   subject: "Your day is open in Billionaire's Corner",
-  html: layout("Your day is open", `<p>Hello ${esc(name)},</p><p>Your reason has been read. ${restored ? "Your streak is back as it was." : "Your streak starts again from zero."} Your day is open now, and it closes at midnight.</p>${button(`${siteUrl()}/billionaires-corner`, "Start today")}`),
+  html: layout("Your day is open", `<p>Hello ${esc(name)},</p><p>Your reason has been read. ${DECIDED[decision]} Your day is open now, and it closes at midnight.</p>${button(`${siteUrl()}/billionaires-corner`, "Start today")}`),
 });
 
 export const accountDeletedEmail = (name: string) => ({

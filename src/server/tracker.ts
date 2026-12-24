@@ -5,7 +5,7 @@ import { getDailyProgress } from "@/server/community";
 import { listSeasons } from "@/server/seasons";
 import { moneyHabits } from "@/server/wealth";
 import { addDays, formatDay } from "@/lib/dates";
-import { dayToAnswerFor, EASIER_AFTER_DAYS, isCore, isEasier, waitingDay, withCore, type Commitment, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
+import { dayToAnswerFor, EASIER_AFTER_DAYS, isCore, isEasier, waitingDay, withCore, type Commitment, type Decision, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
 
 type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; least?: LeastGoals; easier_from?: string; launched?: string };
 type TrackerDayDoc = Doc & { user_id: string; day: string } & Partial<Omit<TrackerDay, "walk" | "money">>;
@@ -107,10 +107,9 @@ export const signCommitment = async (userId: string, commitment: Commitment) => 
  * What the super admin and the Corner's admins do to a member's record. None of the member's own limits apply.
  */
 
-/** Gives the streak back or leaves it at zero, and opens the member's day. The super admin may change their mind later. */
-export const decideDay = async (userId: string, day: string, today: string, restore: boolean) => {
+/** Decides what a missed day does to the streak, and opens the member's day. The super admin may change their mind later. */
+export const decideDay = async (userId: string, day: string, today: string, verdict: Decision) => {
   const days = await trackerDays();
-  const verdict = restore ? "restored" : "reset";
   const opened = await days.updateOne({ user_id: userId, day, verdict: "waiting" }, { $set: { verdict, decided_on: today } });
   if (opened.matchedCount) return { opened: true };
   const changed = await days.updateOne({ user_id: userId, day, review: { $type: "string" } }, { $set: { verdict } });

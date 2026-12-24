@@ -23,7 +23,7 @@ const describe: Record<string, (doc: Doc) => Parameters<typeof alertEmail>[0]> =
   // Reasons are for the super admin only, so the email never quotes them.
   corner_reasons: (doc) => ({
     title: `${doc.name} missed ${formatDay(doc.day)} and wrote why`,
-    lines: ["Their day stays closed until you restore their streak or reset it to zero."],
+    lines: ["Their day stays closed until you decide what happens to their streak."],
     path: "/billionaires-corner/members",
   }),
   donations: (doc) => ({

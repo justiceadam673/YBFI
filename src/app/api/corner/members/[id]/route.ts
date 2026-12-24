@@ -11,7 +11,7 @@ import { fields } from "@/server/resources";
 import { clearCommitment, correctCommitment, correctDay, correctHabits, decideDay } from "@/server/tracker";
 import { addEntry, correctEntry, removeEntry } from "@/server/wealth";
 import { isDay } from "@/lib/dates";
-import { HABIT_LIMITS } from "@/lib/habits";
+import { DECISIONS, HABIT_LIMITS } from "@/lib/habits";
 
 const today = z.string().refine(isCurrentDay, "This is not today. Check the date on your device.");
 const id = z.string();
@@ -24,7 +24,7 @@ const input = z.discriminatedUnion("action", [
     /** Left out by admins who can't see it. */
     review: z.string().trim().max(1000).optional(),
   }),
-  z.object({ action: z.literal("decide"), day: z.string().refine(isDay), today, restore: z.boolean() }),
+  z.object({ action: z.literal("decide"), day: z.string().refine(isDay), today, verdict: z.enum(DECISIONS) }),
   z.object({ action: z.literal("habits"), today, habits }),
   z.object({
     action: z.literal("commitment"),
@@ -54,7 +54,7 @@ const input = z.discriminatedUnion("action", [
 const change = (member: string, body: z.output<typeof input>): Promise<unknown> => {
   switch (body.action) {
     case "day": return correctDay(member, body.day, body.counts, body.review);
-    case "decide": return decideDay(member, body.day, body.today, body.restore);
+    case "decide": return decideDay(member, body.day, body.today, body.verdict);
     case "habits": return correctHabits(member, body.today, body.habits);
     case "commitment": return correctCommitment(member, body);
     case "sign-again": return clearCommitment(member);
@@ -82,7 +82,7 @@ export const PATCH = route<{ id: string }>(async (request, { id: member }) => {
   const record = await getMemberRecord(user, member);
   if (body.action === "decide" && (result as Awaited<ReturnType<typeof decideDay>>).opened && record.person.email && emailConfigured()) {
     const { email, name } = record.person;
-    after(() => sendEmail(email!, dayOpenEmail(name, body.restore)).catch((error) => console.error("Telling a member their day is open failed", error)));
+    after(() => sendEmail(email!, dayOpenEmail(name, body.verdict)).catch((error) => console.error("Telling a member their day is open failed", error)));
   }
   return record;
 });
