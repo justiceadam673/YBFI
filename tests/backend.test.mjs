@@ -659,14 +659,18 @@ test("only the super admin sees reasons, and only the Corner's admins correct a 
   await help({ action: "day", day: inDays(-1), counts: { prayer: 12 }, review: "" }, 403);
   await help({ action: "commitment", name: "Ben", why: "Mine", goal_usd: 1 }, 403);
   // Only the super admin decides on the reason. That opens the day, and it can be changed later.
-  const decide = { action: "decide", day: inDays(-1), today: day, restore: true };
+  const decide = { action: "decide", day: inDays(-1), today: day, verdict: "restored" };
   await help(decide, 403);
   await ben.json("POST", "tracker", { day, key: "prayer", count: 30 }, 403);
   const decided = (await boss.json("PATCH", path, decide)).tracker.days[inDays(-1)];
   assert.deepEqual([decided.verdict, decided.decided_on, decided.review], ["restored", day, NOTE]);
   await ben.json("POST", "tracker", { day, key: "prayer", count: 30 });
-  assert.equal((await act("decide", { day: inDays(-1), today: day, restore: false })).tracker.days[inDays(-1)].verdict, "reset");
-  await act("decide", { day: inDays(-9), today: day, restore: true }, 404);
+  assert.equal((await act("decide", { day: inDays(-1), today: day, verdict: "reset" })).tracker.days[inDays(-1)].verdict, "reset");
+  await act("decide", { day: inDays(-9), today: day, verdict: "cleared" }, 404);
+  await act("decide", { day: inDays(-1), today: day, verdict: "waiting" }, 400);
+  const cleared = await act("decide", { day: inDays(-1), today: day, verdict: "cleared" });
+  assert.deepEqual([cleared.tracker.days[inDays(-1)].verdict, cleared.tracker.days[inDays(-1)].review], ["cleared", NOTE]);
+  assert.deepEqual(cleared.tracker.days[inDays(-1)].counts, decided.counts);
   const helped = await help({ action: "day", day: inDays(-1), counts: { prayer: 12 } });
   assert.deepEqual([helped.tracker.days[inDays(-1)].counts.prayer, JSON.stringify(helped).includes(NOTE)], [12, false]);
   assert.equal((await help({ action: "commitment", name: "Ben", goal_usd: 15000 })).tracker.commitment.goal_usd, 15000);

@@ -77,9 +77,12 @@ const WALK_HABITS: Record<string, DailyStep | undefined> = { confession: "confes
 
 /**
  * What the super admin decided about a missed day after reading the reason. The next day stays closed while it is
- * "waiting". "restored" gives the streak back as it was, and "reset" leaves it at zero.
+ * "waiting". "cleared" gives the streak back and no longer shows the day as missed, "restored" gives only the
+ * streak back, and "reset" leaves it at zero. What the member recorded stays as it is in every case.
  */
-export type Verdict = "waiting" | "restored" | "reset";
+export const DECISIONS = ["cleared", "restored", "reset"] as const;
+export type Decision = (typeof DECISIONS)[number];
+export type Verdict = "waiting" | Decision;
 
 export interface TrackerDay {
   /** What the member entered. */
@@ -181,18 +184,21 @@ export const missedRun = (tracker: Tracker, day: string) => {
   return run;
 };
 
-/** Days that neither add to a streak nor break it: those that were restored, and those spent waiting for a decision. */
-const passedDays = (tracker: Tracker, today: string) => {
+/** Days that neither add to a streak nor break it: those that were given back, and those spent waiting for a decision. */
+const passedDays = (tracker: Tracker, today: string, among: readonly Verdict[] = ["waiting", ...DECISIONS]) => {
   const passed = new Set<string>();
   for (const [day, { verdict, decided_on }] of Object.entries(tracker.days)) {
-    if (!verdict) continue;
-    if (verdict === "restored") missedRun(tracker, day).forEach((missed) => passed.add(missed));
+    if (!verdict || !among.includes(verdict)) continue;
+    if (verdict === "restored" || verdict === "cleared") missedRun(tracker, day).forEach((missed) => passed.add(missed));
     // A new season opens every day that was closed.
     const last = [lastDayOfSeason(tracker.seasons, day) ?? today, addDays(verdict === "waiting" ? today : decided_on ?? day, -1), addDays(today, -1)].sort()[0];
     for (let held = addDays(day, 1); held <= last; held = addDays(held, 1)) passed.add(held);
   }
   return passed;
 };
+
+/** Days that are no longer shown as missed. */
+export const clearedDays = (tracker: Tracker, today: string) => passedDays(tracker, today, ["cleared"]);
 
 const countBack = (tracker: Tracker, today: string, back: number, isDone: (day: string) => boolean) => {
   const passed = back === -1 ? passedDays(tracker, today) : null;

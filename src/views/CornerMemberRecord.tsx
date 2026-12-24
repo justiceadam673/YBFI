@@ -51,7 +51,7 @@ const TITLES: Record<OpenDialog["kind"], string> = {
   money: "Correct this entry",
 };
 
-const VERDICTS: Record<Verdict, string> = { waiting: "Waits for you", restored: "Streak restored", reset: "Reset to zero" };
+const VERDICTS: Record<Verdict, string> = { waiting: "Waits for you", cleared: "Everything restored", restored: "Streak restored", reset: "Reset to zero" };
 
 /** Something that can't be undone, held until it is confirmed. */
 interface Question {

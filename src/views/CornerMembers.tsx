@@ -242,6 +242,7 @@ const Reasons = ({ members, today }: { members: CornerMember[]; today: string })
       {members.length} {members.length === 1 ? "member waits" : "members wait"} for your answer
     </h2>
     <p className="mt-2 max-w-2xl text-lg">They missed a day and wrote why. Their next day opens when you decide.</p>
+    <p className="mt-3 max-w-2xl">Restore everything keeps what they recorded, shows the day as restored and gives the streak back. The day itself adds 0. Restore only the streak gives the streak back, but the day stays missed.</p>
     <ul className="mt-6 divide-y divide-white/25 border-y border-white/25">
       {members.map(({ id, name, photo, waiting }) => (
         <li key={id} className="grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
