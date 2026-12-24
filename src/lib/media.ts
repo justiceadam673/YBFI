@@ -79,6 +79,15 @@ export interface MediaTask {
   notes: string | null;
 }
 
+/** A message to take clips from, with the thoughts in it and the second where each begins. */
+export interface MessageMoments {
+  id: string;
+  title: string;
+  speaker: string | null;
+  audio_url: string;
+  points: [at: number, text: string][];
+}
+
 export type MediaService = { id: string; title: string; date: string } & {
   [job in `crew_${(typeof CREW)[number]["key"]}`]: string | null;
 } & { [check in `check_${(typeof SERVICE_CHECKS)[number]["key"]}`]: boolean };

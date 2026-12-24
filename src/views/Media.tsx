@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { Captions } from "@/components/media/Captions";
 import { Duty } from "@/components/media/Duty";
+import { FilmMaker } from "@/components/media/FilmMaker";
 import { Library } from "@/components/media/Library";
 import { Planner } from "@/components/media/Planner";
 import { Studio } from "@/components/media/Studio";
@@ -17,6 +18,7 @@ const TOOLS = [
   { key: "plan", label: "Planner", Tool: Planner },
   { key: "duty", label: "Duty", Tool: Duty },
   { key: "studio", label: "Design studio", Tool: Studio },
+  { key: "video", label: "Video maker", Tool: FilmMaker },
   { key: "captions", label: "Captions", Tool: Captions },
   { key: "files", label: "Files and brand", Tool: Library },
 ] as const;
@@ -52,7 +54,7 @@ const Media = () => {
       <Navbar />
       <main className="min-h-svh">
         <div className="bg-brand text-white">
-          <PageHeading title="Media team" intro="Plan the work, share out the duties and make the posts, all in one place." titleClassName="text-[clamp(2.7rem,10.5vw,10rem)]" />
+          <PageHeading title="Media team" intro="Plan the work, share out the duties and make the posts and videos, all in one place." titleClassName="text-[clamp(2.7rem,10.5vw,10rem)]" />
           <nav aria-label="Media tools" className="relative overflow-x-auto border-t border-white/25 [scrollbar-width:none]">
             <ul ref={tabs} className="mx-auto flex max-w-7xl gap-2 px-5 py-4 sm:px-8">
               {TOOLS.map((tool) => (
