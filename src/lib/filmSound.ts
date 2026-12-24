@@ -1,4 +1,4 @@
-import { CLIP_LEAD, CLIP_TAIL, type Film, MAX_CLIP_SECONDS, SONGS, type SongKey } from "@/lib/film";
+import { CLIP_LEAD, CLIP_TAIL, type Film, MAX_CLIP_SECONDS, MAX_FILM_SECONDS, SONGS, type SongKey } from "@/lib/film";
 import { cutAtPauses, gainTo, levelsOf } from "@/lib/filmCut";
 
 /** Prepares the voices and mixes them with the song. All of it happens in the browser. */
@@ -29,7 +29,7 @@ const toMono = (buffer: AudioBuffer) => {
 };
 
 /** The echo of a large hall. */
-const hall = (ctx: BaseAudioContext, seconds: number) => {
+export const hall = (ctx: BaseAudioContext, seconds: number) => {
   const echo = ctx.createBuffer(2, Math.round(seconds * SOUND_RATE), SOUND_RATE);
   for (let channel = 0; channel < 2; channel += 1) {
     const data = echo.getChannelData(channel);
@@ -42,8 +42,8 @@ const filter = (ctx: BaseAudioContext, type: BiquadFilterType, frequency: number
   new BiquadFilterNode(ctx, { type, frequency, gain, Q: 0.7 });
 
 /** Cuts the clip at pauses and makes a recording from a hall or a phone sound clear and even. */
-async function polish(bytes: ArrayBuffer, lead: number, seconds: number): Promise<Voice> {
-  const raw = toMono(await decode(bytes));
+async function polish(recording: AudioBuffer, lead: number, seconds: number): Promise<Voice> {
+  const raw = toMono(recording);
   if (raw.length < SOUND_RATE) throw new Error("There is no sound at this point of the recording.");
   const { from, samples } = cutAtPauses(raw, SOUND_RATE, lead, seconds, MAX_CLIP_SECONDS + 3);
   const ctx = new OfflineAudioContext(2, samples.length + SOUND_RATE, SOUND_RATE);
@@ -78,38 +78,59 @@ export async function voiceFromMessage(message: string, at: number, seconds: num
     throw new Error("Could not reach the server. Check your internet connection.");
   });
   if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? "This part of the message could not be opened. Please try again.");
-  return polish(await response.arrayBuffer(), at - from, seconds);
+  return polish(await decode(await response.arrayBuffer()), at - from, seconds);
 }
 
-/** A clip of a recording on the person's own device, such as one saved from Telegram. Only that part is read. */
-export async function voiceFromFile(file: Blob, at: number, seconds: number): Promise<Voice> {
+/** Without the newest browser parts a whole file has to be opened at once, and a long one would fill a phone's memory. */
+const MAX_WHOLE_BYTES = 15 * 1024 * 1024;
+
+/** Reads one part of a sound file, without opening the rest of it. */
+async function readPart(file: Blob, from: number, seconds: number): Promise<AudioBuffer> {
   const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Output, WavOutputFormat } = await import("mediabunny");
-  const from = Math.max(0, at - CLIP_LEAD);
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  const tooShort = () => new Error("The recording is shorter than that. Please choose an earlier point.");
   try {
-    const track = await input.getPrimaryAudioTrack();
-    if (!track) throw new Error("There is no sound in this file.");
-    const length = await track.computeDuration();
-    if (at >= length - 1) throw new Error("The recording is shorter than that. Please choose an earlier point.");
-    const target = new BufferTarget();
-    const conversion = await Conversion.init({
-      input,
-      output: new Output({ format: new WavOutputFormat(), target }),
-      trim: { start: from, end: Math.min(length, at + seconds + CLIP_TAIL) },
-      video: { discard: true },
-      audio: { numberOfChannels: 1, sampleRate: SOUND_RATE },
-    });
-    if (!conversion.isValid) throw new Error("This browser can't read this recording. Please try an MP3.");
-    await conversion.execute();
-    return await polish(target.buffer!, at - from, seconds);
+    const track = await input.getPrimaryAudioTrack().catch(() => null);
+    if (track && (await track.canDecode())) {
+      const length = await track.computeDuration();
+      if (from >= length - 1) throw tooShort();
+      const target = new BufferTarget();
+      const conversion = await Conversion.init({
+        input,
+        output: new Output({ format: new WavOutputFormat(), target }),
+        trim: { start: from, end: Math.min(length, from + seconds) },
+        video: { discard: true },
+        audio: { numberOfChannels: 2, sampleRate: SOUND_RATE },
+      });
+      if (conversion.isValid) {
+        await conversion.execute();
+        return await decode(target.buffer!);
+      }
+    }
   } finally {
     input.dispose();
   }
+  const unreadable = new Error("This file can't be read. Please choose an MP3.");
+  if (file.size > MAX_WHOLE_BYTES) throw unreadable;
+  const whole = await decode(await file.arrayBuffer()).catch(() => {
+    throw unreadable;
+  });
+  if (from >= whole.duration - 1) throw tooShort();
+  const start = Math.round(from * SOUND_RATE);
+  const part = new AudioBuffer({ numberOfChannels: whole.numberOfChannels, sampleRate: SOUND_RATE, length: Math.min(whole.length - start, Math.round(seconds * SOUND_RATE)) });
+  for (let channel = 0; channel < whole.numberOfChannels; channel += 1) part.copyToChannel(whole.getChannelData(channel).subarray(start, start + part.length), channel);
+  return part;
+}
+
+/** A clip of a recording on the person's own device, such as one saved from Telegram. */
+export async function voiceFromFile(file: Blob, at: number, seconds: number): Promise<Voice> {
+  const from = Math.max(0, at - CLIP_LEAD);
+  return polish(await readPart(file, from, at - from + seconds + CLIP_TAIL), at - from, seconds);
 }
 
 const songs = new Map<string, Promise<SongSound>>();
 
-const measure = (sound: AudioBuffer, loop: number): SongSound => ({ sound, loop, gain: Math.min(4, gainTo(sound.getChannelData(0), SOUND_RATE, SONG_LOUDNESS)) });
+export const measure = (sound: AudioBuffer, loop: number): SongSound => ({ sound, loop, gain: Math.min(4, gainTo(sound.getChannelData(0), SOUND_RATE, SONG_LOUDNESS)) });
 
 export const songAddress = (key: SongKey) => `/audio/songs/${key}.mp3`;
 
@@ -131,12 +152,34 @@ export function loadSong(key: SongKey): Promise<SongSound> {
   });
 }
 
-export async function songFromFile(file: Blob): Promise<SongSound> {
-  const sound = await decode(await file.arrayBuffer()).catch(() => {
-    throw new Error("This song can't be read. Please choose an MP3.");
-  });
-  if (sound.duration < 5) throw new Error("This song is too short.");
+/** A song of the team's own, from the second where they want it to begin. Only as much is read as a video can use. */
+export async function songFromFile(file: Blob, from: number): Promise<SongSound> {
+  const sound = await readPart(file, from, MAX_FILM_SECONDS + 2);
+  if (sound.duration < 5) throw new Error("This leaves less than five seconds of the song. Please choose an earlier point.");
   return measure(sound, sound.duration);
+}
+
+/** Gets a song from a link. The server fetches it, and nothing is kept there. */
+export async function songFromLink(link: string): Promise<File> {
+  const answer = await fetch("/api/media/song", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ link }) }).catch(() => {
+    throw new Error("Could not reach the server. Check your internet connection.");
+  });
+  if (!answer.ok) throw new Error((await answer.json().catch(() => null))?.error ?? "The song could not be loaded. Please try again.");
+  const bytes = await answer.blob().catch(() => {
+    throw new Error("The song stopped loading. It may be larger than the video maker can take. Please try again, or add it from your device.");
+  });
+  return new File([bytes], songName(link));
+}
+
+/** The last part of the address, when it says something. */
+function songName(link: string) {
+  const last = link.split(/[?#]/)[0].split("/").at(-1) ?? "";
+  try {
+    if (/\.[a-z\d]{2,4}$/i.test(last)) return decodeURIComponent(last);
+  } catch {
+    // The address has a % that stands for nothing.
+  }
+  return "Song from a link";
 }
 
 /** The whole sound of the film: the song, which steps back while the pastor speaks, and the voices. */

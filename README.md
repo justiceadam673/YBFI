@@ -52,7 +52,9 @@ People delete their own account on `/profile` with their password, and admins de
 
 ## The video maker
 
-`/media#video` turns pictures, clips of the messages and a song into an MP4. The browser does all of it, so nothing is uploaded or stored: `src/lib/film.ts` lays the scenes out on the bars of the song, `filmDraw.ts` draws a frame at any second, `filmSound.ts` mixes the voices and the song, and `filmExport.ts` writes the file with Mediabunny. The server only cuts the clips (`/api/media/voice`) and has Gemini write down what is said in them (`/api/media/voice/words`). The songs in `public/audio/songs` are original and come from `design/songs/make.py`; `SONGS` in `film.ts` holds the tempo and length of each.
+`/media#video` turns pictures, clips of the messages and a song into an MP4. The browser does all of it, so nothing is uploaded or stored: `src/lib/film.ts` lays the scenes out on the bars of the song, `filmDraw.ts` draws a frame at any second, `filmSound.ts` mixes the voices and the song, and `filmExport.ts` writes the file with Mediabunny. The server only cuts the clips (`/api/media/voice`) and has Gemini write down what is said in them (`/api/media/voice/words`), and fetches a song from a pasted link (`/api/media/song`) without keeping it. `src/server/publicFetch.ts` makes sure that such a link only reaches the open internet. The songs in `public/audio/songs` are original and come from `design/songs/make.py`; `SONGS` in `film.ts` holds the tempo and length of each.
+
+The song generator also works in the browser and needs no paid service. `src/lib/compose.ts` writes a song from a feeling and a seed, `songMix.ts` plays it with the recorded instruments in `public/audio/band`, and `songMaker.ts` adds the hall and saves it. `design/songs/band.py` records the instruments that `src/lib/band.ts` lists; run it again after a change to that list.
 
 ## Alerts to the ministry
 

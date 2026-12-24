@@ -738,6 +738,7 @@ test("the media workspace is only for its team", async () => {
   await ben.json("POST", "media_tasks", items.media_tasks, 403);
   await ben.json("POST", "media/caption", { about: "Sunday service", platform: "WhatsApp", tone: "Warm" }, 403);
   await ben.json("POST", "media/voice/words", { message: "x", from: 0, seconds: 10 }, 403);
+  await ben.json("POST", "media/song", { link: "https://files.example/song.mp3" }, 403);
 
   await admin.json("PUT", `users/${benId}/media-team`, { member: true });
   assert.deepEqual([(await ben.json("GET", "me")).is_media, (await ben.json("GET", "me")).is_admin], [true, false]);
@@ -751,6 +752,9 @@ test("the media workspace is only for its team", async () => {
   assert.equal(made.media_tasks.stage, "idea");
   assert.ok(Array.isArray(await ben.json("GET", "media/moments")));
   await ben.json("GET", "media/voice?message=x&from=0&seconds=10", undefined, 404);
+  for (const link of ["https://127.0.0.1/a.mp3", "https://169.254.169.254/latest", "https://[::1]/a.mp3", "https://[::ffff:127.0.0.1]/a.mp3", "https://2130706433/a.mp3", "http://localhost:3000/a.mp3", "file:///etc/passwd", "https://youtu.be/abc"]) {
+    await ben.json("POST", "media/song", { link }, 400);
+  }
   await ben.json("GET", "media/voice?message=x&from=0&seconds=600", undefined, 400);
   await ben.json("POST", "media_files", { ...items.media_files, url: "javascript:alert(1)" }, 400);
   const folder = { title: "Drive", kind: "drive", url: "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMn?usp=sharing" };

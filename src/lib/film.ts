@@ -27,7 +27,7 @@ export const SONG_LEVELS = [
 ] as const;
 
 export type FilmFormat = (typeof FILM_FORMATS)[number]["key"];
-export type SongKey = (typeof SONGS)[number]["key"] | "own" | "none";
+export type SongKey = (typeof SONGS)[number]["key"] | "own" | "new" | "none";
 export type SongLevel = (typeof SONG_LEVELS)[number]["key"];
 
 /** The whole video, and what is spoken in it, stays under this. Longer ones are too heavy for phones. */
