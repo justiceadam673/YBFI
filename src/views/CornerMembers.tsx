@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Search, UserPlus, X } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { Challenges } from "@/components/corner/Challenges";
 import { DecideDay } from "@/components/corner/DecideDay";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { WriteMessage } from "@/components/corner/WriteMessage";
@@ -134,7 +135,7 @@ const Admins = ({ admins }: { admins: CornerPerson[] }) => {
           <h2 id="corner-admins" className="text-3xl font-extrabold sm:text-4xl">
             Admins of the Corner
           </h2>
-          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every billionaire's habits, reading plans and money. They don't see reasons or notes, only you decide on missed days, and they can't correct their own record. They can also send messages.</p>
+          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every billionaire's habits, reading plans and money. They don't see reasons or notes, only you decide on missed days, and they can't correct their own record. They can also send messages and set reading challenges.</p>
         </div>
         <Button size="lg" onClick={() => setAdding(true)}>
           <UserPlus /> Add an admin
@@ -327,6 +328,7 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
               </li>
             ))}
           </ul>
+          <Challenges challenges={data.challenges} today={today} />
           {role === "super" && <Seasons seasons={data.seasons} today={today} />}
           {data.admins && <Admins admins={data.admins} />}
         </>

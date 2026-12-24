@@ -1,24 +1,90 @@
 import "server-only";
+import { listChallenges, utcToday } from "@/server/challenges";
 import { col, newId, now, toPublic, type Doc } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { setPlanCount } from "@/server/tracker";
-import { daysBetween } from "@/lib/dates";
+import { roundOn } from "@/lib/challenges";
+import { addDays, daysBetween } from "@/lib/dates";
 import { PLAN_HABITS } from "@/lib/habits";
 import {
-  BIBLE_SCOPES, finishesToday, isActive, LEAST_A_DAY, LEAST_WORDS, longestPlan, MISTAKE_HOURS, planChapters, planDays, startOfDay,
+  BIBLE_SCOPES, finishesToday, hasOwnPlan, isActive, LEAST_A_DAY, LEAST_WORDS, longestPlan, MISTAKE_HOURS, planChapters, planDays, startOfDay,
   type BibleScope, type PlanKind, type ReadingNote, type ReadingPlan,
 } from "@/lib/readingPlans";
 
-type PlanDoc = Omit<ReadingPlan, "id"> & Doc & { user_id: string };
+type PlanDoc = Omit<ReadingPlan, "id"> & Doc & { user_id: string; round?: number };
 
 const MAX_PLANS = 300;
 
 const plans = () => col<PlanDoc>("reading_plans");
 const toPlan = (doc: PlanDoc) =>
-  ({ read_at: null, extended: false, stopped_at: null, stop_reason: null, ...toPublic(doc, ["user_id"]) }) as ReadingPlan;
+  ({ read_at: null, extended: false, stopped_at: null, stop_reason: null, challenge_id: null, ...toPublic(doc, ["user_id", "round"]) }) as ReadingPlan;
 
-export const listPlans = async (userId: string): Promise<ReadingPlan[]> =>
-  (await (await plans()).find({ user_id: userId }).sort({ created_at: 1 }).toArray()).map(toPlan);
+/** Someone let in later than this into a month of a monthly challenge starts with the next one. */
+const LATE_DAYS = 7;
+
+/** Gives someone in the Corner the plans of the challenges that are set and that they don't have yet. */
+const joinChallenges = async (userId: string, mine: PlanDoc[]) => {
+  const collection = await plans();
+  const today = utcToday();
+  let changed = false;
+  for (const challenge of await listChallenges()) {
+    const own = mine.filter((plan) => plan.challenge_id === challenge.id);
+    const part = roundOn(challenge, today);
+    if (!part || own.some((plan) => plan.round === part.round)) continue;
+    // The day someone is on can be a day behind.
+    const late = own.length === 0 && today > addDays(part.start_day, 1);
+    if (late && challenge.monthly && daysBetween(part.start_day, today) > LATE_DAYS) continue;
+    // Someone new gets as many days for it as the others had.
+    const start = late && !challenge.monthly ? today : part.start_day;
+    const end = late && !challenge.monthly ? addDays(today, daysBetween(part.start_day, part.end_day)) : part.end_day;
+    for (const { _id } of own.filter((plan) => isActive(toPlan(plan)))) {
+      await collection.updateOne({ _id }, { $set: { stopped_at: now(), stop_reason: "The next month of the challenge began." } });
+    }
+    const doc: PlanDoc = {
+      // Two pages opened at once must not add it twice.
+      _id: `${challenge.id}-${part.round}-${userId}`,
+      user_id: userId,
+      kind: "bible",
+      title: challenge.monthly && challenge.months > 1 ? `${challenge.title}, month ${part.round + 1} of ${challenge.months}` : challenge.title,
+      author: null,
+      scope: challenge.scope,
+      books: [],
+      total: planChapters(challenge.scope).length,
+      position: 0,
+      start_day: start,
+      end_day: end,
+      anchor: { day: start, position: 0 },
+      day_start: null,
+      finished_at: null,
+      read_at: null,
+      extended: false,
+      stopped_at: null,
+      stop_reason: null,
+      challenge_id: challenge.id,
+      round: part.round,
+      created_at: now(),
+    };
+    await collection.updateOne({ _id: doc._id }, { $setOnInsert: doc }, { upsert: true }).catch((error) => {
+      if (error?.code !== 11000) throw error;
+    });
+    changed = true;
+  }
+  return changed;
+};
+
+/** The plans of someone in Billionaire's Corner, with those of the challenges. */
+export const listPlans = async (userId: string): Promise<ReadingPlan[]> => {
+  const find = async () => (await plans()).find({ user_id: userId }).sort({ created_at: 1 }).toArray();
+  const mine = await find();
+  return ((await joinChallenges(userId, mine)) ? await find() : mine).map(toPlan);
+};
+
+/** Ends a challenge for everyone. What was read stays in their records. */
+export const endChallengePlans = async (challengeId: string) => {
+  const collection = await plans();
+  await collection.deleteMany({ challenge_id: challengeId, position: 0, stopped_at: null });
+  await collection.updateMany({ challenge_id: challengeId, finished_at: null, stopped_at: null }, { $set: { stopped_at: now(), stop_reason: "Your leaders ended this challenge." } });
+};
 
 const checkLength = (kind: PlanKind, left: number, start: string, end: string) => {
   const days = daysBetween(start, end) + 1;
@@ -36,7 +102,7 @@ export type NewPlan =
 
 export const addPlan = async (userId: string, input: NewPlan) => {
   const collection = await plans();
-  if ((await collection.find({ user_id: userId, kind: input.kind }).toArray()).some((doc) => isActive(toPlan(doc)))) {
+  if (hasOwnPlan((await collection.find({ user_id: userId, kind: input.kind }).toArray()).map(toPlan), input.kind)) {
     throw new HttpError(400, `Finish your ${input.kind === "bible" ? "Bible" : "book"} plan first. You follow one at a time.`);
   }
   if ((await collection.countDocuments({ user_id: userId })) >= MAX_PLANS) {
@@ -77,6 +143,7 @@ export const addPlan = async (userId: string, input: NewPlan) => {
     extended: false,
     stopped_at: null,
     stop_reason: null,
+    challenge_id: null,
     created_at: now(),
   };
   await collection.insertOne(doc);
@@ -102,9 +169,16 @@ const findActive = async (userId: string, id: string) => {
   return plan;
 };
 
+/** The same, for what a member may not do with a plan their leaders gave to everyone. */
+const findOwnActive = async (userId: string, id: string) => {
+  const plan = await findActive(userId, id);
+  if (plan.challenge_id) throw new HttpError(403, "Your leaders set this challenge for everyone, so only they can change it.");
+  return plan;
+};
+
 /** A plan can always finish sooner. It can finish later once, with a reason. */
 export const changeLength = async (userId: string, id: string, today: string, endDay: string, reason: string) => {
-  const plan = await findActive(userId, id);
+  const plan = await findOwnActive(userId, id);
   const from = plan.start_day > today ? plan.start_day : today;
   const position = startOfDay(plan, today);
   checkLength(plan.kind, plan.total - position, from, endDay);
@@ -120,7 +194,7 @@ export const changeLength = async (userId: string, id: string, today: string, en
 
 /** The plan stays in the member's record as one they did not finish. */
 export const stopPlan = async (userId: string, id: string, reason: string) => {
-  await findActive(userId, id);
+  await findOwnActive(userId, id);
   return change(userId, id, { stopped_at: now(), stop_reason: reason });
 };
 
@@ -143,7 +217,8 @@ export const saveProgress = async (userId: string, id: string, day: string, posi
   await setPlanCount(userId, day, id, {
     habit: PLAN_HABITS[plan.kind].key,
     count: Math.max(0, position - start),
-    done: today.to > today.from && position >= today.to,
+    // A finished day of a plan is enough for the habit. A slow challenge, such as a chapter a day, only adds to it.
+    done: today.to > today.from && position >= today.to && (!plan.challenge_id || daysBetween(plan.start_day, plan.end_day) < longestPlan(plan.kind, plan.total)),
   });
   return saved;
 };
@@ -159,6 +234,7 @@ export const listNotes = async (userId: string, planId: string): Promise<Reading
 /** Only for a plan made by mistake. */
 export const removePlan = async (userId: string, id: string) => {
   const plan = await findPlan(userId, id);
+  if (plan.challenge_id) throw new HttpError(403, "Your leaders set this challenge for everyone, so only they can change it.");
   if (Date.now() - Date.parse(plan.created_at) > MISTAKE_HOURS * 3_600_000) {
     throw new HttpError(400, "Only a plan made in the last 24 hours can be deleted. You can finish it or stop it.");
   }
@@ -175,7 +251,7 @@ export const correctPlan = async (userId: string, id: string, today: string, inp
   if (input.position > total) throw new HttpError(400, `This plan ends at ${total}.`);
   const from = plan.start_day > today ? plan.start_day : today;
   const goesOn = !input.stopped && input.position < total;
-  if (goesOn && !isActive(plan) && (await listPlans(userId)).some((other) => other.id !== id && other.kind === plan.kind && isActive(other))) {
+  if (goesOn && !isActive(plan) && !plan.challenge_id && hasOwnPlan(await listPlans(userId), plan.kind)) {
     throw new HttpError(400, `This billionaire already follows another ${plan.kind === "bible" ? "Bible" : "book"} plan. Stop or finish that one first.`);
   }
   const moved = input.position !== plan.position || total !== plan.total;
@@ -196,7 +272,8 @@ export const correctPlan = async (userId: string, id: string, today: string, inp
 
 /** Deletes a plan of any age, with the notes written in it. */
 export const deletePlan = async (userId: string, id: string) => {
-  await findPlan(userId, id);
+  // It would come back the next time their plans are opened.
+  if ((await findPlan(userId, id)).challenge_id) throw new HttpError(400, "This is a challenge for everyone. Stop it for this billionaire instead.");
   await (await notes()).deleteMany({ user_id: userId, plan_id: id });
   await (await plans()).deleteOne({ _id: id, user_id: userId });
 };

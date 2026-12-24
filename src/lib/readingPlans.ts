@@ -1,4 +1,5 @@
 import { bibleBooks, OLD_TESTAMENT_BOOKS, type BibleBook } from "@/data/bible";
+import { CHRONOLOGICAL } from "@/data/chronological";
 import { addDays, daysBetween } from "@/lib/dates";
 
 export const PLAN_KINDS = ["bible", "book"] as const;
@@ -7,10 +8,20 @@ export type PlanKind = (typeof PLAN_KINDS)[number];
 export const BIBLE_SCOPES = [
   { key: "whole", name: "The whole Bible", detail: "Genesis to Revelation" },
   { key: "together", name: "Old and New Testament together", detail: "The whole Bible, with some of both all the way" },
+  { key: "sections", name: "All sections together", detail: "The whole Bible, moving between law, history, wisdom, prophets, Gospels, Acts, letters and Revelation" },
+  { key: "chronological", name: "The Bible in the order it happened", detail: "The whole Bible, chronologically" },
   { key: "new", name: "The New Testament", detail: "Matthew to Revelation" },
   { key: "old", name: "The Old Testament", detail: "Genesis to Malachi" },
   { key: "gospels", name: "The Gospels", detail: "Matthew, Mark, Luke and John" },
-  { key: "letters", name: "The letters", detail: "Romans to Jude" },
+  { key: "letters", name: "The letters", detail: "The epistles, Romans to Jude" },
+  { key: "law", name: "The Law", detail: "Genesis to Deuteronomy" },
+  { key: "history", name: "The history books", detail: "Joshua to Esther" },
+  { key: "wisdom", name: "The wisdom books", detail: "Job to Song of Solomon" },
+  { key: "prophets", name: "The prophets", detail: "Isaiah to Malachi" },
+  { key: "acts", name: "Acts", detail: "The first church" },
+  { key: "revelation", name: "Revelation", detail: "The last book of the Bible" },
+  { key: "psalms", name: "Psalms", detail: "All 150 psalms" },
+  { key: "proverbs", name: "Proverbs", detail: "31 chapters" },
   { key: "psalms-proverbs", name: "Psalms and Proverbs", detail: "Both together, all the way" },
   { key: "custom", name: "Books I choose", detail: "Pick any books of the Bible" },
 ] as const;
@@ -56,6 +67,8 @@ export interface ReadingPlan {
   stop_reason: string | null;
   /** Why the member gave it more time. */
   extend_reason?: string;
+  /** Set when the leaders gave this plan to everyone. The member can't change it, and may follow it beside their own. */
+  challenge_id: string | null;
   created_at: string;
 }
 
@@ -75,9 +88,10 @@ export interface Chapter {
 const chaptersOf = (books: readonly BibleBook[]): Chapter[] =>
   books.flatMap((book) => book.verses.map((verses, index) => ({ book, chapter: index + 1, verses })));
 
-/** Mixes two lists so that both start and finish at about the same time. */
-const together = (first: Chapter[], second: Chapter[]) =>
-  [...first.map((item, i) => ({ item, at: (i + 0.5) / first.length })), ...second.map((item, i) => ({ item, at: (i + 0.5) / second.length }))]
+/** Mixes lists so that all of them start and finish at about the same time. */
+const together = (...lists: Chapter[][]) =>
+  lists
+    .flatMap((list) => list.map((item, i) => ({ item, at: (i + 0.5) / list.length })))
     .sort((a, b) => a.at - b.at)
     .map(({ item }) => item);
 
@@ -85,16 +99,43 @@ const oldTestament = bibleBooks.slice(0, OLD_TESTAMENT_BOOKS);
 const newTestament = bibleBooks.slice(OLD_TESTAMENT_BOOKS);
 const named = (...ids: string[]) => bibleBooks.filter((book) => ids.includes(book.id));
 
+/** Every book from one to another, in the order of the Bible. */
+const between = (first: string, last: string) => bibleBooks.slice(bibleBooks.findIndex((book) => book.id === first), bibleBooks.findIndex((book) => book.id === last) + 1);
+const SECTIONS = {
+  law: between("genesis", "deuteronomy"),
+  history: between("joshua", "esther"),
+  wisdom: between("job", "song-of-solomon"),
+  prophets: between("isaiah", "malachi"),
+  gospels: between("matthew", "john"),
+  acts: named("acts"),
+  letters: between("romans", "jude"),
+  revelation: named("revelation"),
+};
+
+/** Reads lines such as "genesis 1-11; psalms 34 56". */
+const chaptersFrom = (order: string): Chapter[] =>
+  order.split(";").flatMap((part) => {
+    const [id, ...ranges] = part.trim().split(/\s+/);
+    const chapters = chaptersOf(named(id));
+    return ranges.flatMap((range) => {
+      const [first, last = first] = range.split("-").map(Number);
+      return chapters.slice(first - 1, last);
+    });
+  });
+
 const buildChapters = (scope: BibleScope, books: readonly string[]): Chapter[] => {
   switch (scope) {
     case "whole": return chaptersOf(bibleBooks);
     case "together": return together(chaptersOf(oldTestament), chaptersOf(newTestament));
     case "new": return chaptersOf(newTestament);
     case "old": return chaptersOf(oldTestament);
-    case "gospels": return chaptersOf(newTestament.slice(0, 4));
-    case "letters": return chaptersOf(newTestament.slice(5, -1));
+    case "sections": return together(...Object.values(SECTIONS).map(chaptersOf));
+    case "chronological": return chaptersFrom(CHRONOLOGICAL);
+    case "psalms":
+    case "proverbs": return chaptersOf(named(scope));
     case "psalms-proverbs": return together(chaptersOf(named("psalms")), chaptersOf(named("proverbs")));
     case "custom": return chaptersOf(named(...books));
+    default: return chaptersOf(SECTIONS[scope]);
   }
 };
 
@@ -179,6 +220,9 @@ export const planDays = (plan: ReadingPlan, today: string): PlanDay[] => {
   const expected = passed > 0 ? ends[passed - 1] : plan.anchor.position;
   return list(start < expected ? spread(weights, start, left) : ends.slice(passed));
 };
+
+/** The member's own plan of a kind, which they follow one at a time. Challenges come on top. */
+export const hasOwnPlan = (plans: readonly ReadingPlan[], kind: PlanKind) => plans.some((plan) => plan.kind === kind && !plan.challenge_id && isActive(plan));
 
 export const isActive = (plan: ReadingPlan) => plan.position < plan.total && !plan.stopped_at;
 

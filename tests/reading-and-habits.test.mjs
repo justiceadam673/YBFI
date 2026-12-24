@@ -7,6 +7,7 @@ registerHooks({
   resolve: (name, context, next) => next(name.startsWith("@/") ? new URL(`../src/${name.slice(2)}.ts`, import.meta.url).href : name, context),
 });
 const { describeReading, finishDay, finishesToday, longestPlan, planChapters, planDays, planStatus } = await import("../src/lib/readingPlans.ts");
+const { lastDay, roundOn } = await import("../src/lib/challenges.ts");
 const { addDays, daysBetween, weekStart } = await import("../src/lib/dates.ts");
 const { autoCount, clearedDays, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isClosed, isEasier, isHabitDone, missedRun, MORE_HABITS, pastSeasons, rankAt, restoredDays, seasonToLaunch, waitingDay, withCore } = await import("../src/lib/habits.ts");
 
@@ -38,6 +39,27 @@ test("a year of the whole Bible gives days of similar length", () => {
   assert.equal(verses.length, 365);
   assert.ok(Math.max(...verses) <= 185, `${Math.max(...verses)}`);
   assert.ok(verses.filter((n) => n > 50 && n < 125).length > 330);
+});
+
+test("every order of the whole Bible has each chapter once, and the sections make up the Bible", () => {
+  const names = (scope) => planChapters(scope).map(({ book, chapter }) => `${book.id} ${chapter}`).sort();
+  for (const scope of ["chronological", "sections", "together"]) assert.deepEqual(names(scope), names("whole"), scope);
+  assert.deepEqual(["law", "history", "wisdom", "prophets", "gospels", "acts", "letters", "revelation"].flatMap(names).sort(), names("whole"));
+  assert.deepEqual([planChapters("proverbs").length, planChapters("psalms").length], [31, 150]);
+  // In any two months of a year, every section is read.
+  const parts = new Set(planChapters("sections").slice(0, 200).map(({ book }) => book.id));
+  for (const id of ["genesis", "joshua", "job", "isaiah", "matthew", "acts", "romans", "revelation"]) assert.ok(parts.has(id), id);
+});
+
+test("a monthly challenge starts again each month, and Proverbs is a chapter a day", () => {
+  const proverbs = { start_day: START, months: 3, monthly: true };
+  assert.deepEqual(roundOn(proverbs, "2026-12-25"), { round: 0, start_day: START, end_day: "2027-01-31" });
+  assert.deepEqual(roundOn(proverbs, "2027-02-01"), { round: 1, start_day: "2027-02-01", end_day: "2027-02-28" });
+  assert.deepEqual([roundOn(proverbs, "2027-03-31").round, roundOn(proverbs, "2027-04-01"), lastDay(proverbs)], [2, null, "2027-03-31"]);
+  assert.deepEqual(roundOn({ ...proverbs, monthly: false }, "2027-03-05"), { round: 0, start_day: START, end_day: "2027-03-31" });
+  const late = { start_day: "2027-01-31", months: 3, monthly: true };
+  assert.deepEqual([roundOn(late, "2027-02-27").end_day, roundOn(late, "2027-02-28").start_day], ["2027-02-27", "2027-02-28"]);
+  assert.ok(sizes(planDays(bible("proverbs", "2027-01-31"), START)).every((size) => size === 1));
 });
 
 test("months and years end on the right day", () => {

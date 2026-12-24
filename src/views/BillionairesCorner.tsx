@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { CommitmentForm } from "@/components/corner/CommitmentForm";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { ClosedDay } from "@/components/corner/ClosedDay";
+import { TodaysChallenges } from "@/components/corner/TodaysChallenges";
 import { NewMessages } from "@/components/corner/NewMessages";
 import { SeasonLaunch } from "@/components/corner/SeasonLaunch";
 import { PastSeasons } from "@/components/habits/PastSeasons";
@@ -27,7 +28,7 @@ import {
   type Habit, type Tracker,
 } from "@/lib/habits";
 import { nextSeason, seasonOn } from "@/lib/seasons";
-import { describeReading, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
+import { describeReading, hasOwnPlan, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 
 interface BillionairesCornerProps {
   serverDay: string;
@@ -61,8 +62,8 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
     </TransitionLink>
   );
   const planLink = (kind: PlanKind) => {
-    const plan = plans.find((item) => item.kind === kind && isActive(item) && item.anchor.day <= today);
-    if (!plan) return link("/billionaires-corner/reading", "Reading plans", plans.some((item) => item.kind === kind && isActive(item)) ? "Open your reading plans" : "Start a reading plan");
+    const plan = plans.find((item) => item.kind === kind && !item.challenge_id && isActive(item) && item.anchor.day <= today);
+    if (!plan) return link("/billionaires-corner/reading", "Reading plans", hasOwnPlan(plans, kind) ? "Open your reading plans" : "Start a reading plan");
     const reading = planDays(plan, today)[0];
     return link("/billionaires-corner/reading", "Reading plans", plan.position < reading.to ? `Plan: ${describeReading(plan, plan.position, reading.to)}` : "Open your reading plan");
   };
@@ -164,6 +165,8 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
               )}
             </div>
           </section>
+
+      <TodaysChallenges plans={plans} today={today} />
 
       <section aria-labelledby="habits-today">
         <h2 id="habits-today" className="text-3xl font-extrabold sm:text-4xl">

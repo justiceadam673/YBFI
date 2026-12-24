@@ -896,6 +896,58 @@ test("the Corner's leaders write to one billionaire or to all, and nobody else r
   await boss.json("PUT", `corner/admins/${ids.ada}`, { admin: false });
 });
 
+test("the Corner's leaders set reading for everyone, beside their own plans", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const users = await boss.json("GET", "users");
+  const idOf = (name) => users.find((user) => user.email === email(name)).id;
+  for (const name of ["ben", "ada"]) await boss.json("PUT", `corner/access/${idOf(name)}`, { approved: true });
+  await boss.json("PUT", `corner/admins/${idOf("ada")}`, { admin: true });
+  const set = (who, values, expected) => who.json("POST", "corner/challenges", { scope: "proverbs", months: 1, monthly: false, start_day: day, ...values }, expected);
+  const list = async () => (await ada.json("GET", `corner/members?day=${day}`)).challenges;
+  const plansOf = async (who) => (await who.json("GET", "reading_plans")).filter((plan) => plan.challenge_id);
+
+  await set(visitor, {}, 401);
+  await set(ben, {}, 403);
+  await set(ada, { scope: "custom" }, 400);
+  await set(ada, { months: 0 }, 400);
+  await set(ada, { start_day: inDays(-9) }, 400);
+  await set(ada, {});
+  await set(ada, {}, 409);
+  await set(ada, { scope: "chronological", months: 12, start_day: inDays(20) });
+
+  const [proverbs, bible] = await plansOf(ben);
+  assert.deepEqual([proverbs.title, proverbs.total, proverbs.start_day, bible.total, bible.start_day], ["Proverbs", 31, day, 1189, inDays(20)]);
+  assert.equal((await plansOf(ben)).length, 2, "opening the plans again adds nothing");
+  assert.equal((await plansOf(boss)).length, 2);
+
+  // Members can't change it, and can still have a plan of their own.
+  const path = `reading_plans/${proverbs.id}`;
+  await ben.json("PATCH", path, { action: "stop", reason: NOTE }, 403);
+  await ben.json("PATCH", path, { action: "length", today: day, end_day: inDays(3), reason: NOTE }, 403);
+  await ben.json("DELETE", path, undefined, 403);
+  await boss.json("PATCH", `corner/members/${idOf("ben")}`, { action: "delete-plan", id: proverbs.id }, 400);
+  // An earlier test left one behind.
+  for (const { id } of (await ben.json("GET", "reading_plans")).filter((plan) => plan.kind === "bible" && !plan.challenge_id)) await boss.json("PATCH", `corner/members/${idOf("ben")}`, { action: "delete-plan", id });
+  const own = await ben.json("POST", "reading_plans", { kind: "bible", scope: "psalms", read_at: "05:00", start_day: day, end_day: inDays(29) });
+  await ben.json("POST", "reading_plans", { kind: "bible", scope: "acts", read_at: "05:00", start_day: day, end_day: inDays(5) }, 400);
+
+  // One chapter counts, but does not finish the habit of three.
+  const read = await ben.json("POST", `${path}/progress`, { day, position: 1, note: NOTE });
+  assert.equal(read.position, 1);
+  assert.deepEqual((await ben.json("GET", "tracker")).days[day].plans[proverbs.id], { habit: "bible", count: 1, done: false });
+
+  const [first] = await list();
+  assert.deepEqual([first.title, first.people >= 3, first.finished, first.share > 0], ["Proverbs", true, 0, true]);
+
+  await ben.json("DELETE", `corner/challenges/${first.id}`, undefined, 403);
+  for (const { id } of await list()) await ada.json("DELETE", `corner/challenges/${id}`);
+  await ada.json("DELETE", `corner/challenges/${first.id}`, undefined, 404);
+  const left = await plansOf(ben);
+  assert.deepEqual([left.length, left[0].position, Boolean(left[0].stopped_at), (await plansOf(boss)).length], [1, 1, true, 0]);
+  await ben.json("DELETE", `reading_plans/${own.id}`);
+  await boss.json("PUT", `corner/admins/${idOf("ada")}`, { admin: false });
+});
+
 test("people delete their own account, admins delete others, and nothing of theirs stays", async () => {
   const day = new Date().toISOString().slice(0, 10);
   const name = `Goner ${run}`;

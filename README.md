@@ -62,6 +62,10 @@ A contact message, a question or a gift is emailed to `SUPER_ADMIN_EMAIL`, or to
 
 The super admin and the admins of the Corner write to one person or to everyone in it (`corner_messages`, `src/server/cornerMessages.ts`). People read them at `/billionaires-corner/from-your-leaders`; only a message to one person is also emailed. Admins see what they sent, and the super admin sees what every leader sent. On the site, people in the Corner are called billionaires, not members.
 
+## Reading challenges
+
+The leaders of the Corner set Bible reading for everyone on `/billionaires-corner/members` (`corner_challenges`). Nothing runs on the day itself: `listPlans` gives each person their own plan the next time their plans are read, and a new one each month for a monthly challenge. Members can't change these plans, and follow them beside their own. `src/data/chronological.ts` holds the chronological order.
+
 ## Seasons
 
 The super admin sets season dates on `/billionaires-corner/members` (`corner_seasons`). Nothing runs on the day itself: `src/lib/habits.ts` stops counting a streak at the start of the season, so earlier records stay and are shown as past seasons. A new season also opens a day that was closed after a missed one.

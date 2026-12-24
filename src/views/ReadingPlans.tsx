@@ -21,7 +21,7 @@ import { useTracker } from "@/hooks/useTracker";
 import type { SuggestedBook } from "@/data/suggestedBooks";
 import { formatDay } from "@/lib/dates";
 import { isClosed, isCommitted, type Tracker } from "@/lib/habits";
-import { finishesToday, isActive, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
+import { finishesToday, hasOwnPlan, isActive, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 
 type OpenDialog =
   | { kind: "new"; plan: PlanKind; book?: SuggestedBook | null }
@@ -78,17 +78,17 @@ const ReadingPlans = ({ serverDay, tracker: initialTracker, plans: initialPlans,
   const plans = useReadingPlans(initialPlans);
   const committed = isCommitted(tracker, today);
   const closed = isClosed(tracker, today);
-  const active = plans.filter(isActive).sort((a, b) => a.kind.localeCompare(b.kind));
+  const active = plans.filter(isActive).sort((a, b) => Number(!a.challenge_id) - Number(!b.challenge_id) || a.kind.localeCompare(b.kind));
   const finished = plans.filter((plan) => plan.position >= plan.total);
   const stopped = plans.filter((plan) => plan.stopped_at);
-  const has = (kind: PlanKind) => active.some((plan) => plan.kind === kind);
+  const has = (kind: PlanKind) => hasOwnPlan(plans, kind);
   const [dialog, setDialog] = useState<OpenDialog | null>(() => (book && committed && !closed && !has("book") ? { kind: "new", plan: "book", book } : null));
   const plan = dialog && dialog.kind !== "new" ? plans.find((item) => item.id === dialog.id) : undefined;
 
   return (
     <CornerFrame
       title="Reading plans"
-      intro="Leaders are readers. One Bible plan and one book at a time, every day, to the end."
+      intro="Leaders are readers. One Bible plan and one book at a time, with the challenges your leaders set, every day, to the end."
       actions={
         committed && !closed && (!has("bible") || !has("book")) && (
           <div className="flex flex-wrap gap-3">
