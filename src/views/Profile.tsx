@@ -7,6 +7,7 @@ import { Camera, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { ChangePassword } from "@/components/ChangePassword";
 import { DeleteAccount } from "@/components/DeleteAccount";
+import { DetailsForm } from "@/components/DetailsForm";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PersonPhoto } from "@/components/site/PersonPhoto";
 import { Button } from "@/components/ui/button";
@@ -26,8 +27,6 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
   const [uploading, setUploading] = useState(false);
   const [values, setValues] = useState({
     display_name: profile.display_name ?? "",
-    phone: profile.phone ?? "",
-    location: profile.location ?? "",
     bio: profile.bio ?? "",
   });
   const changed = Object.entries(values).some(([key, value]) => value !== (profile[key as keyof typeof values] ?? ""));
@@ -59,18 +58,6 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
     await signOut();
     router.push("/");
   };
-
-  const field = (key: "display_name" | "phone" | "location", label: string, extra: React.ComponentProps<typeof Input> = {}) => (
-    <div className="space-y-2">
-      <Label htmlFor={`profile-${key}`}>{label}</Label>
-      <Input
-        id={`profile-${key}`}
-        value={values[key]}
-        onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))}
-        {...extra}
-      />
-    </div>
-  );
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -108,11 +95,16 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
 
       <div className="space-y-6">
         <form onSubmit={save} className="space-y-5 rounded-[2rem] bg-card p-6 sm:p-10">
-          <h2 className="text-3xl font-extrabold">Your details</h2>
-          {field("display_name", "Name", { required: true, autoComplete: "name" })}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {field("phone", "Phone", { type: "tel", autoComplete: "tel" })}
-            {field("location", "Where you live")}
+          <h2 className="text-3xl font-extrabold">On the site</h2>
+          <div className="space-y-2">
+            <Label htmlFor="profile-display_name">Name people see</Label>
+            <Input
+              id="profile-display_name"
+              required
+              autoComplete="nickname"
+              value={values.display_name}
+              onChange={(event) => setValues((current) => ({ ...current, display_name: event.target.value }))}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="profile-bio">About you</Label>
@@ -127,6 +119,13 @@ const ProfileDetails = ({ profile, email }: { profile: ProfileData; email: strin
             {saving ? "Saving..." : changed ? "Save changes" : "Everything is saved"}
           </Button>
         </form>
+        <section className="space-y-6 rounded-[2rem] bg-card p-6 sm:p-10">
+          <div>
+            <h2 className="text-3xl font-extrabold">Your details</h2>
+            <p className="mt-2 text-muted-foreground">Only our admins can see these.</p>
+          </div>
+          <DetailsForm profile={profile} email={email} label="Save my details" onSaved={() => toast.success("Your details are saved.")} />
+        </section>
         <ChangePassword email={email} />
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={leave}>

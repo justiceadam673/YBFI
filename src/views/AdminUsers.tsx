@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ChevronRight, Clapperboard, Download, MapPin, Phone, Search, Shield, ShieldOff, Trash2 } from "lucide-react";
@@ -17,15 +17,17 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
+import { addressOf, birthday, type Details } from "@/lib/details";
 
-interface Member {
+interface Member extends Partial<{ [K in keyof Details]: Details[K] | null }> {
   id: string;
   user_id: string;
   display_name: string | null;
   avatar_url: string | null;
   bio: string | null;
-  phone: string | null;
-  location: string | null;
+  location?: string | null;
+  /** When they filled in their details. */
+  details_at?: string | null;
   created_at: string;
   email?: string | null;
   is_admin?: boolean;
@@ -33,7 +35,7 @@ interface Member {
   has_password?: boolean;
 }
 
-type Filter = "all" | "admins" | "media" | "new" | "stuck";
+type Filter = "all" | "details" | "admins" | "media" | "new" | "stuck";
 
 const QUERY_KEY = ["admin-users"];
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -49,12 +51,21 @@ const csvCell = (value: string) => {
 
 const downloadCsv = (members: Member[]) => {
   const rows = [
-    ["Name", "Email", "Location", "Phone", "Bio", "Role", "Joined"],
+    ["Name", "Full name", "Email", "Phone", "Street", "City", "State", "Country", "Gender", "Birthday", "Church", "Emergency contact", "Emergency phone", "Bio", "Role", "Joined"],
     ...members.map((member) => [
       member.display_name ?? "",
+      member.full_name ?? "",
       member.email ?? "",
-      member.location ?? "",
       member.phone ?? "",
+      member.street ?? "",
+      member.city ?? member.location ?? "",
+      member.state ?? "",
+      member.country ?? "",
+      member.gender ?? "",
+      birthday(member.birth_day, member.birth_month) ?? "",
+      member.church ?? "",
+      member.emergency_name ?? "",
+      member.emergency_phone ?? "",
       member.bio ?? "",
       member.is_admin ? "Admin" : "Member",
       format(new Date(member.created_at), "yyyy-MM-dd"),
@@ -125,7 +136,7 @@ const AdminUsers = () => {
   const found = data.filter(
     (member) =>
       !words ||
-      [member.display_name, member.email, member.phone, member.location, member.bio].some((value) =>
+      [member.display_name, member.full_name, member.email, member.phone, addressOf(member), member.location, member.church, member.bio].some((value) =>
         value?.toLowerCase().includes(words)
       )
   );
@@ -134,6 +145,7 @@ const AdminUsers = () => {
     admins: found.filter((member) => member.is_admin),
     media: found.filter((member) => member.media_team),
     new: found.filter((member) => Date.parse(member.created_at) > weekAgo),
+    details: found.filter((member) => !member.details_at),
     stuck: found.filter(cannotSignIn),
   };
   const shown = lists[filter];
@@ -174,6 +186,7 @@ const AdminUsers = () => {
               { key: "admins", label: "Admins", count: lists.admins.length },
               { key: "media", label: "Media team", count: lists.media.length },
               { key: "new", label: "New this week", count: lists.new.length },
+              { key: "details", label: "Details missing", count: lists.details.length },
               { key: "stuck", label: "Need help signing in", count: lists.stuck.length },
             ]}
           />
@@ -245,19 +258,38 @@ const AdminUsers = () => {
                 </DialogDescription>
               </DialogHeader>
               {open.bio && <p className="[overflow-wrap:anywhere]">{open.bio}</p>}
-              {(open.phone || open.location) && (
+              {!open.details_at && <p className="font-semibold">They have not filled in their details yet. The site asks them the next time they open it.</p>}
+              {(open.phone || open.location || addressOf(open)) && (
                 <div className="flex flex-wrap gap-x-6 gap-y-2">
                   {open.phone && (
                     <a href={`tel:${open.phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 underline-offset-4 hover:underline">
                       <Phone className="h-4 w-4" aria-hidden="true" /> {open.phone}
                     </a>
                   )}
-                  {open.location && (
-                    <span className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4" aria-hidden="true" /> {open.location}
+                  {(addressOf(open) ?? open.location) && (
+                    <span className="flex items-center gap-2 [overflow-wrap:anywhere]">
+                      <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" /> {addressOf(open) ?? open.location}
                     </span>
                   )}
                 </div>
+              )}
+              {open.details_at && (
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 [overflow-wrap:anywhere]">
+                  {(
+                    [
+                      ["Full name", open.full_name],
+                      ["Gender", open.gender === "male" ? "Male" : "Female"],
+                      ["Birthday", birthday(open.birth_day, open.birth_month)],
+                      ["Church", open.church],
+                      ["Emergency contact", [open.emergency_name, open.emergency_phone].filter(Boolean).join(", ")],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <Fragment key={label}>
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="font-semibold">{value || "Not given"}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
               )}
               <MemberSignIn key={open.user_id} member={open} onChanged={() => refetch()} />
               <Button variant={open.media_team ? "outline" : "secondary"} disabled={setMedia.isPending} onClick={() => setMedia.mutate(open)}>

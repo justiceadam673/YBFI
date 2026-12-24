@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getCurrentUser, nameOf } from "@/server/auth";
 import { getDailyProgress, listPrayers, listTestimonies } from "@/server/community";
 import { getHomeUpdates } from "@/server/home";
@@ -41,6 +42,8 @@ export default async function HomePage() {
     const { program, testimonies } = await getVisitorExtras();
     return <Welcome devotional={getDevotional(new Date())} program={program} testimonies={testimonies} />;
   }
+
+  if (user.needs_details) redirect("/details");
 
   const [updates, progress, prayers, recordings, plans] = await Promise.all([
     getHomeUpdates(),

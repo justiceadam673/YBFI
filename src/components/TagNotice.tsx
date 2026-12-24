@@ -11,12 +11,13 @@ import { type Participant, toTagData } from "@/lib/participants";
 type Row = Participant & { tag_notified_at: string | null; tag_notice_seen_at: string | null };
 
 const TagNotice = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [row, setRow] = useState<Row | null>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    // Nothing is open to someone who still has to give their details.
+    if (!user || !profile?.gender) return;
     let cancelled = false;
     (async () => {
       const { data } = await api.get<Row[]>("registrations?mine=1");
@@ -31,7 +32,7 @@ const TagNotice = () => {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, profile?.gender]);
 
   const dismiss = async () => {
     setOpen(false);

@@ -34,6 +34,10 @@ Admins write to many people at `/admin-outreach`. `src/server/mailings.ts` sends
 
 GospelBuddy answers from the recordings on the Messages page. After an upload, `src/server/listener.ts` cuts the recording into five-minute parts, has Google's Gemini write down each one (collection `transcripts`), and writes notes with times from that text (collection `message_notes`). It runs in `/api/recordings/run`, one recording at a time, and goes on where it stopped when the free Gemini plan is busy. Admins correct the notes with the notebook button on each message. Notes on the first recordings are in `src/data/messageNotes.ts`. The transcripts name members, so only admins may read them.
 
+## Details every member gives
+
+Everyone fills in `/details` before the members' pages open, once after sign-up or the next time an older member comes back. `src/lib/details.ts` lists the details and checks them. An account without `details_at` is sent there by the members' layout and the home page, and `requireUser` refuses its API calls. Members change their details on `/profile`; only admins see them, in `/admin-users`.
+
 ## Admins
 
 Each admin signs in with their own account; there are no shared passwords. To make the first admin, set `ADMIN_SETUP_CODE`, sign in, open Manage Users and enter the code. The code stops working once an admin exists. After that, admins are added and removed in Manage Users.

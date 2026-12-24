@@ -12,7 +12,9 @@ const privacy: { title: string; points: string[] }[] = [
     title: "What we keep",
     points: [
       "Your name, email and password. The password is scrambled, so nobody can read it.",
-      "Your phone number, place, photo and short bio, if you add them to your profile.",
+      "The details every member gives: full name, phone number, address, gender, and the day and month of your birthday. We use them to reach you and care for you.",
+      "Your church and an emergency contact, if you add them. Please ask that person before you give us their number.",
+      "Your photo and short bio, if you add them to your profile.",
       "What you write or send on the site: prayer requests, testimonies, comments, reviews, visions and dreams, questions, messages to us and gifts you tell us about.",
       "Your details for each programme you register for.",
       "Your progress in the Daily Walk and in Billionaire's Corner, including the reading, prayer and money you record there.",
@@ -94,7 +96,7 @@ const PrivacyTerms = ({ signedIn }: { signedIn: boolean }) => {
               <li key={term}>{term}</li>
             ))}
           </ol>
-          <p className="mt-14 text-muted-foreground">Last changed 22 December 2026</p>
+          <p className="mt-14 text-muted-foreground">Last changed 24 December 2026</p>
         </div>
       </main>
       <Footer signedIn={signedIn} />

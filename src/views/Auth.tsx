@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import { pillars } from '@/lib/vision';
-import { Loader2, Mail, Lock, Phone, User, ArrowRight } from 'lucide-react';
+import { Loader2, Mail, Lock, User, ArrowRight } from 'lucide-react';
 
 const logo = "/images/ybf-logo.jpeg";
 
@@ -51,7 +51,6 @@ const Auth = () => {
   // Sign up form state
   const [signUpName, setSignUpName] = useState('');
   const [signUpEmail, setSignUpEmail] = useState('');
-  const [signUpPhone, setSignUpPhone] = useState('');
   const [signUpPassword, setSignUpPassword] = useState('');
   const [signUpConfirmPassword, setSignUpConfirmPassword] = useState('');
 
@@ -129,7 +128,7 @@ const Auth = () => {
     }
 
     setIsLoading(true);
-    const { error } = await signUp(signUpEmail, signUpPassword, signUpName, signUpPhone);
+    const { error } = await signUp(signUpEmail, signUpPassword, signUpName);
     setIsLoading(false);
 
     if (error) {
@@ -150,7 +149,7 @@ const Auth = () => {
     } else {
       toast({
         title: 'Welcome to YBFI!',
-        description: 'Your account has been created successfully.',
+        description: 'Your account is ready. Now tell us a little about you.',
       });
       router.push('/');
     }
@@ -290,24 +289,6 @@ const Auth = () => {
                           required
                         />
                       </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-phone" className="text-sm font-medium">WhatsApp number (optional)</Label>
-                      <div className="relative">
-                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="signup-phone"
-                          type="tel"
-                          autoComplete="tel"
-                          maxLength={40}
-                          placeholder="0803 000 0000"
-                          value={signUpPhone}
-                          onChange={(e) => setSignUpPhone(e.target.value)}
-                          className="pl-10"
-                          aria-describedby="signup-phone-help"
-                        />
-                      </div>
-                      <p id="signup-phone-help" className="text-sm text-muted-foreground">So our team can reach you with news. Only admins see it.</p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-password" className="text-sm font-medium">Password</Label>

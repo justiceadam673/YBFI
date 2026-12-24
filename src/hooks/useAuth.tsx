@@ -3,19 +3,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import type { CornerRole } from "@/lib/corner";
+import type { Details } from "@/lib/details";
 
-export interface Profile {
+export interface Profile extends Nullable<Details> {
   id: string;
   user_id: string;
   display_name: string | null;
   avatar_url: string | null;
   bio: string | null;
-  phone: string | null;
   location: string | null;
   created_at: string;
   updated_at: string;
 }
 
+type Nullable<T> = { [K in keyof T]: T[K] | null };
 type Me = { user: { id: string; email: string }; profile: Profile; is_admin: boolean; is_media: boolean; corner_role: CornerRole | null };
 type Outcome = Promise<{ error: Error | null }>;
 
@@ -29,9 +30,11 @@ interface AuthContextType {
   /** Set for the super admin and the admins of Billionaire's Corner. */
   cornerRole: CornerRole | null;
   signIn: (email: string, password: string) => Outcome;
-  signUp: (email: string, password: string, displayName: string, phone: string) => Outcome;
+  signUp: (email: string, password: string, displayName: string) => Outcome;
   signOut: () => Promise<void>;
-  updateProfile: (updates: Partial<Pick<Profile, "display_name" | "bio" | "phone" | "location" | "avatar_url">>) => Outcome;
+  updateProfile: (updates: Partial<Pick<Profile, "display_name" | "bio" | "avatar_url">>) => Outcome;
+  /** The details every member must give. */
+  saveDetails: (details: Details) => Outcome;
   refresh: () => Promise<void>;
 }
 
@@ -65,8 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!error) await refresh();
       return { error };
     },
-    signUp: async (email, password, displayName, phone) => {
-      const { error } = await api.post("auth/signup", { email, password, display_name: displayName, phone });
+    signUp: async (email, password, displayName) => {
+      const { error } = await api.post("auth/signup", { email, password, display_name: displayName });
       if (!error) await refresh();
       return { error };
     },
@@ -77,6 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateProfile: async (updates) => {
       const { data, error } = await api.patch<Me>("me", updates);
       if (data) setMe(data);
+      return { error };
+    },
+    saveDetails: async (details) => {
+      const { error } = await api.put("me/details", details);
+      if (!error) await refresh();
       return { error };
     },
   }), [me, isLoading, refresh]);

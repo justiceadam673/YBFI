@@ -54,9 +54,19 @@ const newProgram = (extra = {}) => admin.json("POST", "programs", {
 });
 const form = (program, extra = {}) => ({ program_id: program.id, name: "Ada Obi", email: email("ada"), phone: "0800", gender: "Female", ...extra });
 
+const DETAILS = {
+  full_name: "Test Person", phone: "0803 000 0000", street: "1 Test Street", city: "Jos", state: "Plateau", country: "Nigeria",
+  gender: "female", birth_day: 29, birth_month: 2, church: "", emergency_name: "", emergency_phone: "",
+};
+/** Makes an account and fills in the details every member must give. */
+async function join(who, address, name) {
+  await who.json("POST", "auth/signup", { email: address, password: PASSWORD, display_name: name });
+  await who.json("PUT", "me/details", DETAILS);
+}
+
 before(async () => {
   for (const [who, name] of [[admin, "admin"], [ada, "ada"], [ben, "ben"]]) {
-    await who.json("POST", "auth/signup", { email: email(name), password: PASSWORD, display_name: name });
+    await join(who, email(name), name);
   }
   // On a database that already has an admin this would fail, which is the point of the test database.
   await admin.json("POST", "setup", { code: SETUP_CODE });
@@ -74,6 +84,42 @@ test("sign-up, sign-in and sign-out", async () => {
   await second.json("POST", "auth/signin", { email: ` ${email("ada").toUpperCase()} `, password: PASSWORD });
   await second.json("POST", "auth/signout", {});
   assert.equal(await second.json("GET", "me"), null);
+});
+
+test("nothing for members opens before someone gives their details", async () => {
+  const eve = person();
+  await eve.json("POST", "auth/signup", { email: email("eve"), password: PASSWORD, display_name: "Eve" });
+  for (const path of ["prayer_requests", "programs", "registrations?mine=1", "visions_dreams", "users"]) await eve.json("GET", path, undefined, 403);
+  await eve.json("POST", "testimonies", { testimony: "T" }, 403);
+  await eve.json("PATCH", "me", { phone: "1" }, 403);
+  assert.equal((await eve.json("GET", "me")).profile.phone, null);
+  // What anyone may read stays open.
+  await eve.json("GET", "announcements");
+
+  await visitor.json("PUT", "me/details", DETAILS, 401);
+  for (const wrong of [
+    { full_name: " " }, { phone: "12" }, { street: "" }, { city: undefined }, { state: "" }, { country: "" }, { gender: "" },
+    { birth_day: 31, birth_month: 4 }, { birth_month: 13 }, { birth_day: undefined }, { emergency_name: "Ma" }, { emergency_name: "Ma", emergency_phone: "x" },
+  ]) await eve.json("PUT", "me/details", { ...DETAILS, ...wrong }, 400);
+  await eve.json("GET", "prayer_requests", undefined, 403);
+
+  await eve.json("PUT", "me/details", { ...DETAILS, church: " Grace ", role: "admin", details_at: "x" });
+  await eve.json("GET", "prayer_requests");
+  const me = await eve.json("GET", "me");
+  assert.deepEqual([me.profile.church, me.profile.birth_day, me.profile.emergency_name, me.is_admin], ["Grace", 29, null, false]);
+  const seen = (await admin.json("GET", "users")).find((user) => user.email === email("eve"));
+  assert.equal(seen.street, DETAILS.street);
+  assert.ok(seen.details_at > "2026");
+  // Members never see each other's details.
+  await eve.json("POST", "prayer_requests", { prayer: "P", is_anonymous: false });
+  assert.ok(!JSON.stringify(await ada.json("GET", "prayer_requests")).includes(DETAILS.street));
+});
+
+test("someone can delete their account without giving their details", async () => {
+  const kemi = person();
+  await kemi.json("POST", "auth/signup", { email: email("kemi"), password: PASSWORD, display_name: "Kemi" });
+  await kemi.json("DELETE", "me", { password: PASSWORD });
+  assert.equal(await kemi.json("GET", "me"), null);
 });
 
 test("the setup code works once", async () => {
@@ -163,8 +209,7 @@ test("admins remove what anyone wrote, members only their own", async () => {
 
 test("changing a password needs the old one and signs out other devices", async () => {
   const dele = person(), phone = person();
-  await dele.json("POST", "auth/signup", { email: email("dele"), password: PASSWORD, display_name: "Dele", phone: " 0803 000 0000 " });
-  assert.equal((await dele.json("GET", "me")).profile.phone, "0803 000 0000");
+  await dele.json("POST", "auth/signup", { email: email("dele"), password: PASSWORD, display_name: "Dele" });
   await phone.json("POST", "auth/signin", { email: email("dele"), password: PASSWORD });
   await visitor.json("POST", "auth/password", { current: PASSWORD, password: "new password" }, 401);
   await dele.json("POST", "auth/password", { current: "wrong", password: "new password" }, 400);
@@ -223,7 +268,7 @@ test("registration: tag, one per person, limit and deadline", async () => {
 
   // Two people go for the last place at the same moment.
   const cara = person();
-  await cara.json("POST", "auth/signup", { email: email("cara"), password: PASSWORD, display_name: "cara" });
+  await join(cara, email("cara"), "cara");
   const race = await Promise.all([ben, cara].map((who) => who.send("POST", "registrations", form(program))));
   assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
 
@@ -410,7 +455,7 @@ const boss = person();
 
 test("Billionaire's Corner opens only to people its leaders approve", async () => {
   const day = new Date().toISOString().slice(0, 10);
-  await boss.json("POST", "auth/signup", { email: SUPER, password: PASSWORD, display_name: "Super" });
+  await join(boss, SUPER, "Super");
   const users = await boss.json("GET", "users");
   const idOf = (name) => users.find((user) => user.email === email(name)).id;
   const list = () => boss.json("GET", `corner/members?day=${day}`);
@@ -771,9 +816,9 @@ test("the learning manual opens in order, and drafts and reports stay where they
 test("people delete their own account, admins delete others, and nothing of theirs stays", async () => {
   const day = new Date().toISOString().slice(0, 10);
   const name = `Goner ${run}`;
-  const join = async (key) => {
+  const newcomer = async (key) => {
     const who = person();
-    await who.json("POST", "auth/signup", { email: email(key), password: PASSWORD, display_name: name });
+    await join(who, email(key), name);
     return { who, id: (await who.json("GET", "me")).user.id };
   };
   const fill = async ({ who, id }) => {
@@ -801,14 +846,14 @@ test("people delete their own account, admins delete others, and nothing of thei
     await admin.json("DELETE", `registrations/${reg.id}`);
   };
 
-  const self = await join("self");
+  const self = await newcomer("self");
   const left = await fill(self);
   await visitor.json("DELETE", "me", { password: PASSWORD }, 401);
   await self.who.json("DELETE", "me", { password: "wrong" }, 400);
   await self.who.json("DELETE", "me", { password: PASSWORD });
   await gone(self, left, "self");
 
-  const other = await join("other");
+  const other = await newcomer("other");
   const kept = await fill(other);
   await ben.json("DELETE", `users/${other.id}`, undefined, 403);
   await visitor.json("DELETE", `users/${other.id}`, undefined, 401);
@@ -818,7 +863,7 @@ test("people delete their own account, admins delete others, and nothing of thei
 
   // Admins can't delete each other or themselves by this way, and the super admin always stays.
   const [adminId, bossId] = [(await admin.json("GET", "me")).user.id, (await boss.json("GET", "me")).user.id];
-  const helper = await join("helper");
+  const helper = await newcomer("helper");
   await admin.json("PUT", `users/${helper.id}/role`, { role: "admin" });
   await admin.json("DELETE", `users/${helper.id}`, undefined, 403);
   await admin.json("DELETE", `users/${adminId}`, undefined, 400);
