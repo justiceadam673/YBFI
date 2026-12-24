@@ -38,13 +38,17 @@ GospelBuddy answers from the recordings on the Messages page. After an upload, `
 
 Each admin signs in with their own account; there are no shared passwords. To make the first admin, set `ADMIN_SETUP_CODE`, sign in, open Manage Users and enter the code. The code stops working once an admin exists. After that, admins are added and removed in Manage Users.
 
-The super admin is the account whose email is in `SUPER_ADMIN_EMAIL`. In `/billionaires-corner/members` they see and correct everything members record, and choose the admins of the Corner, who do the same but never see reasons or notes and can't correct their own record. Nobody opens the Corner before the super admin or one of its admins approves them (`corner_access` on the account, asked for at `/billionaires-corner/join`); API routes check it with `requireCornerMember` and pages with `cornerPageUser`, so use those for anything new in the Corner. Other admins see none of it, so they can't make password links for members of the Corner. `src/server/corner.ts` decides what each role gets; `WHO_CAN_SEE` in `src/lib/corner.ts` is what members are told, so change both together.
+The super admin is the account whose email is in `SUPER_ADMIN_EMAIL`. In `/billionaires-corner/members` they see and correct everything members record, and choose the admins of the Corner, who do the same but never see reasons or notes and can't correct their own record. Nobody opens the Corner before the super admin or one of its admins approves them (`corner_access` on the account, asked for at `/billionaires-corner/join`); API routes check it with `requireCornerMember` and pages with `cornerPageUser`, so use those for anything new in the Corner. When a member misses a day they write why, and their next day stays closed until the super admin restores the streak or resets it (`verdict` in `tracker_days`, rules in `src/lib/habits.ts`). Days spent waiting never count against them. Other admins see none of it, so they can't make password links for members of the Corner. `src/server/corner.ts` decides what each role gets; `WHO_CAN_SEE` in `src/lib/corner.ts` is what members are told, so change both together.
 
 People delete their own account on `/profile` with their password, and admins delete others in `/admin-users`. `src/server/accounts.ts` lists what goes with an account: add any new collection that keeps members' records there.
 
 ## Alerts to the ministry
 
 A contact message, a question or a gift is emailed to `SUPER_ADMIN_EMAIL`, or to `GMAIL_USER` when that is empty, at most 40 times a day (`src/server/alerts.ts`). Admins read messages and check gifts at `/admin-inbox`. The first answer to a question is emailed to the person who asked. `/privacy` tells people what the site keeps and who can see it, so change `src/views/PrivacyTerms.tsx` whenever that changes.
+
+## Seasons
+
+The super admin sets season dates on `/billionaires-corner/members` (`corner_seasons`). Nothing runs on the day itself: `src/lib/habits.ts` stops counting a streak at the start of the season, so earlier records stay and are shown as past seasons. A new season also opens a day that was closed after a missed one.
 
 ## The learning manual
 

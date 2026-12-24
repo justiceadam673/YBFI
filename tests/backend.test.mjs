@@ -526,7 +526,11 @@ test("the habit tracker keeps to its rules", async () => {
 
   await ben.json("POST", "tracker/review", { day: inDays(-1), review: NOTE });
   await ben.json("POST", "tracker/review", { day: inDays(-4), review: NOTE }, 400);
-  assert.equal((await ben.json("GET", "tracker")).days[inDays(-1)].review, NOTE);
+  // A reason that was sent stays, and the day is closed until the super admin decides (see the test about the super admin).
+  await ben.json("POST", "tracker/review", { day: inDays(-1), review: `${NOTE} And more.` }, 409);
+  const { review, verdict } = (await ben.json("GET", "tracker")).days[inDays(-1)];
+  assert.deepEqual([review, verdict], [NOTE, "waiting"]);
+  await ben.json("POST", "tracker", { day, key: "prayer", count: 31 }, 403);
 });
 
 test("the money record is private, in dollars, and counts giving and saving", async () => {
@@ -579,6 +583,7 @@ test("only the super admin sees reasons, and only the Corner's admins correct a 
   assert.equal(before.tracker.commitment.why, NOTE);
   const plan = before.plans[0];
   const planValues = { id: plan.id, today: day, title: "Book", total: 90, position: 0, end_day: plan.end_day, read_at: "21:00", stopped: false };
+  await ben.json("POST", `reading_plans/${plan.id}/progress`, { day, position: 1 }, 403);
   await act("plan", { ...planValues, stopped: true });
 
   // A chosen admin sees habits, plans and money, without a trace of reasons or email.
@@ -589,9 +594,20 @@ test("only the super admin sees reasons, and only the Corner's admins correct a 
   const overview = await ada.json("GET", list);
   assert.deepEqual([overview.members.some((member) => member.id === benId), overview.admins], [true, null]);
   assert.ok(!JSON.stringify(overview).includes("@"));
+  assert.deepEqual(overview.members.find((member) => member.id === benId).waiting, { day: inDays(-1), reason: null, missed: 1, streak: 0 });
+  assert.equal((await boss.json("GET", list)).members.find((member) => member.id === benId).waiting.reason, NOTE);
   const help = (values, expected) => ada.json("PATCH", path, values, expected);
   await help({ action: "day", day: inDays(-1), counts: { prayer: 12 }, review: "" }, 403);
   await help({ action: "commitment", name: "Ben", why: "Mine", goal_usd: 1 }, 403);
+  // Only the super admin decides on the reason. That opens the day, and it can be changed later.
+  const decide = { action: "decide", day: inDays(-1), today: day, restore: true };
+  await help(decide, 403);
+  await ben.json("POST", "tracker", { day, key: "prayer", count: 30 }, 403);
+  const decided = (await boss.json("PATCH", path, decide)).tracker.days[inDays(-1)];
+  assert.deepEqual([decided.verdict, decided.decided_on, decided.review], ["restored", day, NOTE]);
+  await ben.json("POST", "tracker", { day, key: "prayer", count: 30 });
+  assert.equal((await act("decide", { day: inDays(-1), today: day, restore: false })).tracker.days[inDays(-1)].verdict, "reset");
+  await act("decide", { day: inDays(-9), today: day, restore: true }, 404);
   const helped = await help({ action: "day", day: inDays(-1), counts: { prayer: 12 } });
   assert.deepEqual([helped.tracker.days[inDays(-1)].counts.prayer, JSON.stringify(helped).includes(NOTE)], [12, false]);
   assert.equal((await help({ action: "commitment", name: "Ben", goal_usd: 15000 })).tracker.commitment.goal_usd, 15000);
@@ -825,4 +841,29 @@ test("people delete their own account, admins delete others, and nothing of thei
   await admin.json("DELETE", `users/${bossId}`, undefined, 403);
   await boss.json("DELETE", "me", { password: PASSWORD }, 403);
   await boss.json("DELETE", `users/${helper.id}`);
+});
+
+test("only the super admin sets seasons, and members launch into one that has begun", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const boss = person();
+  await boss.json("POST", "auth/signin", { email: process.env.SUPER_ADMIN_EMAIL ?? "super@example.com", password: PASSWORD });
+  for (const [who, status] of [[visitor, 401], [ben, 403], [admin, 403]]) {
+    await who.json("POST", "corner/seasons", { name: "No", start_day: day }, status);
+    await who.json("DELETE", "corner/seasons/x", undefined, status);
+  }
+  await boss.json("POST", "corner/seasons", { name: "Late", start_day: inDays(-9) }, 400);
+  await boss.json("POST", "corner/seasons", { name: "", start_day: day }, 400);
+  await boss.json("POST", "corner/seasons", { name: "Harvest", start_day: inDays(30) });
+  await boss.json("POST", "corner/seasons", { name: "Again", start_day: inDays(30) }, 409);
+  await boss.json("POST", "corner/seasons", { name: "Increase", start_day: day });
+  const { seasons } = await boss.json("GET", `corner/members?day=${day}`);
+  assert.deepEqual(seasons.map((season) => season.name), ["Increase", "Harvest"]);
+
+  await visitor.json("POST", "tracker/season", { day, id: seasons[0].id }, 401);
+  await ben.json("POST", "tracker/season", { day, id: seasons[1].id }, 404);
+  await ben.json("POST", "tracker/season", { day, id: seasons[0].id });
+  const tracker = await ben.json("GET", "tracker");
+  assert.deepEqual([tracker.launched, tracker.seasons.length, tracker.days[day].counts.prayer], [seasons[0].id, 2, 30], "records stay");
+  for (const { id } of seasons) await boss.json("DELETE", `corner/seasons/${id}`);
+  await boss.json("DELETE", `corner/seasons/${seasons[0].id}`, undefined, 404);
 });

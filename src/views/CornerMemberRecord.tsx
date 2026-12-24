@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BookOpen, BookPlus, NotebookPen, Pencil, Plus, SlidersHorizontal, Trash2, UserMinus } from "lucide-react";
 import { toast } from "sonner";
+import { DecideDay } from "@/components/corner/DecideDay";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { CorrectCommitment } from "@/components/corner/CorrectCommitment";
 import { CorrectDay } from "@/components/corner/CorrectDay";
 import { CorrectPlan } from "@/components/corner/CorrectPlan";
 import { kindName, MoneyForm } from "@/components/corner/MoneyForm";
 import { EditHabits } from "@/components/habits/EditHabits";
+import { PastSeasons } from "@/components/habits/PastSeasons";
 import { MonthTotals, Weeks } from "@/components/habits/Progress";
 import { NewPlan } from "@/components/plans/NewPlan";
 import { PlanNotes } from "@/components/plans/PlanNotes";
@@ -26,7 +28,7 @@ import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import type { CornerRole, MemberRecord } from "@/lib/corner";
 import { formatDay } from "@/lib/dates";
-import { dayCount, describeCount, fullDays, isCommitted, isHabitDone, rankAt, type Tracker } from "@/lib/habits";
+import { dayCount, describeCount, fullDays, isCommitted, isHabitDone, rankAt, restoredDays, type Tracker, type Verdict } from "@/lib/habits";
 import { describeReading, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 import { dollars, latestWorth, type MoneyEntry } from "@/lib/wealth";
 import { cn } from "@/lib/utils";
@@ -48,6 +50,8 @@ const TITLES: Record<OpenDialog["kind"], string> = {
   notes: "Notes",
   money: "Correct this entry",
 };
+
+const VERDICTS: Record<Verdict, string> = { waiting: "Waits for you", restored: "Streak restored", reset: "Reset to zero" };
 
 /** Something that can't be undone, held until it is confirmed. */
 interface Question {
@@ -120,7 +124,7 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
   const streak = fullDays(tracker, today);
   const worth = latestWorth(wealth.entries);
   const reasons = Object.entries(tracker.days)
-    .flatMap(([missed, { review }]) => (review ? [{ day: missed, review }] : []))
+    .flatMap(([missed, { review, verdict }]) => (review ? [{ day: missed, review, verdict }] : []))
     .sort((a, b) => b.day.localeCompare(a.day));
   const ordered = [...plans].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || b.created_at.localeCompare(a.created_at));
   const plan = dialog && "id" in dialog ? plans.find((item) => item.id === dialog.id) : undefined;
@@ -192,6 +196,8 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
         </section>
       </div>
 
+      <PastSeasons tracker={tracker} today={today} />
+
       {isSuper && (
         <section className="mt-16" aria-labelledby="member-reasons">
           <Heading id="member-reasons">Reasons for missed days</Heading>
@@ -200,9 +206,13 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
           ) : (
             <ol className="mt-6 max-h-[36rem] divide-y overflow-y-auto border-y">
               {reasons.map((item) => (
-                <li key={item.day} className="grid gap-1 py-4 sm:grid-cols-[9rem_1fr]">
-                  <span className="font-bold">{formatDay(item.day)}</span>
-                  <span className="whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere]">{item.review}</span>
+                <li key={item.day} className="grid gap-x-6 gap-y-3 py-5 sm:grid-cols-[9rem_1fr] lg:grid-cols-[9rem_1fr_auto]">
+                  <div>
+                    <p className="font-bold">{formatDay(item.day)}</p>
+                    {item.verdict && <p className="text-muted-foreground">{VERDICTS[item.verdict]}</p>}
+                  </div>
+                  <p className="whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere]">{item.review}</p>
+                  <DecideDay member={person} day={item.day} today={today} verdict={item.verdict} streak={restoredDays(tracker, item.day, today)} />
                 </li>
               ))}
             </ol>

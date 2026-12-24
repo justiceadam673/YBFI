@@ -18,7 +18,7 @@ const daily = CORE_HABITS.filter((habit) => habit.every === "day");
 
 const rules = [
   { title: "Every day counts", text: `${daily.map((habit) => `${habit.name}: ${describeCount(habit.goal, habit.unit)}`).join(". ")}. These are the least. You can raise them, never remove them.` },
-  { title: "Today closes at midnight", text: "You can't fill in a day that has passed. If you miss a day, your count goes back to zero and you write why before the next day opens." },
+  { title: "Today closes at midnight", text: "You can't fill in a day that has passed. If you miss a day, you write why. Your next day opens when your reason is approved, and your streak is then restored or goes back to zero." },
   { title: "Finish what you start", text: `One Bible plan and one book at a time, at ${LEAST_A_DAY.bible} chapters and ${LEAST_A_DAY.book} pages a day or more. A plan can get more time once.` },
   { title: "Honour God with your money", text: "Write down what comes in. Give at least 10% and save or invest at least 20%. Give and save every week." },
   { title: "You are not alone", text: WHO_CAN_SEE },

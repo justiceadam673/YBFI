@@ -143,6 +143,11 @@ export const cornerEmail = (name: string) => ({
   html: layout("You are approved", `<p>Hello ${esc(name)},</p><p>Your YBFI leaders have approved you for Billionaire's Corner. Open it to read the rules and sign your commitment for the year.</p>${button(`${siteUrl()}/billionaires-corner`, "Open Billionaire's Corner")}`),
 });
 
+export const dayOpenEmail = (name: string, restored: boolean) => ({
+  subject: "Your day is open in Billionaire's Corner",
+  html: layout("Your day is open", `<p>Hello ${esc(name)},</p><p>Your reason has been read. ${restored ? "Your streak is back as it was." : "Your streak starts again from zero."} Your day is open now, and it closes at midnight.</p>${button(`${siteUrl()}/billionaires-corner`, "Start today")}`),
+});
+
 export const accountDeletedEmail = (name: string) => ({
   subject: "Your YBFI account was deleted",
   html: layout("Account deleted", `<p>Hello ${esc(name)},</p><p>Your YBFI account and what you wrote and recorded with it are deleted. This can't be undone. You are welcome to join again at any time.</p>`),

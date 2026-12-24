@@ -17,7 +17,12 @@ export const useRefreshTracker = () => {
 export const useTracker = (initialData: Tracker) => {
   const queryClient = useQueryClient();
   const refresh = useRefreshTracker();
-  const { data: tracker } = useQuery({ queryKey: TRACKER_KEY, queryFn: () => unwrap(api.get<Tracker>("tracker")), initialData });
+  const { data: tracker } = useQuery({
+    queryKey: TRACKER_KEY,
+    queryFn: () => unwrap(api.get<Tracker>("tracker")), initialData,
+    // Opens the day soon after the super admin has decided.
+    refetchInterval: ({ state }) => (Object.values(state.data?.days ?? {}).some((day) => day.verdict === "waiting") ? 30_000 : false),
+  });
 
   const setCount = useMutation({
     // One at a time and in order, so that quick taps can't overtake each other.

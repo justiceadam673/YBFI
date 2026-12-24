@@ -3,6 +3,7 @@ import { requireCornerMember } from "@/server/auth";
 import { isCurrentDay } from "@/server/community";
 import { readBody, route } from "@/server/http";
 import { saveProgress } from "@/server/readingPlans";
+import { requireOpenDay } from "@/server/tracker";
 import { MOST_WORDS } from "@/lib/readingPlans";
 
 const input = z.object({
@@ -14,5 +15,6 @@ const input = z.object({
 export const POST = route<{ id: string }>(async (request, { id }) => {
   const user = await requireCornerMember();
   const { day, position, note } = await readBody(request, input);
+  await requireOpenDay(user.id, day);
   return saveProgress(user.id, id, day, position, note);
 });

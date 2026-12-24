@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import { isHabitDone, type Tracker } from "@/lib/habits";
 
-/** Asked after a missed day. Today's habits open once it is answered. */
+/** Asked after a missed day. The super admin reads the answer before today's habits open. */
 export const MissedDay = ({ tracker, day }: { tracker: Tracker; day: string }) => {
   const refresh = useRefreshTracker();
   const [review, setReview] = useState("");
@@ -27,7 +27,7 @@ export const MissedDay = ({ tracker, day }: { tracker: Tracker; day: string }) =
     <form onSubmit={submit} className="rounded-[2rem] bg-ink p-6 text-white sm:p-10">
       <h2 className="text-3xl font-extrabold leading-tight sm:text-5xl">You missed yesterday.</h2>
       <p className="mt-4 max-w-2xl text-lg leading-relaxed">
-        Not finished: {missed.map((habit) => habit.name.toLowerCase()).join(", ")}. Answer for it, then today opens.
+        Not finished: {missed.map((habit) => habit.name.toLowerCase()).join(", ")}. Write why. Today opens when your reason is approved, and your leader decides whether your streak is restored or goes back to zero.
       </p>
       <label className="mt-8 block max-w-2xl">
         <span className="font-bold text-flame">What got in the way, and what will you do differently today?</span>
@@ -38,7 +38,7 @@ export const MissedDay = ({ tracker, day }: { tracker: Tracker; day: string }) =
         disabled={send.isPending}
         className="mt-6 min-h-14 rounded-full bg-flame px-8 text-lg font-bold text-flame-foreground transition-transform duration-300 hover:scale-105 disabled:opacity-60 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        {send.isPending ? "Saving..." : "Open today"}
+        {send.isPending ? "Sending..." : "Send my reason"}
       </button>
     </form>
   );

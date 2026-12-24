@@ -1,5 +1,6 @@
 import type { DailyStep } from "@/lib/dailyWalk";
 import { addDays, weekStart } from "@/lib/dates";
+import { lastDayOfSeason, seasonOn, type Season } from "@/lib/seasons";
 
 export const HABIT_UNITS = {
   times: { one: "time", many: "times", step: 1 },
@@ -74,6 +75,12 @@ export const PLAN_HABITS = {
 /** What the Daily Walk fills in by itself, for habits counted in times. */
 const WALK_HABITS: Record<string, DailyStep | undefined> = { confession: "confess" };
 
+/**
+ * What the super admin decided about a missed day after reading the reason. The next day stays closed while it is
+ * "waiting". "restored" gives the streak back as it was, and "reset" leaves it at zero.
+ */
+export type Verdict = "waiting" | "restored" | "reset";
+
 export interface TrackerDay {
   /** What the member entered. */
   counts: Record<string, number>;
@@ -85,6 +92,10 @@ export interface TrackerDay {
   money: Record<string, number>;
   /** What the member wrote about this day after missing part of it. */
   review: string | null;
+  /** Missing on days without a reason, and on reasons from before the super admin had to approve them. */
+  verdict?: Verdict | null;
+  /** The day the super admin decided. The member could do nothing on the days in between. */
+  decided_on?: string | null;
   /** The goals as they were on that day, so that a new goal does not change the past. */
   goals: Record<string, Pick<Habit, "unit" | "goal">>;
 }
@@ -106,6 +117,10 @@ export interface Tracker {
   least: LeastGoals;
   /** From this day the habits may be made easier. */
   easier_from: string | null;
+  /** The same for everyone, first to last, with those still to come. */
+  seasons: Season[];
+  /** The season this member launched into last. */
+  launched: string | null;
   days: Record<string, TrackerDay>;
 }
 
@@ -146,18 +161,6 @@ export const isHabitDone = (tracker: Tracker, habit: Habit, day: string) =>
   isPlanDone(tracker, habit, day) ||
   periodCount(tracker, habit, day) >= (habit.every === "day" ? habitOn(tracker, habit, day).goal : habit.goal);
 
-/** Days or weeks in a row, ending now, or one before if this one is not finished yet. */
-export const habitStreak = (tracker: Tracker, habit: Habit, today: string) => {
-  const back = habit.every === "day" ? -1 : -7;
-  let day = isHabitDone(tracker, habit, today) ? today : addDays(today, back);
-  let streak = 0;
-  while (isHabitDone(tracker, habit, day)) {
-    streak += 1;
-    day = addDays(day, back);
-  }
-  return streak;
-};
-
 /** How much of the day's habits were finished, from 0 to 1. Weekly habits are left out. */
 export const dayShare = (tracker: Tracker, day: string) => {
   const daily = tracker.habits.filter((habit) => habit.every === "day");
@@ -167,15 +170,95 @@ export const dayShare = (tracker: Tracker, day: string) => {
 
 const isFullDay = (tracker: Tracker, day: string) => dayShare(tracker, day) === 1;
 
-/** Days in a row with every daily habit finished. One missed day takes it back to nothing. */
-export const fullDays = (tracker: Tracker, today: string) => {
-  let day = isFullDay(tracker, today) ? today : addDays(today, -1);
+const firstDay = (tracker: Tracker) => Object.keys(tracker.days).reduce((first, day) => (day < first ? day : first), "9999");
+
+/** The missed days in a row that end on this one, latest first. A streak that was reset stays reset. */
+export const missedRun = (tracker: Tracker, day: string) => {
+  const season = seasonOn(tracker.seasons, day)?.start_day ?? "";
+  const first = [firstDay(tracker), season].sort()[1];
+  const run: string[] = [];
+  for (let missed = day; missed >= first && !isFullDay(tracker, missed) && (missed === day || tracker.days[missed]?.verdict !== "reset"); missed = addDays(missed, -1)) run.push(missed);
+  return run;
+};
+
+/** Days that neither add to a streak nor break it: those that were restored, and those spent waiting for a decision. */
+const passedDays = (tracker: Tracker, today: string) => {
+  const passed = new Set<string>();
+  for (const [day, { verdict, decided_on }] of Object.entries(tracker.days)) {
+    if (!verdict) continue;
+    if (verdict === "restored") missedRun(tracker, day).forEach((missed) => passed.add(missed));
+    // A new season opens every day that was closed.
+    const last = [lastDayOfSeason(tracker.seasons, day) ?? today, addDays(verdict === "waiting" ? today : decided_on ?? day, -1), addDays(today, -1)].sort()[0];
+    for (let held = addDays(day, 1); held <= last; held = addDays(held, 1)) passed.add(held);
+  }
+  return passed;
+};
+
+const countBack = (tracker: Tracker, today: string, back: number, isDone: (day: string) => boolean) => {
+  const passed = back === -1 ? passedDays(tracker, today) : null;
+  // Nothing is counted from before the season. A week belongs to it when any of its days do.
+  const start = seasonOn(tracker.seasons, today)?.start_day ?? "";
+  const inSeason = (day: string) => (back === -1 ? day : addDays(weekStart(day), 6)) >= start;
+  let day = isDone(today) ? today : addDays(today, back);
   let count = 0;
-  while (isFullDay(tracker, day)) {
-    count += 1;
-    day = addDays(day, -1);
+  while (inSeason(day) && (isDone(day) || passed?.has(day))) {
+    if (isDone(day)) count += 1;
+    day = addDays(day, back);
   }
   return count;
+};
+
+/** Days or weeks in a row, ending now, or one before if this one is not finished yet. */
+export const habitStreak = (tracker: Tracker, habit: Habit, today: string) =>
+  countBack(tracker, today, habit.every === "day" ? -1 : -7, (day) => isHabitDone(tracker, habit, day));
+
+/** Days in a row with every daily habit finished. One missed day takes it back to nothing, unless the super admin restores it. */
+export const fullDays = (tracker: Tracker, today: string) => countBack(tracker, today, -1, (day) => isFullDay(tracker, day));
+
+/** What the streak would be with this missed day restored. For a season that is over, what it would have been at its end. */
+export const restoredDays = (tracker: Tracker, day: string, today: string) =>
+  fullDays(
+    { ...tracker, days: { ...tracker.days, [day]: { ...tracker.days[day], verdict: "restored", decided_on: tracker.days[day]?.decided_on ?? today } } },
+    [lastDayOfSeason(tracker.seasons, day) ?? today, today].sort()[0],
+  );
+
+export interface SeasonResult {
+  id: string;
+  name: string;
+  from: string;
+  to: string;
+  /** Every day with all daily habits finished, in a row or not. */
+  full: number;
+  /** The longest streak. */
+  best: number;
+}
+
+/** What a member did in the seasons that are over, latest first. What came before the first season counts as one too. */
+export const pastSeasons = (tracker: Tracker, today: string): SeasonResult[] => {
+  const started = tracker.seasons.filter((season) => season.start_day <= today);
+  if (started.length === 0) return [];
+  const used = Object.keys(tracker.days).filter((day) => [tracker.days[day].counts, tracker.days[day].plans].some((record) => Object.keys(record).length > 0)).sort();
+  const passed = passedDays(tracker, today);
+  const spans = [{ id: "before", name: `Before ${started[0].name}`, start_day: used[0] ?? today }, ...started];
+  return spans.slice(0, -1).flatMap(({ id, name, start_day: from }, index) => {
+    const to = addDays(spans[index + 1].start_day, -1);
+    if (!used.some((day) => day >= from && day <= to)) return [];
+    let [full, streak, best] = [0, 0, 0];
+    for (let day = from; day <= to; day = addDays(day, 1)) {
+      if (isFullDay(tracker, day)) {
+        full += 1;
+        streak += 1;
+        best = Math.max(best, streak);
+      } else if (!passed.has(day)) streak = 0;
+    }
+    return [{ id, name, from, to, full, best }];
+  }).reverse();
+};
+
+/** The season that began since this member signed, until they launch into it. */
+export const seasonToLaunch = (tracker: Tracker, today: string) => {
+  const season = seasonOn(tracker.seasons, today);
+  return season && tracker.commitment && tracker.commitment.signed_day < season.start_day && tracker.launched !== season.id ? season : null;
 };
 
 export const RANKS = [
@@ -193,12 +276,21 @@ export const rankAt = (days: number) => {
   return { rank: RANKS[index], next: RANKS[index + 1] ?? null };
 };
 
-/** Yesterday, when it was missed and the member has not yet written why. Today opens after that. */
+/** The missed day whose reason the super admin has not decided on yet. Today stays closed until then, or until a new season. */
+export const waitingDay = (tracker: Tracker, today: string) =>
+  Object.keys(tracker.days).filter((day) => day < today && day >= (seasonOn(tracker.seasons, today)?.start_day ?? "") && tracker.days[day].verdict === "waiting").sort()[0] ?? null;
+
+/** Yesterday, when it was missed and the member has not yet written why. Nobody answers for a day spent waiting. */
 export const dayToAnswerFor = (tracker: Tracker, today: string) => {
   const yesterday = addDays(today, -1);
+  if (yesterday < (seasonOn(tracker.seasons, today)?.start_day ?? "")) return null;
+  if (waitingDay(tracker, today) || passedDays(tracker, today).has(yesterday)) return null;
   const isOwed = tracker.commitment && yesterday >= tracker.commitment.signed_day && !isFullDay(tracker, yesterday) && !tracker.days[yesterday]?.review;
   return isOwed ? yesterday : null;
 };
+
+/** Nothing can be done today before a missed day is answered for and decided on. */
+export const isClosed = (tracker: Tracker, today: string) => waitingDay(tracker, today) !== null || dayToAnswerFor(tracker, today) !== null;
 
 export const isCommitted = (tracker: Tracker, today: string) =>
   tracker.commitment !== null && addDays(tracker.commitment.signed_day, COMMITMENT_DAYS) > today;
