@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BookOpen, BookPlus, NotebookPen, Pencil, Plus, SlidersHorizontal, Trash2, UserMinus } from "lucide-react";
 import { toast } from "sonner";
+import { PersonReport } from "@/components/corner/PersonReport";
 import { DecideDay } from "@/components/corner/DecideDay";
 import { StreakButtons } from "@/components/corner/Streaks";
 import { CornerFrame } from "@/components/corner/CornerFrame";
@@ -185,6 +186,12 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
           )}
         </div>
       </section>
+
+      {commitment && (
+        <div className="mt-16">
+          <PersonReport tracker={tracker} today={today} name={person.name} />
+        </div>
+      )}
 
       <div className="mt-16 grid gap-14 lg:grid-cols-2 lg:gap-20">
         <section aria-labelledby="member-weeks">

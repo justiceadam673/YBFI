@@ -95,6 +95,8 @@ export interface TrackerDay {
   walk: DailyStep[];
   /** Gifts and savings written in the money record. */
   money: Record<string, number>;
+  /** The hour in Nigeria, from 0 to 23, at which each habit was last recorded that day. Older days have none. */
+  hours?: Record<string, number>;
   /** What the member wrote about this day after missing part of it. */
   review: string | null;
   /** Missing on days without a reason, and on the oldest reasons. */

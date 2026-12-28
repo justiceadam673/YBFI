@@ -6,7 +6,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { TransitionLink } from "@/components/site/PageTransition";
 import { useAuth } from "@/hooks/useAuth";
 import { useCornerMessages } from "@/hooks/useCornerMessages";
-import { cornerLinks, cornerMembersLink, cornerMessagesLink } from "@/lib/navigation";
+import { cornerLinks, cornerMembersLink, cornerMessagesLink, cornerReportsLink } from "@/lib/navigation";
 
 interface CornerFrameProps {
   title: string;
@@ -20,7 +20,7 @@ export const CornerFrame = ({ title, intro, actions, children }: CornerFrameProp
   const pathname = usePathname();
   const { cornerRole } = useAuth();
   const unread = useCornerMessages().data?.received.filter((message) => !message.read).length ?? 0;
-  const pages = cornerRole ? [...cornerLinks, cornerMembersLink] : cornerLinks;
+  const pages = cornerRole ? [...cornerLinks, cornerReportsLink, cornerMembersLink] : cornerLinks;
   const isCurrent = (path: string) => pathname === path || (path !== cornerLinks[0].path && pathname.startsWith(`${path}/`));
   const links = useRef<HTMLElement>(null);
   // On a phone the links don't all fit, so bring the current one into view.

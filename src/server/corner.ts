@@ -12,6 +12,7 @@ import { roundOn, type ChallengeProgress } from "@/lib/challenges";
 import type { CornerOverview, CornerPerson, CornerRole, LostStreak, MemberRecord, StreakChange } from "@/lib/corner";
 import { addDays } from "@/lib/dates";
 import { dayShare, dayToAnswerFor, fullDays, isCommitted, streakBefore, type Tracker } from "@/lib/habits";
+import { habitSpans, studyPattern, type ReportLine } from "@/lib/patterns";
 import { isActive, type ReadingPlan } from "@/lib/readingPlans";
 
 const toPerson = (account: Doc, role: CornerRole): CornerPerson => ({
@@ -84,6 +85,24 @@ export const getOverview = async (reader: CurrentUser, today: string): Promise<C
   });
   return { requests, members, seasons, challenges: progress, admins: admins?.map((account) => toPerson(account, role)) ?? null };
 };
+
+/** What everyone did from one day to another, and what each of them struggles with. It holds no reasons or notes. */
+export const getReport = async (from: string, to: string, today: string): Promise<ReportLine[]> =>
+  Promise.all(
+    (await cornerAccounts()).map(async (account) => {
+      const tracker = await getTracker(account._id);
+      const { suggestions, habits } = studyPattern(tracker, today);
+      const struggling = new Set(habits.filter(({ struggle }) => struggle).map(({ habit }) => habit.key));
+      const { id, name, photo } = toPerson(account, "admin");
+      return {
+        id, name, photo,
+        signed: isCommitted(tracker, today),
+        full_days: fullDays(tracker, today),
+        spans: habitSpans(tracker, from, to, today),
+        struggles: suggestions.filter(({ key }) => struggling.has(key)).map((item) => item.name),
+      };
+    }),
+  );
 
 /** What members write as a reason is for the super admin only. */
 const withoutReasons = (tracker: Tracker): Tracker => ({

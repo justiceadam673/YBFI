@@ -5,6 +5,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { CommitmentForm } from "@/components/corner/CommitmentForm";
 import { CornerFrame } from "@/components/corner/CornerFrame";
+import { DayPattern } from "@/components/corner/DayPattern";
 import { MissedDay } from "@/components/corner/MissedDay";
 import { TodaysChallenges } from "@/components/corner/TodaysChallenges";
 import { NewMessages } from "@/components/corner/NewMessages";
@@ -28,6 +29,7 @@ import {
   type Habit, type Tracker,
 } from "@/lib/habits";
 import { nextSeason, seasonOn } from "@/lib/seasons";
+import { studyPattern } from "@/lib/patterns";
 import { describeReading, hasOwnPlan, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 
 interface BillionairesCornerProps {
@@ -164,6 +166,16 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
                 </p>
               )}
             </div>
+          </section>
+
+          <section aria-labelledby="todays-pattern" className="my-14">
+            <h2 id="todays-pattern" className="text-3xl font-extrabold sm:text-4xl">
+              Your pattern for today
+            </h2>
+            <p className="mb-6 mt-2 text-lg text-muted-foreground">
+              It is made from what you record. {link("/billionaires-corner/progress", "My progress", "See why, and your progress")}
+            </p>
+            <DayPattern report={studyPattern(tracker, today)} tracker={tracker} today={today} />
           </section>
 
       <TodaysChallenges plans={plans} today={today} />
