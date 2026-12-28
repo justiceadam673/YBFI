@@ -655,7 +655,28 @@ test("only the super admin sees reasons, and only the Corner's admins correct a 
   const help = (values, expected) => ada.json("PATCH", path, values, expected);
   await help({ action: "day", day: inDays(-1), counts: { prayer: 12 }, review: "" }, 403);
   await help({ action: "commitment", name: "Ben", why: "Mine", goal_usd: 1 }, 403);
-  // Only the super admin gives a streak back, and they can change their mind.
+  // Every admin of the Corner restores and resets streaks, but nobody else does, and never their own or the super admin's.
+  for (const [who, status] of [[visitor, 401], [ben, 403], [admin, 403]]) {
+    await who.json("POST", "corner/streaks", { today: day, change: "reset" }, status);
+    await who.json("PATCH", path, { action: "streak", today: day, change: "reset" }, status);
+  }
+  await ada.json("POST", "corner/streaks", { today: inDays(-5), change: "reset" }, 400);
+  await ada.json("POST", "corner/streaks", { today: day, change: "erase" }, 400);
+  const full = { bible: 3, prayer: 35, confession: 7, books: 15, building: 65 };
+  const benNow = async () => (await ada.json("GET", list)).members.find((member) => member.id === benId);
+  await help({ action: "day", day, counts: { ...full, bible: 8 } });
+  assert.deepEqual([(await benNow()).full_days, (await benNow()).lost], [1, null]);
+  assert.equal((await ada.json("POST", "corner/streaks", { today: day, change: "reset" })).people, 1);
+  assert.deepEqual([(await benNow()).full_days, (await benNow()).lost], [0, { streak: 1, day: null, reason: null }]);
+  await help({ action: "streak", today: day, change: "restore" });
+  assert.equal((await benNow()).full_days, 1);
+  await help({ action: "streak", today: day, change: "reset" });
+  assert.equal((await ada.json("POST", "corner/streaks", { today: day, change: "restore" })).people, 1);
+  assert.equal((await ada.json("POST", "corner/streaks", { today: day, change: "restore" })).people, 0);
+  assert.equal((await benNow()).full_days, 1);
+  await ada.json("PATCH", `corner/members/${me.user.id}`, { action: "streak", today: day, change: "reset" }, 403);
+  await help({ action: "day", day, counts: { prayer: 30 } });
+  // Only the super admin decides on one missed day beside its reason, and they can change their mind.
   const decide = { action: "decide", day: inDays(-1), verdict: "restored" };
   await help(decide, 403);
   const decided = (await boss.json("PATCH", path, decide)).tracker.days[inDays(-1)];

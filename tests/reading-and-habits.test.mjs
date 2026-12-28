@@ -9,7 +9,7 @@ registerHooks({
 const { describeReading, finishDay, finishesToday, longestPlan, planChapters, planDays, planStatus } = await import("../src/lib/readingPlans.ts");
 const { lastDay, roundOn } = await import("../src/lib/challenges.ts");
 const { addDays, daysBetween, weekStart } = await import("../src/lib/dates.ts");
-const { autoCount, clearedDays, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isEasier, isHabitDone, missedRun, MORE_HABITS, pastSeasons, rankAt, restoredDays, seasonToLaunch, STREAKS_FROM, withCore } = await import("../src/lib/habits.ts");
+const { autoCount, clearedDays, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isEasier, isHabitDone, missedRun, MORE_HABITS, pastSeasons, rankAt, restoredDays, resetFrom, seasonToLaunch, streakBefore, STREAKS_FROM, withCore } = await import("../src/lib/habits.ts");
 
 const START = "2027-01-01";
 const bible = (scope, end, extra = {}) => ({
@@ -192,6 +192,31 @@ test("a missed day takes the streak to zero, and the reason opens the next one",
   const away = { ...tracker, days: { "2026-12-28": full(), "2026-12-31": missed("restored") } };
   assert.deepEqual([missedRun(away, "2026-12-31").length, fullDays(away, START)], [3, 1]);
   assert.equal(fullDays(on({ "2026-12-31": missed("reset"), [START]: missed("restored") }), "2027-01-02"), 0);
+});
+
+test("a leader can restore the last streak or reset it", () => {
+  const full = () => day({ bible: 3, prayer: 30, confession: 2, books: 10, building: 60 });
+  const reset = () => ({ ...day({ bible: 3 }), review: "I slept too late", verdict: "reset" });
+  const of = (days, extra = {}) => ({ commitment: { signed_day: "2027-01-01" }, habits: CORE_HABITS, days: Object.fromEntries(days.map((item, index) => [addDays(START, index), item])), ...extra });
+
+  // Three full days, one missed, and one full day since.
+  const missed = of([full(), full(), full(), reset(), full()]);
+  assert.deepEqual([fullDays(missed, "2027-01-06"), streakBefore(missed, "2027-01-06")], [1, { streak: 4, days: ["2027-01-04"], resets: [] }]);
+  // Several missed days in a row come back together, but not a streak lost longer ago.
+  assert.deepEqual(streakBefore(of([full(), reset(), full(), full(), reset(), reset()]), "2027-01-07"), { streak: 2, days: ["2027-01-06", "2027-01-05"], resets: [] });
+  // Yesterday was missed and nothing is written yet, or there was no streak.
+  assert.equal(streakBefore(of([full(), full()]), "2027-01-04"), null);
+  assert.equal(streakBefore(of([reset()]), "2027-01-02"), null);
+  assert.equal(streakBefore(of([full(), full()]), "2027-01-03"), null);
+
+  // A leader's reset leaves zero even when today is finished, and undoing it brings back that streak only.
+  const days = [full(), reset(), full(), full()];
+  assert.deepEqual([resetFrom(of(days), "2027-01-04"), resetFrom(of(days), "2027-01-05")], ["2027-01-05", "2027-01-05"]);
+  const zero = of(days, { streak_resets: ["2027-01-05"] });
+  assert.deepEqual([fullDays(zero, "2027-01-04"), fullDays(zero, "2027-01-05"), habitStreak(zero, prayer, "2027-01-05")], [0, 0, 0]);
+  assert.deepEqual(streakBefore(zero, "2027-01-05"), { streak: 2, days: [], resets: [] });
+  const twice = of([full(), full(), full()], { streak_resets: ["2027-01-02", "2027-01-04"] });
+  assert.deepEqual(streakBefore(twice, "2027-01-04"), { streak: 2, days: [], resets: ["2027-01-02"] });
 });
 
 test("everyone's streak started again on the day the super admin chose", () => {

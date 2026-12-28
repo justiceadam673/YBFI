@@ -6,12 +6,12 @@ import { HttpError } from "@/server/http";
 import { listReports } from "@/server/manual";
 import { listPlans } from "@/server/readingPlans";
 import { listSeasons } from "@/server/seasons";
-import { getTracker } from "@/server/tracker";
+import { changeStreak, getTracker } from "@/server/tracker";
 import { getWealth } from "@/server/wealth";
 import { roundOn, type ChallengeProgress } from "@/lib/challenges";
-import type { CornerOverview, CornerPerson, CornerRole, MemberRecord } from "@/lib/corner";
+import type { CornerOverview, CornerPerson, CornerRole, LostStreak, MemberRecord, StreakChange } from "@/lib/corner";
 import { addDays } from "@/lib/dates";
-import { dayShare, dayToAnswerFor, fullDays, isCommitted, type Tracker } from "@/lib/habits";
+import { dayShare, dayToAnswerFor, fullDays, isCommitted, streakBefore, type Tracker } from "@/lib/habits";
 import { isActive, type ReadingPlan } from "@/lib/readingPlans";
 
 const toPerson = (account: Doc, role: CornerRole): CornerPerson => ({
@@ -21,12 +21,29 @@ const toPerson = (account: Doc, role: CornerRole): CornerPerson => ({
   email: role === "super" ? account.email ?? null : null,
 });
 
+const findLost = (tracker: Tracker, role: CornerRole, today: string): LostStreak | null => {
+  const before = streakBefore(tracker, today);
+  if (!before) return null;
+  const day = before.days[0] ?? null;
+  return { streak: before.streak, day, reason: day && role === "super" ? tracker.days[day].review : null };
+};
+
 const cornerAccounts = async () =>
   (await (await col("users")).find({ $or: [{ corner_access: "approved" }, { corner_admin: true }, ...superAdminFilter()] }).toArray()).filter(inCorner);
 
 export const listCornerIds = async () => (await cornerAccounts()).map((account) => account._id);
 
-export const getOverview = async (role: CornerRole, today: string): Promise<CornerOverview> => {
+/** Strict rules need someone else to bend them, so an admin can't correct their own record. */
+const canEdit = (reader: CurrentUser, account: Doc) => reader.corner_role === "super" || (account._id !== reader.id && !isSuperAdmin(account));
+
+/** Restores or resets the streak of everyone whose record the reader may change. Answers how many changed. */
+export const changeStreaks = async (reader: CurrentUser, today: string, change: StreakChange) => {
+  const accounts = (await cornerAccounts()).filter((account) => canEdit(reader, account));
+  return (await Promise.all(accounts.map((account) => changeStreak(account._id, today, change)))).filter(Boolean).length;
+};
+
+export const getOverview = async (reader: CurrentUser, today: string): Promise<CornerOverview> => {
+  const role: CornerRole = reader.corner_role === "super" ? "super" : "admin";
   const users = await col("users");
   const [accounts, asked, admins, seasons, challenges] = await Promise.all([
     cornerAccounts(),
@@ -46,6 +63,7 @@ export const getOverview = async (role: CornerRole, today: string): Promise<Corn
         full_days: fullDays(tracker, today),
         week: Array.from({ length: 7 }, (_, index) => dayShare(tracker, addDays(today, index - 6))),
         owes_reason: dayToAnswerFor(tracker, today) !== null,
+        lost: canEdit(reader, account) ? findLost(tracker, role, today) : null,
         plans: plans.filter(isActive).map(({ title, position, total }) => ({ title, percent: Math.floor((position / total) * 100) })),
       };
     }),
@@ -74,9 +92,6 @@ const withoutReasons = (tracker: Tracker): Tracker => ({
   days: Object.fromEntries(Object.entries(tracker.days).map(([day, record]) => [day, { ...record, review: null }])),
 });
 const withoutPlanReasons = ({ extend_reason: _, ...plan }: ReadingPlan): ReadingPlan => ({ ...plan, stop_reason: null });
-
-/** Strict rules need someone else to bend them, so an admin can't correct their own record. */
-const canEdit = (reader: CurrentUser, account: Doc) => reader.corner_role === "super" || (account._id !== reader.id && !isSuperAdmin(account));
 
 export const getMemberRecord = async (reader: CurrentUser, id: string): Promise<MemberRecord> => {
   const account = await (await col("users")).findOne({ _id: id });

@@ -126,6 +126,8 @@ export interface Tracker {
   seasons: Season[];
   /** The season this member launched into last. */
   launched: string | null;
+  /** The days from which a leader made the streak start again, first to last. */
+  streak_resets?: string[];
   days: Record<string, TrackerDay>;
 }
 
@@ -202,14 +204,18 @@ const passedDays = (tracker: Tracker, today: string, among: readonly Decision[] 
 /** Days that are no longer shown as missed. */
 export const clearedDays = (tracker: Tracker, today: string) => passedDays(tracker, today, ["cleared"]);
 
+/** Nothing before this day counts towards a streak. */
+const streakFloor = (tracker: Tracker, today: string) =>
+  [seasonOn(tracker.seasons, today)?.start_day ?? "", tracker.streak_resets?.at(-1) ?? "", STREAKS_FROM].sort()[2];
+
 const countBack = (tracker: Tracker, today: string, back: number, isDone: (day: string) => boolean) => {
   const passed = back === -1 ? passedDays(tracker, today) : null;
-  // Nothing is counted from before the season. A week belongs to it when any of its days do.
-  const start = [seasonOn(tracker.seasons, today)?.start_day ?? "", STREAKS_FROM].sort()[1];
-  const inSeason = (day: string) => (back === -1 ? day : addDays(weekStart(day), 6)) >= start;
+  const start = streakFloor(tracker, today);
+  // A week counts when any of its days do.
+  const counts = (day: string) => (back === -1 ? day : addDays(weekStart(day), 6)) >= start;
   let day = isDone(today) ? today : addDays(today, back);
   let count = 0;
-  while (inSeason(day) && (isDone(day) || passed?.has(day))) {
+  while (counts(day) && (isDone(day) || passed?.has(day))) {
     if (isDone(day)) count += 1;
     day = addDays(day, back);
   }
@@ -229,6 +235,42 @@ export const restoredDays = (tracker: Tracker, day: string, today: string) =>
     { ...tracker, days: { ...tracker.days, [day]: { ...tracker.days[day], verdict: "restored" } } },
     [lastDayOfSeason(tracker.seasons, day) ?? today, today].sort()[0],
   );
+
+/** The missed days that keep a streak from going further back: the latest ones in a row whose reason took it to zero. */
+const daysThatReset = (tracker: Tracker, today: string) => {
+  const first = streakFloor(tracker, today);
+  const passed = passedDays(tracker, today);
+  let day = addDays(today, -1);
+  while (day >= first && (isFullDay(tracker, day) || passed.has(day))) day = addDays(day, -1);
+  const found: string[] = [];
+  for (; day >= first && !isFullDay(tracker, day); day = addDays(day, -1)) if (tracker.days[day]?.verdict === "reset") found.push(day);
+  return found;
+};
+
+export interface StreakBefore {
+  /** The streak they get back, with any full days since. */
+  streak: number;
+  /** The missed days to restore, latest first. */
+  days: string[];
+  resets: string[];
+}
+
+/** How to undo the last reset, whether a missed day or a leader did it. Null when no streak would come back. */
+export const streakBefore = (tracker: Tracker, today: string): StreakBefore | null => {
+  const resets = tracker.streak_resets ?? [];
+  const now = fullDays(tracker, today);
+  const attempt = (left: string[], withDays: boolean): StreakBefore => {
+    const undone = { ...tracker, streak_resets: left };
+    const days = withDays ? daysThatReset(undone, today) : [];
+    const restored = Object.fromEntries(days.map((day) => [day, { ...tracker.days[day], verdict: "restored" as const }]));
+    return { streak: fullDays({ ...undone, days: { ...tracker.days, ...restored } }, today), days, resets: left };
+  };
+  const earlier = resets.slice(0, -1);
+  return [attempt(resets, true), attempt(earlier, false), attempt(earlier, true)].find(({ streak }) => streak > now) ?? null;
+};
+
+/** The day a streak counts from when a leader resets it today. A day that is already full does not count again. */
+export const resetFrom = (tracker: Tracker, today: string) => (isFullDay(tracker, today) ? addDays(today, 1) : today);
 
 export interface SeasonResult {
   id: string;

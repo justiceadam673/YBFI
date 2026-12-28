@@ -9,6 +9,7 @@ import { Challenges } from "@/components/corner/Challenges";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { WriteMessage } from "@/components/corner/WriteMessage";
 import { Seasons } from "@/components/corner/Seasons";
+import { Streaks } from "@/components/corner/Streaks";
 import { CountFilters } from "@/components/site/AdminPage";
 import { Flame } from "@/components/site/Flame";
 import { TransitionLink } from "@/components/site/PageTransition";
@@ -133,7 +134,7 @@ const Admins = ({ admins }: { admins: CornerPerson[] }) => {
           <h2 id="corner-admins" className="text-3xl font-extrabold sm:text-4xl">
             Admins of the Corner
           </h2>
-          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every billionaire's habits, reading plans and money. They don't see reasons or notes, only you can restore a streak, and they can't correct their own record. They can also send messages and set reading challenges.</p>
+          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every billionaire's habits, reading plans and money. They can restore and reset streaks, send messages and set reading challenges. They don't see reasons or notes, and they can't correct their own record.</p>
         </div>
         <Button size="lg" onClick={() => setAdding(true)}>
           <UserPlus /> Add an admin
@@ -271,6 +272,7 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
         <p className="text-lg text-muted-foreground">Loading billionaires...</p>
       ) : (
         <>
+          <Streaks members={data.members} role={role} today={today} />
           {data.requests.length > 0 && <Requests requests={data.requests} />}
           <CountFilters
             label="Show billionaires"
