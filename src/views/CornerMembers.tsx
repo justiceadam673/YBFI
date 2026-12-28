@@ -6,7 +6,6 @@ import { Check, ChevronRight, Search, UserPlus, X } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { Challenges } from "@/components/corner/Challenges";
-import { DecideDay } from "@/components/corner/DecideDay";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { WriteMessage } from "@/components/corner/WriteMessage";
 import { Seasons } from "@/components/corner/Seasons";
@@ -67,7 +66,7 @@ const MemberCard = ({ member }: { member: CornerMember }) => {
           <span className="text-sm text-muted-foreground">of today</span>
         </span>
       </span>
-      {(member.plans.length > 0 || member.owes_reason || member.waiting || !member.signed) && (
+      {(member.plans.length > 0 || member.owes_reason || !member.signed) && (
         <span className="block space-y-1 text-sm">
           {member.plans.map((plan) => (
             <span key={plan.title} className="block [overflow-wrap:anywhere]">
@@ -75,7 +74,6 @@ const MemberCard = ({ member }: { member: CornerMember }) => {
             </span>
           ))}
           {!member.signed && <span className="block font-bold">Has not signed for this year</span>}
-          {member.waiting && <span className="block font-bold">Waiting for the super admin to read their reason</span>}
           {member.owes_reason && <span className="block font-bold">Missed yesterday and has not said why</span>}
         </span>
       )}
@@ -135,7 +133,7 @@ const Admins = ({ admins }: { admins: CornerPerson[] }) => {
           <h2 id="corner-admins" className="text-3xl font-extrabold sm:text-4xl">
             Admins of the Corner
           </h2>
-          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every billionaire's habits, reading plans and money. They don't see reasons or notes, only you decide on missed days, and they can't correct their own record. They can also send messages and set reading challenges.</p>
+          <p className="mt-2 max-w-2xl text-lg text-muted-foreground">They see and correct every billionaire's habits, reading plans and money. They don't see reasons or notes, only you can restore a streak, and they can't correct their own record. They can also send messages and set reading challenges.</p>
         </div>
         <Button size="lg" onClick={() => setAdding(true)}>
           <UserPlus /> Add an admin
@@ -237,35 +235,6 @@ const AddMember = ({ members }: { members: CornerPerson[] }) => {
   );
 };
 
-/** Reasons for missed days that the super admin has not decided on. Each of these members waits. */
-const Reasons = ({ members, today }: { members: CornerMember[]; today: string }) => (
-  <section aria-labelledby="corner-reasons" className="mb-14 rounded-[2rem] bg-ink p-6 text-white sm:p-10">
-    <h2 id="corner-reasons" className="text-3xl font-extrabold sm:text-4xl">
-      {members.length} {members.length === 1 ? "billionaire waits" : "billionaires wait"} for your answer
-    </h2>
-    <p className="mt-2 max-w-2xl text-lg">They missed a day and wrote why. Their next day opens when you decide.</p>
-    <p className="mt-3 max-w-2xl">Restore everything keeps what they recorded, shows the day as restored and gives the streak back. The day itself adds 0. Restore only the streak gives the streak back, but the day stays missed.</p>
-    <ul className="mt-6 divide-y divide-white/25 border-y border-white/25">
-      {members.map(({ id, name, photo, waiting }) => (
-        <li key={id} className="grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div className="flex min-w-0 items-start gap-4">
-            <PersonPhoto name={name} photo={photo} className="bg-sky text-sky-foreground" />
-            <div className="min-w-0">
-              <p className="text-xl font-bold [overflow-wrap:anywhere]">{name}</p>
-              <p>
-                Missed {formatDay(waiting!.day)}
-                {waiting!.missed > 1 && ` and the ${waiting!.missed === 2 ? "day" : `${waiting!.missed - 1} days`} before`}
-              </p>
-              <p className="mt-3 whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere]">“{waiting!.reason}”</p>
-            </div>
-          </div>
-          <DecideDay member={{ id, name }} day={waiting!.day} today={today} streak={waiting!.streak} />
-        </li>
-      ))}
-    </ul>
-  </section>
-);
-
 const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRole }) => {
   const today = useToday(serverDay);
   const [filter, setFilter] = useState<Filter>("all");
@@ -278,7 +247,6 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
   const found = (data?.members ?? [])
     .filter((member) => matches(search.trim().toLowerCase(), member.name, member.email))
     .sort((a, b) => b.full_days - a.full_days || a.name.localeCompare(b.name));
-  const waiting = (data?.members ?? []).filter((member) => member.waiting).sort((a, b) => a.waiting!.day.localeCompare(b.waiting!.day));
   const lists: Record<Filter, CornerMember[]> = {
     all: found,
     full: found.filter((member) => member.week[member.week.length - 1] === 1),
@@ -303,7 +271,6 @@ const CornerMembers = ({ serverDay, role }: { serverDay: string; role: CornerRol
         <p className="text-lg text-muted-foreground">Loading billionaires...</p>
       ) : (
         <>
-          {role === "super" && waiting.length > 0 && <Reasons members={waiting} today={today} />}
           {data.requests.length > 0 && <Requests requests={data.requests} />}
           <CountFilters
             label="Show billionaires"

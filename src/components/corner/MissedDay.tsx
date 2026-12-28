@@ -9,14 +9,17 @@ import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import { isHabitDone, type Tracker } from "@/lib/habits";
 
-/** Asked after a missed day. The super admin reads the answer before today's habits open. */
+/** Asked after a missed day. Today's habits open as soon as it is answered. */
 export const MissedDay = ({ tracker, day }: { tracker: Tracker; day: string }) => {
   const refresh = useRefreshTracker();
   const [review, setReview] = useState("");
   const missed = tracker.habits.filter((habit) => habit.every === "day" && !isHabitDone(tracker, habit, day));
   const send = useMutation({
     mutationFn: () => unwrap(api.post("tracker/review", { day, review })),
-    onSuccess: refresh,
+    onSuccess: async () => {
+      await refresh();
+      toast.success("Your day is open. Start again from today.");
+    },
     onError: (error) => toast.error(error.message),
   });
   const submit = (event: FormEvent) => {
@@ -27,7 +30,7 @@ export const MissedDay = ({ tracker, day }: { tracker: Tracker; day: string }) =
     <form onSubmit={submit} className="rounded-[2rem] bg-ink p-6 text-white sm:p-10">
       <h2 className="text-3xl font-extrabold leading-tight sm:text-5xl">You missed yesterday.</h2>
       <p className="mt-4 max-w-2xl text-lg leading-relaxed">
-        Not finished: {missed.map((habit) => habit.name.toLowerCase()).join(", ")}. Write why. Today opens when your reason is approved, and your leader decides whether your streak is restored or goes back to zero.
+        Not finished: {missed.map((habit) => habit.name.toLowerCase()).join(", ")}. Your streak is back to zero. Write why, and today opens at once.
       </p>
       <label className="mt-8 block max-w-2xl">
         <span className="font-bold text-flame">What got in the way, and what will you do differently today?</span>

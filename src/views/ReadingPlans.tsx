@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BookOpen, BookPlus } from "lucide-react";
-import { ClosedDay } from "@/components/corner/ClosedDay";
+import { MissedDay } from "@/components/corner/MissedDay";
 import { CommitmentForm } from "@/components/corner/CommitmentForm";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { ChangePlan } from "@/components/plans/ChangePlan";
@@ -20,7 +20,7 @@ import { useToday } from "@/hooks/useToday";
 import { useTracker } from "@/hooks/useTracker";
 import type { SuggestedBook } from "@/data/suggestedBooks";
 import { formatDay } from "@/lib/dates";
-import { isClosed, isCommitted, type Tracker } from "@/lib/habits";
+import { dayToAnswerFor, isCommitted, type Tracker } from "@/lib/habits";
 import { finishesToday, hasOwnPlan, isActive, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 
 type OpenDialog =
@@ -77,12 +77,12 @@ const ReadingPlans = ({ serverDay, tracker: initialTracker, plans: initialPlans,
   const { tracker } = useTracker(initialTracker);
   const plans = useReadingPlans(initialPlans);
   const committed = isCommitted(tracker, today);
-  const closed = isClosed(tracker, today);
+  const missed = dayToAnswerFor(tracker, today);
   const active = plans.filter(isActive).sort((a, b) => Number(!a.challenge_id) - Number(!b.challenge_id) || a.kind.localeCompare(b.kind));
   const finished = plans.filter((plan) => plan.position >= plan.total);
   const stopped = plans.filter((plan) => plan.stopped_at);
   const has = (kind: PlanKind) => hasOwnPlan(plans, kind);
-  const [dialog, setDialog] = useState<OpenDialog | null>(() => (book && committed && !closed && !has("book") ? { kind: "new", plan: "book", book } : null));
+  const [dialog, setDialog] = useState<OpenDialog | null>(() => (book && committed && !missed && !has("book") ? { kind: "new", plan: "book", book } : null));
   const plan = dialog && dialog.kind !== "new" ? plans.find((item) => item.id === dialog.id) : undefined;
 
   return (
@@ -90,7 +90,7 @@ const ReadingPlans = ({ serverDay, tracker: initialTracker, plans: initialPlans,
       title="Reading plans"
       intro="Leaders are readers. One Bible plan and one book at a time, with the challenges your leaders set, every day, to the end."
       actions={
-        committed && !closed && (!has("bible") || !has("book")) && (
+        committed && !missed && (!has("bible") || !has("book")) && (
           <div className="flex flex-wrap gap-3">
             {!has("bible") && (
               <Button size="lg" className="bg-flame text-flame-foreground hover:bg-flame" onClick={() => setDialog({ kind: "new", plan: "bible" })}>
@@ -108,8 +108,8 @@ const ReadingPlans = ({ serverDay, tracker: initialTracker, plans: initialPlans,
     >
       {!committed ? (
         <CommitmentForm today={today} />
-      ) : closed ? (
-        <ClosedDay tracker={tracker} today={today} />
+      ) : missed ? (
+        <MissedDay tracker={tracker} day={missed} />
       ) : (
         <>
           {book && active.some((item) => item.kind === "book" && item.title !== book.title) && <p className="mb-6 rounded-2xl bg-sky p-5 text-lg font-semibold text-sky-foreground">Finish the book you are reading first. Then start {book.title}.</p>}

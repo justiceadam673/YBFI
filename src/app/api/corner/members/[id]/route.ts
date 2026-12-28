@@ -1,10 +1,8 @@
-import { after } from "next/server";
 import { z } from "zod";
 import { requireCornerAdmin } from "@/server/auth";
 import { isCurrentDay } from "@/server/community";
 import { getMemberRecord } from "@/server/corner";
 import { habitKey, habits, moneyInput, planInput, readAt } from "@/server/cornerInput";
-import { dayOpenEmail, emailConfigured, sendEmail } from "@/server/email";
 import { HttpError, readBody, route } from "@/server/http";
 import { addPlan, correctPlan, deletePlan } from "@/server/readingPlans";
 import { fields } from "@/server/resources";
@@ -24,7 +22,7 @@ const input = z.discriminatedUnion("action", [
     /** Left out by admins who can't see it. */
     review: z.string().trim().max(1000).optional(),
   }),
-  z.object({ action: z.literal("decide"), day: z.string().refine(isDay), today, verdict: z.enum(DECISIONS) }),
+  z.object({ action: z.literal("decide"), day: z.string().refine(isDay), verdict: z.enum(DECISIONS) }),
   z.object({ action: z.literal("habits"), today, habits }),
   z.object({
     action: z.literal("commitment"),
@@ -54,7 +52,7 @@ const input = z.discriminatedUnion("action", [
 const change = (member: string, body: z.output<typeof input>): Promise<unknown> => {
   switch (body.action) {
     case "day": return correctDay(member, body.day, body.counts, body.review);
-    case "decide": return decideDay(member, body.day, body.today, body.verdict);
+    case "decide": return decideDay(member, body.day, body.verdict);
     case "habits": return correctHabits(member, body.today, body.habits);
     case "commitment": return correctCommitment(member, body);
     case "sign-again": return clearCommitment(member);
@@ -77,12 +75,7 @@ export const PATCH = route<{ id: string }>(async (request, { id: member }) => {
   const { can_edit } = await getMemberRecord(user, member);
   if (!can_edit) throw new HttpError(403, "Only the super admin can correct this record.");
   const reason = body.action === "day" ? body.review : body.action === "commitment" ? body.why : undefined;
-  if ((reason !== undefined || body.action === "decide") && user.corner_role !== "super") throw new HttpError(403, "Only the super admin can read a billionaire's reasons and decide on them.");
-  const result = await change(member, body);
-  const record = await getMemberRecord(user, member);
-  if (body.action === "decide" && (result as Awaited<ReturnType<typeof decideDay>>).opened && record.person.email && emailConfigured()) {
-    const { email, name } = record.person;
-    after(() => sendEmail(email!, dayOpenEmail(name, body.verdict)).catch((error) => console.error("Telling a member their day is open failed", error)));
-  }
-  return record;
+  if ((reason !== undefined || body.action === "decide") && user.corner_role !== "super") throw new HttpError(403, "Only the super admin can read a billionaire's reasons and restore a streak.");
+  await change(member, body);
+  return getMemberRecord(user, member);
 });

@@ -5,7 +5,7 @@ import { getDailyProgress } from "@/server/community";
 import { listSeasons } from "@/server/seasons";
 import { moneyHabits } from "@/server/wealth";
 import { addDays, formatDay } from "@/lib/dates";
-import { dayToAnswerFor, EASIER_AFTER_DAYS, isCore, isEasier, waitingDay, withCore, type Commitment, type Decision, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
+import { dayToAnswerFor, EASIER_AFTER_DAYS, isCore, isEasier, withCore, type Commitment, type Decision, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
 
 type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; least?: LeastGoals; easier_from?: string; launched?: string };
 type TrackerDayDoc = Doc & { user_id: string; day: string } & Partial<Omit<TrackerDay, "walk" | "money">>;
@@ -51,7 +51,6 @@ const setOnDay = async (userId: string, day: string, set: Record<string, unknown
 /** Refuses anything new on a day that is still closed because of a missed one. */
 export const requireOpenDay = async (userId: string, day: string) => {
   const tracker = await getTracker(userId);
-  if (waitingDay(tracker, day)) throw new HttpError(403, "Your day opens when your reason has been approved.");
   if (dayToAnswerFor(tracker, day)) throw new HttpError(403, "Write why you missed yesterday first.");
 };
 
@@ -67,10 +66,10 @@ export const setPlanCount = async (userId: string, day: string, planId: string, 
   await setOnDay(userId, day, { [`plans.${planId}`]: plan, goals: goalsOf((await findTracker(userId)).habits) });
 };
 
-/** Saves why a day was missed and holds the next one for the super admin. A reason that was sent can't be changed. */
+/** Saves why a day was missed, which opens the next one with the streak at zero. A reason that was sent can't be changed. */
 export const saveReview = async (userId: string, day: string, review: string) => {
   const result = await (await trackerDays())
-    .updateOne({ user_id: userId, day, review: null as never }, { $set: { review, verdict: "waiting" }, $setOnInsert: { _id: newId() } }, { upsert: true })
+    .updateOne({ user_id: userId, day, review: null as never }, { $set: { review, verdict: "reset" }, $setOnInsert: { _id: newId() } }, { upsert: true })
     .catch((error) => {
       // The day is there already, with a reason.
       if (error?.code === 11000) return null;
@@ -107,14 +106,10 @@ export const signCommitment = async (userId: string, commitment: Commitment) => 
  * What the super admin and the Corner's admins do to a member's record. None of the member's own limits apply.
  */
 
-/** Decides what a missed day does to the streak, and opens the member's day. The super admin may change their mind later. */
-export const decideDay = async (userId: string, day: string, today: string, verdict: Decision) => {
-  const days = await trackerDays();
-  const opened = await days.updateOne({ user_id: userId, day, verdict: "waiting" }, { $set: { verdict, decided_on: today } });
-  if (opened.matchedCount) return { opened: true };
-  const changed = await days.updateOne({ user_id: userId, day, review: { $type: "string" } }, { $set: { verdict } });
+/** Changes what a missed day does to the streak. */
+export const decideDay = async (userId: string, day: string, verdict: Decision) => {
+  const changed = await (await trackerDays()).updateOne({ user_id: userId, day, review: { $type: "string" } }, { $set: { verdict } });
   if (!changed.matchedCount) throw new HttpError(404, "There is no reason for this day.");
-  return { opened: false };
 };
 
 /** Sets the counts and the reason of any day. Without a reason the member has to write one again. */
