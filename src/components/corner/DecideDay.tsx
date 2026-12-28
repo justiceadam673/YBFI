@@ -7,14 +7,13 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import type { CornerPerson, MemberRecord } from "@/lib/corner";
-import type { Decision, Verdict } from "@/lib/habits";
+import type { Decision } from "@/lib/habits";
 
 interface DecideDayProps {
   member: Pick<CornerPerson, "id" | "name">;
   day: string;
-  today: string;
   /** What was decided before. That choice is not offered again. */
-  verdict?: Verdict | null;
+  verdict?: Decision | null;
   /** The streak they get back if it is restored. */
   streak: number;
 }
@@ -25,11 +24,11 @@ const DONE: Record<Decision, (name: string) => string> = {
   reset: (name) => `The streak of ${name} is back to zero.`,
 };
 
-/** The super admin's answers to a reason for a missed day. Each one opens the member's day. */
-export const DecideDay = ({ member, day, today, verdict, streak }: DecideDayProps) => {
+/** A missed day takes the streak to zero. Here the super admin can give it back, or change their mind. */
+export const DecideDay = ({ member, day, verdict, streak }: DecideDayProps) => {
   const queryClient = useQueryClient();
   const decide = useMutation({
-    mutationFn: (decision: Decision) => unwrap(api.patch<MemberRecord>(`corner/members/${member.id}`, { action: "decide", day, today, verdict: decision })),
+    mutationFn: (decision: Decision) => unwrap(api.patch<MemberRecord>(`corner/members/${member.id}`, { action: "decide", day, verdict: decision })),
     onSuccess: async (record, decision) => {
       queryClient.setQueryData(["corner-member", member.id], record);
       // The super admin may be in the Corner too.

@@ -585,11 +585,11 @@ test("the habit tracker keeps to its rules", async () => {
 
   await ben.json("POST", "tracker/review", { day: inDays(-1), review: NOTE });
   await ben.json("POST", "tracker/review", { day: inDays(-4), review: NOTE }, 400);
-  // A reason that was sent stays, and the day is closed until the super admin decides (see the test about the super admin).
+  // A reason that was sent stays, the streak is back to zero and the day opens at once.
   await ben.json("POST", "tracker/review", { day: inDays(-1), review: `${NOTE} And more.` }, 409);
   const { review, verdict } = (await ben.json("GET", "tracker")).days[inDays(-1)];
-  assert.deepEqual([review, verdict], [NOTE, "waiting"]);
-  await ben.json("POST", "tracker", { day, key: "prayer", count: 31 }, 403);
+  assert.deepEqual([review, verdict], [NOTE, "reset"]);
+  await ben.json("POST", "tracker", { day, key: "prayer", count: 30 });
 });
 
 test("the money record is private, in dollars, and counts giving and saving", async () => {
@@ -642,7 +642,6 @@ test("only the super admin sees reasons, and only the Corner's admins correct a 
   assert.equal(before.tracker.commitment.why, NOTE);
   const plan = before.plans[0];
   const planValues = { id: plan.id, today: day, title: "Book", total: 90, position: 0, end_day: plan.end_day, read_at: "21:00", stopped: false };
-  await ben.json("POST", `reading_plans/${plan.id}/progress`, { day, position: 1 }, 403);
   await act("plan", { ...planValues, stopped: true });
 
   // A chosen admin sees habits, plans and money, without a trace of reasons or email.
@@ -653,22 +652,19 @@ test("only the super admin sees reasons, and only the Corner's admins correct a 
   const overview = await ada.json("GET", list);
   assert.deepEqual([overview.members.some((member) => member.id === benId), overview.admins], [true, null]);
   assert.ok(!JSON.stringify(overview).includes("@"));
-  assert.deepEqual(overview.members.find((member) => member.id === benId).waiting, { day: inDays(-1), reason: null, missed: 1, streak: 0 });
-  assert.equal((await boss.json("GET", list)).members.find((member) => member.id === benId).waiting.reason, NOTE);
   const help = (values, expected) => ada.json("PATCH", path, values, expected);
   await help({ action: "day", day: inDays(-1), counts: { prayer: 12 }, review: "" }, 403);
   await help({ action: "commitment", name: "Ben", why: "Mine", goal_usd: 1 }, 403);
-  // Only the super admin decides on the reason. That opens the day, and it can be changed later.
-  const decide = { action: "decide", day: inDays(-1), today: day, verdict: "restored" };
+  // Only the super admin gives a streak back, and they can change their mind.
+  const decide = { action: "decide", day: inDays(-1), verdict: "restored" };
   await help(decide, 403);
-  await ben.json("POST", "tracker", { day, key: "prayer", count: 30 }, 403);
   const decided = (await boss.json("PATCH", path, decide)).tracker.days[inDays(-1)];
-  assert.deepEqual([decided.verdict, decided.decided_on, decided.review], ["restored", day, NOTE]);
+  assert.deepEqual([decided.verdict, decided.review], ["restored", NOTE]);
   await ben.json("POST", "tracker", { day, key: "prayer", count: 30 });
-  assert.equal((await act("decide", { day: inDays(-1), today: day, verdict: "reset" })).tracker.days[inDays(-1)].verdict, "reset");
-  await act("decide", { day: inDays(-9), today: day, verdict: "cleared" }, 404);
-  await act("decide", { day: inDays(-1), today: day, verdict: "waiting" }, 400);
-  const cleared = await act("decide", { day: inDays(-1), today: day, verdict: "cleared" });
+  assert.equal((await act("decide", { day: inDays(-1), verdict: "reset" })).tracker.days[inDays(-1)].verdict, "reset");
+  await act("decide", { day: inDays(-9), verdict: "cleared" }, 404);
+  await act("decide", { day: inDays(-1), verdict: "waiting" }, 400);
+  const cleared = await act("decide", { day: inDays(-1), verdict: "cleared" });
   assert.deepEqual([cleared.tracker.days[inDays(-1)].verdict, cleared.tracker.days[inDays(-1)].review], ["cleared", NOTE]);
   assert.deepEqual(cleared.tracker.days[inDays(-1)].counts, decided.counts);
   const helped = await help({ action: "day", day: inDays(-1), counts: { prayer: 12 } });

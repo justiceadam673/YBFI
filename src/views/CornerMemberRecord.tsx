@@ -30,7 +30,7 @@ import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import type { CornerRole, MemberRecord } from "@/lib/corner";
 import { formatDay } from "@/lib/dates";
-import { dayCount, describeCount, fullDays, isCommitted, isHabitDone, rankAt, restoredDays, type Tracker, type Verdict } from "@/lib/habits";
+import { dayCount, describeCount, fullDays, isCommitted, isHabitDone, rankAt, restoredDays, type Tracker, type Decision } from "@/lib/habits";
 import { describeReading, hasOwnPlan, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 import { dollars, latestWorth, type MoneyEntry } from "@/lib/wealth";
 import { cn } from "@/lib/utils";
@@ -53,7 +53,7 @@ const TITLES: Record<OpenDialog["kind"], string> = {
   money: "Correct this entry",
 };
 
-const VERDICTS: Record<Verdict, string> = { waiting: "Waits for you", cleared: "Everything restored", restored: "Streak restored", reset: "Reset to zero" };
+const VERDICTS: Record<Decision, string> = { cleared: "Everything restored", restored: "Streak restored", reset: "Reset to zero" };
 
 /** Something that can't be undone, held until it is confirmed. */
 interface Question {
@@ -216,7 +216,7 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
                     {item.verdict && <p className="text-muted-foreground">{VERDICTS[item.verdict]}</p>}
                   </div>
                   <p className="whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere]">{item.review}</p>
-                  <DecideDay member={person} day={item.day} today={today} verdict={item.verdict} streak={restoredDays(tracker, item.day, today)} />
+                  <DecideDay member={person} day={item.day} verdict={item.verdict} streak={restoredDays(tracker, item.day, today)} />
                 </li>
               ))}
             </ol>

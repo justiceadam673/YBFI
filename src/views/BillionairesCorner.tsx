@@ -5,7 +5,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { CommitmentForm } from "@/components/corner/CommitmentForm";
 import { CornerFrame } from "@/components/corner/CornerFrame";
-import { ClosedDay } from "@/components/corner/ClosedDay";
+import { MissedDay } from "@/components/corner/MissedDay";
 import { TodaysChallenges } from "@/components/corner/TodaysChallenges";
 import { NewMessages } from "@/components/corner/NewMessages";
 import { SeasonLaunch } from "@/components/corner/SeasonLaunch";
@@ -24,7 +24,7 @@ import { declarations } from "@/data/declarations";
 import { itemOfDay } from "@/lib/daily";
 import { formatDay } from "@/lib/dates";
 import {
-  autoCount, dayCount, fullDays, habitStreak, isClosed, isCommitted, isHabitDone, periodCount, rankAt, seasonToLaunch,
+  autoCount, dayCount, fullDays, habitStreak, dayToAnswerFor, isCommitted, isHabitDone, periodCount, rankAt, seasonToLaunch,
   type Habit, type Tracker,
 } from "@/lib/habits";
 import { nextSeason, seasonOn } from "@/lib/seasons";
@@ -46,7 +46,7 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
   const daily = tracker.habits.filter((habit) => habit.every === "day");
   const weekly = tracker.habits.filter((habit) => habit.every === "week");
   const finished = daily.filter((habit) => isHabitDone(tracker, habit, today)).length;
-  const closed = isClosed(tracker, today);
+  const missed = dayToAnswerFor(tracker, today);
   const launching = seasonToLaunch(tracker, today);
   const season = seasonOn(tracker.seasons, today);
   const upcoming = nextSeason(tracker.seasons, today);
@@ -114,8 +114,8 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
         <CommitmentForm today={today} />
       ) : launching ? (
         <SeasonLaunch season={launching} tracker={tracker} today={today} />
-      ) : closed ? (
-        <ClosedDay tracker={tracker} today={today} />
+      ) : missed ? (
+        <MissedDay tracker={tracker} day={missed} />
       ) : (
         <>
           <section aria-labelledby="todays-declaration" className="overflow-hidden rounded-[2rem] bg-brand p-6 text-white sm:p-10">
@@ -151,7 +151,7 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
               {next && (
                 <>
                   <p className="mt-1 text-lg text-muted-foreground">
-                    {next.days - streak} more {next.days - streak === 1 ? "day" : "days"} to become {next.name}. A missed day can take you back to zero.
+                    {next.days - streak} more {next.days - streak === 1 ? "day" : "days"} to become {next.name}. A missed day takes you back to zero.
                   </p>
                   <div className="mt-4 h-4 overflow-hidden rounded-full bg-secondary">
                     <div className="h-full origin-left rounded-full bg-flame transition-transform duration-1000" style={{ transform: `scaleX(${(streak - rank.days) / (next.days - rank.days)})` }} />

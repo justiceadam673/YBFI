@@ -20,8 +20,6 @@ export const useTracker = (initialData: Tracker) => {
   const { data: tracker } = useQuery({
     queryKey: TRACKER_KEY,
     queryFn: () => unwrap(api.get<Tracker>("tracker")), initialData,
-    // Opens the day soon after the super admin has decided.
-    refetchInterval: ({ state }) => (Object.values(state.data?.days ?? {}).some((day) => day.verdict === "waiting") ? 30_000 : false),
   });
 
   const setCount = useMutation({
