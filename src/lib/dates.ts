@@ -42,6 +42,9 @@ export const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Nu
 /** Moments, such as when registration opens, are stored in UTC and always shown in Nigerian time. */
 const nigeriaClock = (moment: string) => new Date(Date.parse(moment) + 3_600_000).toISOString();
 
+/** The hour in Nigeria, from 0 to 23. */
+export const nigeriaHour = (at = Date.now()) => new Date(at + 3_600_000).getUTCHours();
+
 export const momentParts = (moment: string) => {
   const clock = nigeriaClock(moment);
   const hour = Number(clock.slice(11, 13));

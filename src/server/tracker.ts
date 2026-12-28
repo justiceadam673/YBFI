@@ -5,7 +5,7 @@ import { getDailyProgress } from "@/server/community";
 import { listSeasons } from "@/server/seasons";
 import { moneyHabits } from "@/server/wealth";
 import type { StreakChange } from "@/lib/corner";
-import { addDays, formatDay } from "@/lib/dates";
+import { addDays, formatDay, nigeriaHour } from "@/lib/dates";
 import { dayToAnswerFor, EASIER_AFTER_DAYS, fullDays, isCore, isEasier, resetFrom, streakBefore, withCore, type Commitment, type Decision, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
 
 type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; least?: LeastGoals; easier_from?: string; launched?: string; streak_resets?: string[] };
@@ -37,7 +37,7 @@ export const getTracker = async (userId: string): Promise<Tracker> => {
   ]);
   const days: Tracker["days"] = {};
   const on = (day: string) => (days[day] ??= { counts: {}, plans: {}, goals: {}, review: null, walk: [], money: {} });
-  for (const { day, counts, plans, goals, review, verdict, decided_on } of docs) Object.assign(on(day), { verdict: verdict ?? null, decided_on: decided_on ?? null, counts: counts ?? {}, plans: plans ?? {}, goals: goals ?? {}, review: review ?? null });
+  for (const { day, counts, plans, goals, hours, review, verdict, decided_on } of docs) Object.assign(on(day), { hours: hours ?? {}, verdict: verdict ?? null, decided_on: decided_on ?? null, counts: counts ?? {}, plans: plans ?? {}, goals: goals ?? {}, review: review ?? null });
   for (const [day, walk] of Object.entries(walks)) on(day).walk = walk;
   for (const [day, habits] of Object.entries(money)) on(day).money = habits;
   return { ...tracker, seasons, days };
@@ -59,12 +59,12 @@ export const requireOpenDay = async (userId: string, day: string) => {
 export const setCount = async (userId: string, day: string, key: string, count: number) => {
   const { habits } = await findTracker(userId);
   if (!habits.some((habit) => habit.key === key)) throw new HttpError(404, "This habit is no longer in your tracker.");
-  await setOnDay(userId, day, { [`counts.${key}`]: count, goals: goalsOf(habits) });
+  await setOnDay(userId, day, { [`counts.${key}`]: count, [`hours.${key}`]: nigeriaHour(), goals: goalsOf(habits) });
 };
 
 /** Sets what one reading plan added on one day. Sending the same position twice changes nothing. */
 export const setPlanCount = async (userId: string, day: string, planId: string, plan: TrackerDay["plans"][string]) => {
-  await setOnDay(userId, day, { [`plans.${planId}`]: plan, goals: goalsOf((await findTracker(userId)).habits) });
+  await setOnDay(userId, day, { [`plans.${planId}`]: plan, [`hours.${plan.habit}`]: nigeriaHour(), goals: goalsOf((await findTracker(userId)).habits) });
 };
 
 /** Saves why a day was missed, which opens the next one with the streak at zero. A reason that was sent can't be changed. */

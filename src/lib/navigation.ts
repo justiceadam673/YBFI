@@ -57,6 +57,7 @@ export const cornerMessagesLink: SiteLink = { name: "From your leaders", path: "
 /** The parts of Billionaire's Corner. All reading and tracking lives here. */
 export const cornerLinks: SiteLink[] = [
   { name: "Today", path: "/billionaires-corner" },
+  { name: "My progress", path: "/billionaires-corner/progress" },
   cornerMessagesLink,
   { name: "Reading plans", path: "/billionaires-corner/reading" },
   { name: "Learning manual", path: "/billionaires-corner/manual" },
@@ -65,7 +66,8 @@ export const cornerLinks: SiteLink[] = [
   { name: "Library", path: "/books" },
 ];
 
-/** Only shown to the super admin and the admins of the Corner. */
+/** Both are only shown to the super admin and the admins of the Corner. */
+export const cornerReportsLink: SiteLink = { name: "Reports", path: "/billionaires-corner/reports" };
 export const cornerMembersLink: SiteLink = { name: "Billionaires", path: "/billionaires-corner/members" };
 
 /** Only shown to the media team and admins. */

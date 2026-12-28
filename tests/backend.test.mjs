@@ -655,6 +655,18 @@ test("only the super admin sees reasons, and only the Corner's admins correct a 
   const help = (values, expected) => ada.json("PATCH", path, values, expected);
   await help({ action: "day", day: inDays(-1), counts: { prayer: 12 }, review: "" }, 403);
   await help({ action: "commitment", name: "Ben", why: "Mine", goal_usd: 1 }, 403);
+  // The report shows leaders what everyone did, without reasons, and nobody else.
+  const report = (who, query, expected) => who.json("GET", `corner/report?${query}`, undefined, expected);
+  const asked = `today=${day}&day=${day}&span=day`;
+  for (const [who, status] of [[visitor, 401], [ben, 403], [admin, 403]]) await report(who, asked, status);
+  await report(ada, `today=${day}&day=x&span=week`, 400);
+  await report(ada, `today=${day}&day=${day}&span=year`, 400);
+  const lines = await report(ada, asked);
+  const prayed = lines.find((line) => line.id === benId).spans.find((span) => span.key === "prayer");
+  assert.deepEqual([prayed.total, prayed.of], [30, 1]);
+  for (const secret of [NOTE, "@"]) assert.ok(!JSON.stringify(lines).includes(secret), secret);
+  assert.ok((await ben.json("GET", "tracker")).days[day].hours.prayer < 24);
+
   // Every admin of the Corner restores and resets streaks, but nobody else does, and never their own or the super admin's.
   for (const [who, status] of [[visitor, 401], [ben, 403], [admin, 403]]) {
     await who.json("POST", "corner/streaks", { today: day, change: "reset" }, status);
