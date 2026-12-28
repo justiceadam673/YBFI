@@ -4,10 +4,11 @@ import { HttpError } from "@/server/http";
 import { getDailyProgress } from "@/server/community";
 import { listSeasons } from "@/server/seasons";
 import { moneyHabits } from "@/server/wealth";
+import type { StreakChange } from "@/lib/corner";
 import { addDays, formatDay } from "@/lib/dates";
-import { dayToAnswerFor, EASIER_AFTER_DAYS, isCore, isEasier, withCore, type Commitment, type Decision, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
+import { dayToAnswerFor, EASIER_AFTER_DAYS, fullDays, isCore, isEasier, resetFrom, streakBefore, withCore, type Commitment, type Decision, type Habit, type LeastGoals, type Tracker, type TrackerDay } from "@/lib/habits";
 
-type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; least?: LeastGoals; easier_from?: string; launched?: string };
+type TrackerDoc = Doc & { habits?: Habit[]; commitment?: Commitment; least?: LeastGoals; easier_from?: string; launched?: string; streak_resets?: string[] };
 type TrackerDayDoc = Doc & { user_id: string; day: string } & Partial<Omit<TrackerDay, "walk" | "money">>;
 
 /** Enough for a year of full days. */
@@ -19,7 +20,7 @@ const trackerDays = () => col<TrackerDayDoc>("tracker_days");
 const findTracker = async (userId: string) => {
   const doc = await (await trackers()).findOne({ _id: userId });
   const least = doc?.least ?? {};
-  return { commitment: doc?.commitment ?? null, easier_from: doc?.easier_from ?? null, launched: doc?.launched ?? null, least, habits: withCore(doc?.habits ?? [], least) };
+  return { commitment: doc?.commitment ?? null, easier_from: doc?.easier_from ?? null, launched: doc?.launched ?? null, streak_resets: doc?.streak_resets ?? [], least, habits: withCore(doc?.habits ?? [], least) };
 };
 
 /** Whether someone recorded anything in the Corner, even if they are no longer in it. */
@@ -110,6 +111,21 @@ export const signCommitment = async (userId: string, commitment: Commitment) => 
 export const decideDay = async (userId: string, day: string, verdict: Decision) => {
   const changed = await (await trackerDays()).updateOne({ user_id: userId, day, review: { $type: "string" } }, { $set: { verdict } });
   if (!changed.matchedCount) throw new HttpError(404, "There is no reason for this day.");
+};
+
+/** Takes a streak to zero, or undoes the last reset. Answers whether there was anything to change. */
+export const changeStreak = async (userId: string, today: string, change: StreakChange) => {
+  const tracker = await getTracker(userId);
+  if (change === "reset") {
+    if (fullDays(tracker, today) === 0) return false;
+    await (await trackers()).updateOne({ _id: userId }, { $set: { streak_resets: [...(tracker.streak_resets ?? []), resetFrom(tracker, today)] } }, { upsert: true });
+    return true;
+  }
+  const before = streakBefore(tracker, today);
+  if (!before) return false;
+  if (before.days.length > 0) await (await trackerDays()).updateMany({ user_id: userId, day: { $in: before.days } }, { $set: { verdict: "restored" } });
+  await (await trackers()).updateOne({ _id: userId }, { $set: { streak_resets: before.resets } });
+  return true;
 };
 
 /** Sets the counts and the reason of any day. Without a reason the member has to write one again. */

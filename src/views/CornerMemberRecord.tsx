@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BookOpen, BookPlus, NotebookPen, Pencil, Plus, SlidersHorizontal, Trash2, UserMinus } from "lucide-react";
 import { toast } from "sonner";
 import { DecideDay } from "@/components/corner/DecideDay";
+import { StreakButtons } from "@/components/corner/Streaks";
 import { CornerFrame } from "@/components/corner/CornerFrame";
 import { CorrectCommitment } from "@/components/corner/CorrectCommitment";
 import { CorrectDay } from "@/components/corner/CorrectDay";
@@ -30,7 +31,7 @@ import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import type { CornerRole, MemberRecord } from "@/lib/corner";
 import { formatDay } from "@/lib/dates";
-import { dayCount, describeCount, fullDays, isCommitted, isHabitDone, rankAt, restoredDays, type Tracker, type Decision } from "@/lib/habits";
+import { dayCount, describeCount, fullDays, isCommitted, isHabitDone, rankAt, restoredDays, streakBefore, type Tracker, type Decision } from "@/lib/habits";
 import { describeReading, hasOwnPlan, isActive, planDays, type PlanKind, type ReadingPlan } from "@/lib/readingPlans";
 import { dollars, latestWorth, type MoneyEntry } from "@/lib/wealth";
 import { cn } from "@/lib/utils";
@@ -177,6 +178,11 @@ const Record = ({ record, today, isSuper }: { record: MemberRecord; today: strin
           <p className="mt-3 text-xl font-bold">
             full {streak === 1 ? "day" : "days"} in a row, {rankAt(streak).rank.name}
           </p>
+          {canEdit && (
+            <div className="mt-6">
+              <StreakButtons person={person} today={today} streak={streak} lost={streakBefore(tracker, today)?.streak ?? 0} />
+            </div>
+          )}
         </div>
       </section>
 

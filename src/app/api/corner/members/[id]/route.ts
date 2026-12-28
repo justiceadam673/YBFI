@@ -6,7 +6,7 @@ import { habitKey, habits, moneyInput, planInput, readAt } from "@/server/corner
 import { HttpError, readBody, route } from "@/server/http";
 import { addPlan, correctPlan, deletePlan } from "@/server/readingPlans";
 import { fields } from "@/server/resources";
-import { clearCommitment, correctCommitment, correctDay, correctHabits, decideDay } from "@/server/tracker";
+import { changeStreak, clearCommitment, correctCommitment, correctDay, correctHabits, decideDay } from "@/server/tracker";
 import { addEntry, correctEntry, removeEntry } from "@/server/wealth";
 import { isDay } from "@/lib/dates";
 import { DECISIONS, HABIT_LIMITS } from "@/lib/habits";
@@ -23,6 +23,7 @@ const input = z.discriminatedUnion("action", [
     review: z.string().trim().max(1000).optional(),
   }),
   z.object({ action: z.literal("decide"), day: z.string().refine(isDay), verdict: z.enum(DECISIONS) }),
+  z.object({ action: z.literal("streak"), today, change: z.enum(["restore", "reset"]) }),
   z.object({ action: z.literal("habits"), today, habits }),
   z.object({
     action: z.literal("commitment"),
@@ -53,6 +54,7 @@ const change = (member: string, body: z.output<typeof input>): Promise<unknown> 
   switch (body.action) {
     case "day": return correctDay(member, body.day, body.counts, body.review);
     case "decide": return decideDay(member, body.day, body.verdict);
+    case "streak": return changeStreak(member, body.today, body.change);
     case "habits": return correctHabits(member, body.today, body.habits);
     case "commitment": return correctCommitment(member, body);
     case "sign-again": return clearCommitment(member);

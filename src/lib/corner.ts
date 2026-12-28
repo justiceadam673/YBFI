@@ -1,5 +1,5 @@
 import type { ChallengeProgress } from "@/lib/challenges";
-import type { Tracker } from "@/lib/habits";
+import type { StreakBefore, Tracker } from "@/lib/habits";
 import type { MemberReport } from "@/lib/manual";
 import type { ReadingPlan } from "@/lib/readingPlans";
 import type { Season } from "@/lib/seasons";
@@ -32,6 +32,17 @@ export interface CornerRequest extends CornerPerson {
   asked_at: string;
 }
 
+/** What the Corner's leaders can do to a streak at any time. */
+export type StreakChange = "restore" | "reset";
+
+/** A streak that was reset and can be given back. */
+export interface LostStreak extends Pick<StreakBefore, "streak"> {
+  /** The missed day that took it, or null when a leader reset it. */
+  day: string | null;
+  /** Only the super admin gets this. */
+  reason: string | null;
+}
+
 /** One line in the list of members. */
 export interface CornerMember extends CornerPerson {
   signed: boolean;
@@ -40,6 +51,8 @@ export interface CornerMember extends CornerPerson {
   week: number[];
   /** Yesterday was missed and they have not said why. */
   owes_reason: boolean;
+  /** Null when there is nothing to give back, or when the reader may not change this record. */
+  lost: LostStreak | null;
   plans: { title: string; percent: number }[];
 }
 
