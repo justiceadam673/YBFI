@@ -113,7 +113,7 @@ const giving = CORE_HABITS.find((habit) => habit.key === "giving");
 test("reading plans and the Daily Walk count without being entered again", () => {
   const today = day({ bible: 1 }, { plans: { a: { habit: "bible", count: 3 }, b: { habit: "books", count: 12 } }, walk: ["confess"] });
   assert.equal(autoCount(today, bibleHabit), 3);
-  assert.equal(autoCount(today, confession), 1);
+  assert.equal(autoCount(today, confession), 3, "the Daily Walk confession is said three times");
   assert.equal(autoCount(today, prayer), 0);
   assert.equal(autoCount(today, { ...confession, unit: "minutes" }), 0);
   assert.equal(autoCount(day({}, { money: { giving: 2 } }), giving), 2);
@@ -150,7 +150,7 @@ test("core habits stay, and only easier changes count as easier", () => {
 });
 
 test("one missed day takes the count back to zero and must be answered for", () => {
-  const full = () => day({ bible: 3, prayer: 30, confession: 2, books: 10, building: 60 });
+  const full = () => day({ bible: 3, prayer: 30, confession: 6, books: 10, building: 60 });
   const tracker = { commitment: { signed_day: "2026-12-29" }, habits: CORE_HABITS, days: { "2026-12-29": full(), "2026-12-30": full(), "2026-12-31": full() } };
   assert.equal(fullDays(tracker, START), 3);
   assert.equal(dayToAnswerFor(tracker, START), null);
@@ -164,7 +164,7 @@ test("one missed day takes the count back to zero and must be answered for", () 
 });
 
 test("a missed day takes the streak to zero, and the reason opens the next one", () => {
-  const full = () => day({ bible: 3, prayer: 30, confession: 2, books: 10, building: 60 });
+  const full = () => day({ bible: 3, prayer: 30, confession: 6, books: 10, building: 60 });
   const missed = (verdict, decided_on) => ({ ...day({ bible: 3 }), review: verdict === undefined ? null : "I slept too late", verdict, decided_on });
   const days = { "2026-12-28": full(), "2026-12-29": full(), "2026-12-30": full(), "2026-12-31": missed() };
   const tracker = { commitment: { signed_day: "2026-12-28" }, habits: CORE_HABITS, days };
@@ -195,7 +195,7 @@ test("a missed day takes the streak to zero, and the reason opens the next one",
 });
 
 test("a leader can restore the last streak or reset it", () => {
-  const full = () => day({ bible: 3, prayer: 30, confession: 2, books: 10, building: 60 });
+  const full = () => day({ bible: 3, prayer: 30, confession: 6, books: 10, building: 60 });
   const reset = () => ({ ...day({ bible: 3 }), review: "I slept too late", verdict: "reset" });
   const of = (days, extra = {}) => ({ commitment: { signed_day: "2027-01-01" }, habits: CORE_HABITS, days: Object.fromEntries(days.map((item, index) => [addDays(START, index), item])), ...extra });
 
@@ -220,7 +220,7 @@ test("a leader can restore the last streak or reset it", () => {
 });
 
 test("everyone's streak started again on the day the super admin chose", () => {
-  const full = () => day({ bible: 3, prayer: 30, confession: 2, books: 10, building: 60 });
+  const full = () => day({ bible: 3, prayer: 30, confession: 6, books: 10, building: 60 });
   const before = addDays(STREAKS_FROM, -1);
   const tracker = { commitment: { signed_day: addDays(STREAKS_FROM, -5) }, habits: CORE_HABITS, days: Object.fromEntries([-3, -2, -1].map((back) => [addDays(STREAKS_FROM, back), full()])) };
   assert.deepEqual([fullDays(tracker, STREAKS_FROM), habitStreak(tracker, prayer, STREAKS_FROM), dayShare(tracker, before)], [0, 0, 1], "records stay");
@@ -230,7 +230,7 @@ test("everyone's streak started again on the day the super admin chose", () => {
 });
 
 test("a new season starts every streak again and keeps the old one", () => {
-  const full = () => day({ bible: 3, prayer: 30, confession: 2, books: 10, building: 60, giving: 1 });
+  const full = () => day({ bible: 3, prayer: 30, confession: 6, books: 10, building: 60, giving: 1 });
   const season = { id: "s1", name: "Increase", start_day: START };
   const days = Object.fromEntries(["2026-12-25", "2026-12-26", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"].map((key) => [key, full()]));
   const tracker = { commitment: { signed_day: "2026-12-25" }, habits: CORE_HABITS, days, seasons: [season], launched: null };
@@ -270,13 +270,13 @@ test("income, giving, saving and investing never touch the daily streak, however
   const daily = withCore(CORE_HABITS.map((habit) => (money.includes(habit.key) ? { ...habit, every: "day" } : habit)));
   assert.deepEqual(daily.filter((habit) => money.includes(habit.key)).map((habit) => habit.every), ["day", "day", "day", "day"], "each person chooses how often");
   assert.ok(daily.every((habit) => !money.includes(habit.key) || !inStreak(habit)));
-  const rest = { bible: 3, prayer: 30, confession: 2, books: 10, building: 60 };
+  const rest = { bible: 3, prayer: 30, confession: 6, books: 10, building: 60 };
   const tracker = { commitment: { signed_day: "2027-01-01" }, habits: daily, seasons: [], days: { "2027-01-04": day(rest), "2027-01-05": day(rest) } };
   assert.equal(dayShare(tracker, "2027-01-05"), 1, "nothing given, saved or earned, and the day is still full");
   assert.equal(fullDays(tracker, "2027-01-05"), 2);
   assert.equal(dayToAnswerFor(tracker, "2027-01-06"), null);
   // The others still take it to zero.
-  tracker.days["2027-01-06"] = day({ ...rest, confession: 1 });
+  tracker.days["2027-01-06"] = day({ ...rest, confession: 5 });
   assert.equal(dayShare(tracker, "2027-01-06") < 1, true);
   assert.equal(dayToAnswerFor(tracker, "2027-01-07"), "2027-01-06");
 });
