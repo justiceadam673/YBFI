@@ -1,7 +1,8 @@
 export const MONEY_KINDS = [
   { key: "income", name: "Income", detail: "Money that came in" },
   { key: "given", name: "Given", detail: "Tithe, offering, helping people" },
-  { key: "saved", name: "Saved or invested", detail: "Money put away to grow" },
+  { key: "saved", name: "Saved", detail: "Money put away" },
+  { key: "invested", name: "Invested", detail: "Money put to work to grow" },
   { key: "spent", name: "Spent", detail: "Everything else" },
 ] as const;
 export type MoneyKind = (typeof MONEY_KINDS)[number]["key"];
@@ -31,7 +32,7 @@ export interface Wealth {
 export const MONEY_RULES = { given: 0.1, saved: 0.2 } as const;
 
 /** Which habit a kind of entry counts for. */
-export const MONEY_HABITS: Partial<Record<MoneyEntry["kind"], string>> = { given: "giving", saved: "saving" };
+export const MONEY_HABITS: Partial<Record<MoneyEntry["kind"], string>> = { income: "income", given: "giving", saved: "saving", invested: "investing" };
 
 export const LADDER = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000] as const;
 
@@ -47,7 +48,7 @@ export const latestWorth = (entries: MoneyEntry[]) =>
     .reduce<MoneyEntry | null>((last, entry) => (!last || `${entry.day}${entry.created_at}` > `${last.day}${last.created_at}` ? entry : last), null);
 
 export const monthTotals = (entries: MoneyEntry[], month: string) => {
-  const totals: Record<MoneyKind, number> = { income: 0, given: 0, saved: 0, spent: 0 };
+  const totals: Record<MoneyKind, number> = { income: 0, given: 0, saved: 0, invested: 0, spent: 0 };
   for (const entry of entries) if (entry.kind !== "worth" && entry.day.startsWith(month)) totals[entry.kind] += entry.usd;
   return totals;
 };

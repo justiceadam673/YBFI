@@ -5,7 +5,9 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CORE_HABITS, describeCount, HABIT_LIMITS, HABIT_UNITS, isCore, leastGoal, MORE_HABITS, type Habit, type HabitUnit, type LeastGoals } from "@/lib/habits";
+import {
+  CORE_HABITS, describeCount, HABIT_LIMITS, HABIT_UNITS, isCore, isMoneyHabit, leastGoal, MORE_HABITS, PERIOD_WORDS, PERIODS, type Habit, type HabitUnit, type LeastGoals,
+} from "@/lib/habits";
 
 interface EditHabitsProps {
   habits: Habit[];
@@ -17,6 +19,22 @@ interface EditHabitsProps {
   saving: boolean;
   onSave: (habits: Habit[]) => void;
 }
+
+/** Daily, weekly or monthly. */
+const PeriodSelect = ({ habit, onChange }: { habit: Habit; onChange: (every: Habit["every"]) => void }) => (
+  <Select value={habit.every} onValueChange={(every) => onChange(every as Habit["every"])}>
+    <SelectTrigger aria-label={`How often for ${habit.name || "this habit"}`}>
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      {PERIODS.map((every) => (
+        <SelectItem key={every} value={every}>
+          a {PERIOD_WORDS[every].one}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
+);
 
 const newKey = () => `own-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -38,7 +56,7 @@ export const EditHabits = ({ habits, least: leastGoals, free = false, saveLabel 
         {list.filter((habit) => isCore(habit.key)).map((habit) => {
           const least = free ? 1 : leastGoal(CORE_HABITS.find((core) => core.key === habit.key)!, leastGoals);
           return (
-            <li key={habit.key} className="flex items-center gap-3 rounded-2xl bg-card p-4">
+            <li key={habit.key} className="flex flex-wrap items-center gap-3 rounded-2xl bg-card p-4">
               <label htmlFor={`goal-${habit.key}`} className="min-w-0 flex-1">
                 <span className="block font-bold">{habit.name}</span>
                 <span className="text-sm text-muted-foreground">
@@ -56,6 +74,11 @@ export const EditHabits = ({ habits, least: leastGoals, free = false, saveLabel 
                 value={habit.goal || ""}
                 onChange={(event) => change(habit.key, { goal: Number(event.target.value) })}
               />
+              {isMoneyHabit(habit.key) && (
+                <div className="w-full sm:w-36">
+                  <PeriodSelect habit={habit} onChange={(every) => change(habit.key, { every })} />
+                </div>
+              )}
             </li>
           );
         })}
@@ -106,15 +129,7 @@ export const EditHabits = ({ habits, least: leastGoals, free = false, saveLabel 
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={habit.every} onValueChange={(every) => change(habit.key, { every: every as Habit["every"] })}>
-                <SelectTrigger aria-label={`How often for ${habit.name}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="day">a day</SelectItem>
-                  <SelectItem value="week">a week</SelectItem>
-                </SelectContent>
-              </Select>
+              <PeriodSelect habit={habit} onChange={(every) => change(habit.key, { every })} />
             </div>
           </li>
         ))}

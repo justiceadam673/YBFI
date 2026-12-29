@@ -25,7 +25,7 @@ import { declarations } from "@/data/declarations";
 import { itemOfDay } from "@/lib/daily";
 import { formatDay } from "@/lib/dates";
 import {
-  autoCount, dayCount, fullDays, habitStreak, dayToAnswerFor, isCommitted, isHabitDone, periodCount, rankAt, seasonToLaunch,
+  autoCount, dayCount, fullDays, habitStreak, dayToAnswerFor, inStreak, isCommitted, isHabitDone, isMoneyHabit, periodCount, rankAt, seasonToLaunch,
   type Habit, type Tracker,
 } from "@/lib/habits";
 import { nextSeason, seasonOn } from "@/lib/seasons";
@@ -45,8 +45,10 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
   const plans = useReadingPlans(initialPlans);
   const [editing, setEditing] = useState(false);
   const committed = isCommitted(tracker, today);
-  const daily = tracker.habits.filter((habit) => habit.every === "day");
-  const weekly = tracker.habits.filter((habit) => habit.every === "week");
+  const daily = tracker.habits.filter(inStreak);
+  const money = tracker.habits.filter((habit) => isMoneyHabit(habit.key));
+  const weekly = tracker.habits.filter((habit) => !isMoneyHabit(habit.key) && habit.every === "week");
+  const monthly = tracker.habits.filter((habit) => !isMoneyHabit(habit.key) && habit.every === "month");
   const finished = daily.filter((habit) => isHabitDone(tracker, habit, today)).length;
   const missed = dayToAnswerFor(tracker, today);
   const launching = seasonToLaunch(tracker, today);
@@ -73,8 +75,10 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
     bible: () => planLink("bible"),
     books: () => planLink("book"),
     confession: () => link("/daily", "Daily Walk", "Confess in the Daily Walk"),
+    income: () => link("/billionaires-corner/wealth", "Wealth", "Write down what came in"),
     giving: () => link("/billionaires-corner/wealth", "Wealth", "Write down what you gave"),
     saving: () => link("/billionaires-corner/wealth", "Wealth", "Write down what you saved"),
+    investing: () => link("/billionaires-corner/wealth", "Wealth", "Write down what you invested"),
   };
 
   const tiles = (habits: Habit[]) => (
@@ -184,9 +188,21 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
         <h2 id="habits-today" className="text-3xl font-extrabold sm:text-4xl">
           {finished === daily.length ? "Today is complete. Well done." : `${finished} of ${daily.length} done today`}
         </h2>
-        <p className="mt-2 text-lg text-muted-foreground">Today closes at midnight.</p>
+        <p className="mt-2 text-lg text-muted-foreground">Today closes at midnight. Missing any of these takes your streak back to zero.</p>
         {tiles(daily)}
       </section>
+
+      {money.length > 0 && (
+        <section className="mt-14" aria-labelledby="habits-money">
+          <h2 id="habits-money" className="text-3xl font-extrabold sm:text-4xl">
+            Your money
+          </h2>
+          <p className="mt-2 text-lg text-muted-foreground">
+            Income, giving, saving and investing never touch your streak. Choose to keep each one daily, weekly or monthly under "Raise my goals".
+          </p>
+          {tiles(money)}
+        </section>
+      )}
 
       {weekly.length > 0 && (
         <section className="mt-14" aria-labelledby="habits-week">
@@ -194,6 +210,15 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
             This week
           </h2>
           {tiles(weekly)}
+        </section>
+      )}
+
+      {monthly.length > 0 && (
+        <section className="mt-14" aria-labelledby="habits-this-month">
+          <h2 id="habits-this-month" className="text-3xl font-extrabold sm:text-4xl">
+            This month
+          </h2>
+          {tiles(monthly)}
         </section>
       )}
 

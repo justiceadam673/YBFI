@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useToday } from "@/hooks/useToday";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
-import { CORE_HABITS } from "@/lib/habits";
+import { CORE_HABITS, inStreak } from "@/lib/habits";
 import { spanShare, type ReportLine, type SpanKind } from "@/lib/patterns";
 
 type Filter = "all" | "full" | "part" | "none";
@@ -21,7 +21,7 @@ type Line = ReportLine & { share: number | null };
 
 /** The habits everyone has, and how much of each the Corner kept together. */
 const Together = ({ lines }: { lines: Line[] }) => {
-  const kept = CORE_HABITS.filter((habit) => habit.every === "day")
+  const kept = CORE_HABITS.filter(inStreak)
     .map(({ key, name }) => {
       const spans = lines.flatMap((line) => line.spans.filter((span) => span.key === key));
       const of = spans.reduce((sum, span) => sum + span.of, 0);

@@ -7,13 +7,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRefreshTracker } from "@/hooks/useTracker";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
-import { isHabitDone, type Tracker } from "@/lib/habits";
+import { inStreak, isHabitDone, type Tracker } from "@/lib/habits";
 
 /** Asked after a missed day. Today's habits open as soon as it is answered. */
 export const MissedDay = ({ tracker, day }: { tracker: Tracker; day: string }) => {
   const refresh = useRefreshTracker();
   const [review, setReview] = useState("");
-  const missed = tracker.habits.filter((habit) => habit.every === "day" && !isHabitDone(tracker, habit, day));
+  const missed = tracker.habits.filter((habit) => inStreak(habit) && !isHabitDone(tracker, habit, day));
   const send = useMutation({
     mutationFn: () => unwrap(api.post("tracker/review", { day, review })),
     onSuccess: async () => {
