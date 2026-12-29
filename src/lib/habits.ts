@@ -16,8 +16,43 @@ export interface Habit {
   name: string;
   unit: HabitUnit;
   goal: number;
-  every: "day" | "week";
+  every: Every;
 }
+
+export const PERIODS = ["day", "week", "month"] as const;
+export type Every = (typeof PERIODS)[number];
+
+/** Words for each period, as in "a week", "this week" and "3 weeks in a row". */
+export const PERIOD_WORDS: Record<Every, { one: string; many: string; adverb: string }> = {
+  day: { one: "day", many: "days", adverb: "daily" },
+  week: { one: "week", many: "weeks", adverb: "weekly" },
+  month: { one: "month", many: "months", adverb: "monthly" },
+};
+
+/** The first day of the day, week (from Monday) or month that a day is in. */
+export const periodStart = (every: Every, day: string) =>
+  every === "day" ? day : every === "week" ? weekStart(day) : `${day.slice(0, 7)}-01`;
+
+/** The last day of the period that a day is in. */
+export const periodEnd = (every: Every, day: string) =>
+  every === "day" ? day : every === "week" ? addDays(weekStart(day), 6) : addDays(`${addDays(`${day.slice(0, 7)}-01`, 31).slice(0, 7)}-01`, -1);
+
+/** Every day of the period that a day is in. */
+export const periodDays = (every: Every, day: string) => {
+  const days: string[] = [];
+  for (let item = periodStart(every, day), last = periodEnd(every, day); item <= last; item = addDays(item, 1)) days.push(item);
+  return days;
+};
+
+/**
+ * Money habits are tracked on their own: income, giving, saving and investing. Whether they are kept daily, weekly or
+ * monthly, they never break or add to the daily streak, as Inventor asked on 2026-12-29.
+ */
+export const MONEY_HABIT_KEYS = ["income", "giving", "saving", "investing"] as const;
+export const isMoneyHabit = (key: string) => (MONEY_HABIT_KEYS as readonly string[]).includes(key);
+
+/** Only daily habits that are not about money count for the streak. Missing one takes the streak to zero. */
+export const inStreak = (habit: Habit) => habit.every === "day" && !isMoneyHabit(habit.key);
 
 /**
  * Every member keeps these. They can be raised but not removed, and never go
@@ -29,8 +64,10 @@ export const CORE_HABITS: Habit[] = [
   { key: "confession", name: "Confession", unit: "times", goal: 2, every: "day" },
   { key: "books", name: "Book reading", unit: "pages", goal: 10, every: "day" },
   { key: "building", name: "Building wealth", unit: "minutes", goal: 60, every: "day" },
+  { key: "income", name: "Income", unit: "times", goal: 1, every: "month" },
   { key: "giving", name: "Giving", unit: "times", goal: 1, every: "week" },
-  { key: "saving", name: "Saving and investing", unit: "times", goal: 1, every: "week" },
+  { key: "saving", name: "Saving", unit: "times", goal: 1, every: "week" },
+  { key: "investing", name: "Investing", unit: "times", goal: 1, every: "week" },
 ];
 
 export const MORE_HABITS: Habit[] = [
@@ -50,18 +87,24 @@ export const leastGoal = (habit: Habit, least: LeastGoals) => least[habit.key] ?
 
 /** The member's habits with every core habit in place, at its lowest goal or above. */
 export const withCore = (habits: Habit[], least: LeastGoals = {}): Habit[] => [
-  ...CORE_HABITS.map((core) => ({ ...core, goal: Math.max(leastGoal(core, least), habits.find((habit) => habit.key === core.key && habit.unit === core.unit)?.goal ?? 0) })),
+  ...CORE_HABITS.map((core) => {
+    const own = habits.find((habit) => habit.key === core.key && habit.unit === core.unit);
+    // Each person chooses how often to keep a money habit. The others stay as they are for everyone.
+    const every = isMoneyHabit(core.key) && own ? own.every : core.every;
+    return { ...core, every, goal: Math.max(leastGoal(core, least), own?.goal ?? 0) };
+  }),
   ...habits.filter((habit) => !isCore(habit.key)),
 ];
 
 /** Days a member waits between two changes that make the habits easier. */
 export const EASIER_AFTER_DAYS = 30;
 
-/** True when a change lowers a goal, or removes or loosens a habit. */
+/** True when a change lowers a goal, or removes or loosens a habit. How often a money habit is kept can always change. */
 export const isEasier = (before: Habit[], after: Habit[]) =>
   before.some((old) => {
     const next = after.find((habit) => habit.key === old.key);
-    return !next || next.unit !== old.unit || next.goal < old.goal || (old.every === "day" && next.every === "week");
+    const looser = next !== undefined && !isMoneyHabit(old.key) && PERIODS.indexOf(next.every) > PERIODS.indexOf(old.every);
+    return !next || next.unit !== old.unit || next.goal < old.goal || looser;
   });
 
 export const HABIT_LIMITS = { habits: 16, name: 40, goal: 1000, count: 5000 } as const;
@@ -93,7 +136,7 @@ export interface TrackerDay {
   plans: Record<string, { habit: string; count: number; done?: boolean }>;
   /** Steps finished in the Daily Walk. */
   walk: DailyStep[];
-  /** Gifts and savings written in the money record. */
+  /** Income, gifts, savings and investments written in the money record. */
   money: Record<string, number>;
   /** The hour in Nigeria, from 0 to 23, at which each habit was last recorded that day. Older days have none. */
   hours?: Record<string, number>;
@@ -154,13 +197,11 @@ export const dayCount = (tracker: Tracker, habit: Habit, day: string) => {
   return found ? (found.counts[habit.key] ?? 0) + autoCount(found, habitOn(tracker, habit, day)) : 0;
 };
 
-const weekDays = (day: string) => Array.from({ length: 7 }, (_, index) => addDays(weekStart(day), index));
-
-/** The total for the habit's own period: that day, or the week it is in. */
+/** The total for the habit's own period: that day, or the week or month it is in. */
 export const periodCount = (tracker: Tracker, habit: Habit, day: string) =>
   habit.every === "day"
     ? dayCount(tracker, habit, day)
-    : weekDays(day).reduce((sum, item) => sum + dayCount(tracker, habit, item), 0);
+    : periodDays(habit.every, day).reduce((sum, item) => sum + dayCount(tracker, habit, item), 0);
 
 /** A finished day of a reading plan is enough, even when its chapters are few and long. */
 const isPlanDone = (tracker: Tracker, habit: Habit, day: string) =>
@@ -170,9 +211,9 @@ export const isHabitDone = (tracker: Tracker, habit: Habit, day: string) =>
   isPlanDone(tracker, habit, day) ||
   periodCount(tracker, habit, day) >= (habit.every === "day" ? habitOn(tracker, habit, day).goal : habit.goal);
 
-/** How much of the day's habits were finished, from 0 to 1. Weekly habits are left out. */
+/** How much of the day's habits were finished, from 0 to 1. Weekly, monthly and money habits are left out. */
 export const dayShare = (tracker: Tracker, day: string) => {
-  const daily = tracker.habits.filter((habit) => habit.every === "day");
+  const daily = tracker.habits.filter(inStreak);
   if (daily.length === 0) return 0;
   return daily.filter((habit) => isHabitDone(tracker, habit, day)).length / daily.length;
 };
@@ -210,26 +251,27 @@ export const clearedDays = (tracker: Tracker, today: string) => passedDays(track
 const streakFloor = (tracker: Tracker, today: string) =>
   [seasonOn(tracker.seasons, today)?.start_day ?? "", tracker.streak_resets?.at(-1) ?? "", STREAKS_FROM].sort()[2];
 
-const countBack = (tracker: Tracker, today: string, back: number, isDone: (day: string) => boolean) => {
-  const passed = back === -1 ? passedDays(tracker, today) : null;
+const countBack = (tracker: Tracker, today: string, every: Every, isDone: (day: string) => boolean) => {
+  const passed = every === "day" ? passedDays(tracker, today) : null;
   const start = streakFloor(tracker, today);
-  // A week counts when any of its days do.
-  const counts = (day: string) => (back === -1 ? day : addDays(weekStart(day), 6)) >= start;
-  let day = isDone(today) ? today : addDays(today, back);
+  // A week or month counts when any of its days do.
+  const counts = (day: string) => periodEnd(every, day) >= start;
+  const before = (day: string) => addDays(periodStart(every, day), -1);
+  let day = isDone(today) ? today : before(today);
   let count = 0;
   while (counts(day) && (isDone(day) || passed?.has(day))) {
     if (isDone(day)) count += 1;
-    day = addDays(day, back);
+    day = before(day);
   }
   return count;
 };
 
-/** Days or weeks in a row, ending now, or one before if this one is not finished yet. */
+/** Days, weeks or months in a row, ending now, or one before if this one is not finished yet. */
 export const habitStreak = (tracker: Tracker, habit: Habit, today: string) =>
-  countBack(tracker, today, habit.every === "day" ? -1 : -7, (day) => isHabitDone(tracker, habit, day));
+  countBack(tracker, today, habit.every, (day) => isHabitDone(tracker, habit, day));
 
 /** Days in a row with every daily habit finished. One missed day takes it back to nothing, unless the super admin restores it. */
-export const fullDays = (tracker: Tracker, today: string) => countBack(tracker, today, -1, (day) => isFullDay(tracker, day));
+export const fullDays = (tracker: Tracker, today: string) => countBack(tracker, today, "day", (day) => isFullDay(tracker, day));
 
 /** What the streak would be with this missed day restored. For a season that is over, what it would have been at its end. */
 export const restoredDays = (tracker: Tracker, day: string, today: string) =>

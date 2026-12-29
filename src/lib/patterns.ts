@@ -1,5 +1,5 @@
 import { addDays, weekStart } from "@/lib/dates";
-import { clearedDays, dayCount, describeCount, HABIT_UNITS, isHabitDone, periodCount, type Habit, type HabitUnit, type Tracker } from "@/lib/habits";
+import { clearedDays, dayCount, describeCount, HABIT_UNITS, inStreak, isHabitDone, periodCount, periodEnd, periodStart, PERIOD_WORDS, type Habit, type HabitUnit, type Tracker } from "@/lib/habits";
 
 /*
  * Reads a billionaire's own record and finds what they keep, what they struggle with and how. From that it lays out a
@@ -31,20 +31,20 @@ export const habitSpans = (tracker: Tracker, from: string, to: string, today: st
   const cleared = clearedDays(tracker, today);
   const days = daysFrom(from > signed ? from : signed, last);
   return tracker.habits.map((habit) => {
-    if (habit.every === "week") {
-      const weeks = [...new Set(days.map(weekStart))];
-      const over = weeks.filter((week) => weeks.length === 1 || addDays(week, 6) < today || isHabitDone(tracker, habit, week));
-      const total = weeks.length === 1 ? periodCount(tracker, habit, weeks[0]) : days.reduce((sum, day) => sum + dayCount(tracker, habit, day), 0);
-      return { ...habit, total, done: over.filter((week) => isHabitDone(tracker, habit, week)).length, of: over.length };
+    if (habit.every !== "day") {
+      const periods = [...new Set(days.map((day) => periodStart(habit.every, day)))];
+      const over = periods.filter((start) => periods.length === 1 || periodEnd(habit.every, start) < today || isHabitDone(tracker, habit, start));
+      const total = periods.length === 1 ? periodCount(tracker, habit, periods[0]) : days.reduce((sum, day) => sum + dayCount(tracker, habit, day), 0);
+      return { ...habit, total, done: over.filter((start) => isHabitDone(tracker, habit, start)).length, of: over.length };
     }
     const counted = days.filter((day) => !cleared.has(day) && (from === to || day < today || isHabitDone(tracker, habit, day)));
     return { ...habit, total: days.reduce((sum, day) => sum + dayCount(tracker, habit, day), 0), done: counted.filter((day) => isHabitDone(tracker, habit, day)).length, of: counted.length };
   });
 };
 
-/** How much of the daily habits was finished, from 0 to 1. Null when there was no day to do them on. */
+/** How much of the daily habits of the streak was finished, from 0 to 1. Null when there was no day to do them on. */
 export const spanShare = (spans: HabitSpan[]) => {
-  const daily = spans.filter((span) => span.every === "day");
+  const daily = spans.filter(inStreak);
   const of = daily.reduce((sum, span) => sum + span.of, 0);
   return of === 0 ? null : daily.reduce((sum, span) => sum + span.done, 0) / of;
 };
@@ -107,8 +107,8 @@ const studyDaily = (tracker: Tracker, habit: Habit, days: string[], today: strin
 };
 
 const studyWeekly = (tracker: Tracker, habit: Habit, days: string[], today: string): HabitPattern => {
-  // Only whole weeks, so nobody is judged for the week they signed in or the one under way.
-  const weeks = [...new Set(days.map(weekStart))].filter((week) => week >= days[0] && addDays(week, 6) < today);
+  // Only whole weeks or months, so nobody is judged for the one they signed in or the one under way.
+  const weeks = [...new Set(days.map((day) => periodStart(habit.every, day)))].filter((start) => start >= days[0] && periodEnd(habit.every, start) < today);
   const count = (among: string[]) => ({ done: among.filter((week) => isHabitDone(tracker, habit, week)).length, of: among.length });
   const month = count(weeks);
   const standing: Standing = weeks.length === 0 ? "new" : share(month) < STRUGGLING_BELOW ? "struggling" : share(month) >= STRONG_FROM ? "strong" : "steady";
@@ -205,8 +205,8 @@ const place = (pattern: HabitPattern, anchor: HabitPattern | null): { parts: [Sl
 const WEEKLY_DAY: Record<string, number> = { giving: 6, fellowship: 6, saving: 4 };
 
 const seenOf = ({ habit, week, month }: HabitPattern) => {
-  const unit = habit.every === "day" ? "days" : "weeks";
-  if (habit.every === "week") return `Finished in ${month.done} of the last ${month.of} ${month.of === 1 ? "week" : unit}.`;
+  const { one, many } = PERIOD_WORDS[habit.every];
+  if (habit.every !== "day") return `Finished in ${month.done} of the last ${month.of} ${month.of === 1 ? one : many}.`;
   return month.of > week.of ? `Finished on ${week.done} of the last ${week.of} days, and ${month.done} of the last ${month.of}.` : `Finished on ${month.done} of the last ${month.of} days.`;
 };
 
@@ -218,11 +218,12 @@ export const studyPattern = (tracker: Tracker, today: string): Report => {
   const days = daysFrom(first, addDays(today, -1)).filter((day) => !cleared.has(day));
   const habits = tracker.habits.map((habit) => (habit.every === "day" ? studyDaily : studyWeekly)(tracker, habit, days, today));
   const daily = habits.filter(({ habit }) => habit.every === "day");
+  const streakHabits = daily.filter(({ habit }) => inStreak(habit));
   const learning = days.length < LEAST_DAYS;
 
-  const anchor = daily.filter(({ standing }) => standing === "strong").sort((a, b) => share(b.month) - share(a.month))[0] ?? null;
+  const anchor = streakHabits.filter(({ standing }) => standing === "strong").sort((a, b) => share(b.month) - share(a.month))[0] ?? null;
   const missedDays = ({ month }: HabitPattern) => month.of - month.done;
-  const focus = daily.filter(({ standing }) => standing === "struggling").sort((a, b) => missedDays(b) - missedDays(a))[0]?.habit.key ?? null;
+  const focus = streakHabits.filter(({ standing }) => standing === "struggling").sort((a, b) => missedDays(b) - missedDays(a))[0]?.habit.key ?? null;
 
   const day: PatternItem[][] = SLOTS.map(() => []);
   const suggestions: Suggestion[] = [];
@@ -245,11 +246,15 @@ export const studyPattern = (tracker: Tracker, today: string): Report => {
     if (pattern.struggle) suggestions.push({ key: habit.key, name: habit.name, seen: seenOf(pattern), advice: `Give it a fixed day. ${WEEKDAYS[weekday]} ${most >= 2 ? "is when you have done it most" : "is a good day to begin with"}, so keep that day for it every week.` });
     return { key: habit.key, name: habit.name, weekday };
   });
+  for (const pattern of habits.filter(({ habit, struggle }) => habit.every === "month" && struggle)) {
+    const { habit } = pattern;
+    suggestions.push({ key: habit.key, name: habit.name, seen: seenOf(pattern), advice: "Give it a fixed day each month, such as the day your income comes in, and write it down that same day." });
+  }
 
   // Someone who keeps everything is shown the next step up.
-  if (days.length >= 14 && daily.every(({ standing }) => standing === "strong") && suggestions.length === 0) {
+  if (days.length >= 14 && streakHabits.length > 0 && streakHabits.every(({ standing }) => standing === "strong") && suggestions.length === 0) {
     const perDay = ({ habit }: HabitPattern) => days.reduce((sum, item) => sum + dayCount(tracker, habit, item), 0) / days.length / habit.goal;
-    const best = [...daily].sort((a, b) => perDay(b) - perDay(a))[0];
+    const best = [...streakHabits].sort((a, b) => perDay(b) - perDay(a))[0];
     const { habit } = best;
     suggestions.push({ key: habit.key, name: habit.name, seen: seenOf(best), advice: `You keep every habit, so it is time to grow. Raise this one from ${habit.goal} to ${describeCount(habit.goal + HABIT_UNITS[habit.unit].step, habit.unit)} a day.` });
   }

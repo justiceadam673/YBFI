@@ -11,16 +11,16 @@ import { useRefreshTracker } from "@/hooks/useTracker";
 import { api } from "@/lib/api";
 import { unwrap } from "@/lib/community";
 import { WHO_CAN_SEE } from "@/lib/corner";
-import { CORE_HABITS, describeCount } from "@/lib/habits";
+import { CORE_HABITS, describeCount, inStreak } from "@/lib/habits";
 import { LEAST_A_DAY } from "@/lib/readingPlans";
 
-const daily = CORE_HABITS.filter((habit) => habit.every === "day");
+const daily = CORE_HABITS.filter(inStreak);
 
 const rules = [
   { title: "Every day counts", text: `${daily.map((habit) => `${habit.name}: ${describeCount(habit.goal, habit.unit)}`).join(". ")}. These are the least. You can raise them, never remove them.` },
   { title: "Today closes at midnight", text: "You can't fill in a day that has passed. If you miss a day, your streak goes back to zero, and you write why before your next day opens." },
   { title: "Finish what you start", text: `One Bible plan and one book at a time, at ${LEAST_A_DAY.bible} chapters and ${LEAST_A_DAY.book} pages a day or more. A plan can get more time once.` },
-  { title: "Honour God with your money", text: "Write down what comes in. Give at least 10% and save or invest at least 20%. Give and save every week." },
+  { title: "Honour God with your money", text: "Write down what comes in. Give at least 10% and save or invest at least 20%. You choose to track income, giving, saving and investing daily, weekly or monthly, and they never touch your streak." },
   { title: "You are not alone", text: WHO_CAN_SEE },
 ];
 

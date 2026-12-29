@@ -134,7 +134,7 @@ const Record = ({ commitment, today, wealth }: { commitment: Commitment; today: 
             ))}
           </dl>
           <Rule name="Give 10%" amount={month.given} income={month.income} share={MONEY_RULES.given} />
-          <Rule name="Save or invest 20%" amount={month.saved} income={month.income} share={MONEY_RULES.saved} />
+          <Rule name="Save or invest 20%" amount={month.saved + month.invested} income={month.income} share={MONEY_RULES.saved} />
         </section>
 
         <section aria-labelledby="record">

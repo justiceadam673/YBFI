@@ -1,19 +1,19 @@
 import { Check, X } from "lucide-react";
-import { describeCount } from "@/lib/habits";
+import { describeCount, PERIOD_WORDS } from "@/lib/habits";
 import type { HabitSpan, SpanKind } from "@/lib/patterns";
 import { cn } from "@/lib/utils";
 
 const isDone = (span: HabitSpan) => span.of > 0 && span.done === span.of;
 
 const amount = (span: HabitSpan, kind: SpanKind) => {
-  if (kind === "day" || (kind === "week" && span.every === "week")) return `${span.total} of ${describeCount(span.goal, span.unit)}${span.every === "week" ? " for the week" : ""}`;
-  const unit = span.every === "day" ? ["day", "days"] : ["week", "weeks"];
+  if (kind === "day" || kind === span.every) return `${span.total} of ${describeCount(span.goal, span.unit)}${span.every === "day" ? "" : ` for the ${span.every}`}`;
+  const unit = [PERIOD_WORDS[span.every].one, PERIOD_WORDS[span.every].many];
   return span.of === 0 ? "Nothing to count yet" : `${span.done} of ${span.of} ${span.of === 1 ? unit[0] : unit[1]}, ${describeCount(span.total, span.unit)}`;
 };
 
 /** How full the bar is: towards the goal on one day, and towards every day kept over a longer time. */
 const filled = (span: HabitSpan, kind: SpanKind) =>
-  isDone(span) ? 1 : kind === "day" || span.every === "week" && kind === "week" ? Math.min(span.total / span.goal, 1) : span.of === 0 ? 0 : span.done / span.of;
+  isDone(span) ? 1 : kind === "day" || span.every === kind ? Math.min(span.total / span.goal, 1) : span.of === 0 ? 0 : span.done / span.of;
 
 /** What was done of each habit, and what was not. */
 export const HabitSpans = ({ spans, kind, className }: { spans: HabitSpan[]; kind: SpanKind; className?: string }) => (

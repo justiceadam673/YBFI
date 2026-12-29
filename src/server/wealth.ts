@@ -42,7 +42,7 @@ export const removeEntry = async (userId: string, id: string) => {
   await (await entries()).deleteOne({ _id: id, user_id: userId });
 };
 
-/** Gifts and savings of each day, which count in the habit tracker. */
+/** Income, gifts, savings and investments of each day, which count in the habit tracker. */
 export const moneyHabits = async (userId: string, from: string) => {
   const docs = await (await entries())
     .find({ user_id: userId, day: { $gte: from }, kind: { $in: Object.keys(MONEY_HABITS) as MoneyEntry["kind"][] } })

@@ -9,7 +9,7 @@ registerHooks({
 const { describeReading, finishDay, finishesToday, longestPlan, planChapters, planDays, planStatus } = await import("../src/lib/readingPlans.ts");
 const { lastDay, roundOn } = await import("../src/lib/challenges.ts");
 const { addDays, daysBetween, weekStart } = await import("../src/lib/dates.ts");
-const { autoCount, clearedDays, CORE_HABITS, dayShare, dayToAnswerFor, fullDays, habitStreak, isEasier, isHabitDone, missedRun, MORE_HABITS, pastSeasons, rankAt, restoredDays, resetFrom, seasonToLaunch, streakBefore, STREAKS_FROM, withCore } = await import("../src/lib/habits.ts");
+const { autoCount, clearedDays, CORE_HABITS, dayShare, inStreak, periodCount, dayToAnswerFor, fullDays, habitStreak, isEasier, isHabitDone, missedRun, MORE_HABITS, pastSeasons, rankAt, restoredDays, resetFrom, seasonToLaunch, streakBefore, STREAKS_FROM, withCore } = await import("../src/lib/habits.ts");
 
 const START = "2027-01-01";
 const bible = (scope, end, extra = {}) => ({
@@ -263,4 +263,34 @@ test("a finished plan day is enough, and finishing it asks for a note", () => {
   const tracker = { habits: CORE_HABITS, days: { [START]: day({}, { plans: { a: { habit: "bible", count: 2, done: true } } }) } };
   assert.equal(isHabitDone(tracker, bibleHabit, START), true);
   assert.deepEqual([longestPlan("bible", 1189), longestPlan("bible", 2), longestPlan("book", 160)], [396, 1, 16]);
+});
+
+test("income, giving, saving and investing never touch the daily streak, however often they are kept", () => {
+  const money = ["income", "giving", "saving", "investing"];
+  const daily = withCore(CORE_HABITS.map((habit) => (money.includes(habit.key) ? { ...habit, every: "day" } : habit)));
+  assert.deepEqual(daily.filter((habit) => money.includes(habit.key)).map((habit) => habit.every), ["day", "day", "day", "day"], "each person chooses how often");
+  assert.ok(daily.every((habit) => !money.includes(habit.key) || !inStreak(habit)));
+  const rest = { bible: 3, prayer: 30, confession: 2, books: 10, building: 60 };
+  const tracker = { commitment: { signed_day: "2027-01-01" }, habits: daily, seasons: [], days: { "2027-01-04": day(rest), "2027-01-05": day(rest) } };
+  assert.equal(dayShare(tracker, "2027-01-05"), 1, "nothing given, saved or earned, and the day is still full");
+  assert.equal(fullDays(tracker, "2027-01-05"), 2);
+  assert.equal(dayToAnswerFor(tracker, "2027-01-06"), null);
+  // The others still take it to zero.
+  tracker.days["2027-01-06"] = day({ ...rest, confession: 1 });
+  assert.equal(dayShare(tracker, "2027-01-06") < 1, true);
+  assert.equal(dayToAnswerFor(tracker, "2027-01-07"), "2027-01-06");
+});
+
+test("monthly habits count over the whole month, and changing how often money is kept is not making it easier", () => {
+  const income = CORE_HABITS.find((habit) => habit.key === "income");
+  assert.equal(income.every, "month");
+  const tracker = { habits: [income], seasons: [], days: { "2027-01-03": day({}, { money: { income: 1 } }), "2027-02-27": day({ income: 1 }), "2027-03-02": day({ income: 1 }) } };
+  assert.equal(periodCount(tracker, income, "2027-01-31"), 1);
+  assert.equal(isHabitDone(tracker, income, "2027-01-20"), true);
+  assert.equal(habitStreak(tracker, income, "2027-03-10"), 3, "January, February and March");
+  assert.equal(habitStreak(tracker, income, "2027-04-10"), 3, "April is under way");
+  assert.equal(habitStreak(tracker, income, "2027-05-01"), 0, "April was missed");
+  const giving = CORE_HABITS.find((habit) => habit.key === "giving");
+  assert.equal(isEasier([giving], [{ ...giving, every: "month" }]), false);
+  assert.equal(isEasier([prayer], [{ ...prayer, every: "week" }]), true);
 });

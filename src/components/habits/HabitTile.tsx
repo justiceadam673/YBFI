@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Check, Minus, Plus } from "lucide-react";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
-import { HABIT_LIMITS, HABIT_UNITS, type Habit } from "@/lib/habits";
+import { HABIT_LIMITS, HABIT_UNITS, PERIOD_WORDS, type Habit } from "@/lib/habits";
 import { cn } from "@/lib/utils";
 
 interface HabitTileProps {
@@ -37,7 +37,7 @@ export const HabitTile = ({ habit, count, auto, total, done, streak, link, onCou
     setTyped(String(allowed));
     if (allowed !== count) onCount(allowed);
   };
-  const period = habit.every === "day" ? ["day", "days"] : ["week", "weeks"];
+  const period = [PERIOD_WORDS[habit.every].one, PERIOD_WORDS[habit.every].many];
 
   return (
     <div className="relative isolate flex h-full min-h-[17rem] sm:min-h-[21rem] flex-col overflow-hidden rounded-[2rem] bg-sky p-6 text-sky-foreground">
@@ -70,7 +70,7 @@ export const HabitTile = ({ habit, count, auto, total, done, streak, link, onCou
               className="type-massive w-full rounded-xl bg-transparent py-1 text-8xl tabular-nums [appearance:textfield] focus-visible:outline focus-visible:outline-4 focus-visible:outline-[hsl(234_86%_45%)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
             <p className="mt-2 text-lg font-semibold">
-              {habit.every === "day" ? `of ${habit.goal} ${habit.goal === 1 ? unit.one : unit.many}` : `${total} of ${habit.goal} ${habit.goal === 1 ? unit.one : unit.many} this week`}
+              {habit.every === "day" ? `of ${habit.goal} ${habit.goal === 1 ? unit.one : unit.many}` : `${total} of ${habit.goal} ${habit.goal === 1 ? unit.one : unit.many} this ${habit.every}`}
             </p>
           </>
         )}

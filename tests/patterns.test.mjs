@@ -91,13 +91,13 @@ test("the last week can show a new struggle, and the worst comes first", () => {
 });
 
 test("someone who keeps everything is asked to grow, and weekly habits get a day", () => {
-  const tracker = person((item) => day({ ...FULL, prayer: 50, ...(new Date(`${item}T12:00:00Z`).getUTCDay() === 5 ? { giving: 1, saving: 1 } : {}) }));
+  const tracker = person((item) => day({ ...FULL, prayer: 50, ...(new Date(`${item}T12:00:00Z`).getUTCDay() === 5 ? { giving: 1, saving: 1, investing: 1 } : {}) }));
   const report = studyPattern(tracker, TODAY);
   assert.deepEqual(report.suggestions.map(({ key }) => key), ["prayer"]);
   assert.match(report.suggestions[0].advice, /from 30 to 35 minutes/);
-  assert.deepEqual(report.week.map(({ weekday }) => weekday), [4, 4]);
+  assert.deepEqual(report.week.map(({ weekday }) => weekday), [4, 4, 4]);
   const never = studyPattern(person(() => day(FULL)), TODAY);
-  assert.deepEqual(never.suggestions.map(({ key }) => key), ["giving", "saving"]);
+  assert.deepEqual(never.suggestions.map(({ key }) => key), ["giving", "saving", "investing"]);
   assert.match(never.suggestions[0].advice, /Sunday is a good day/);
 });
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { fields } from "@/server/resources";
 import { bibleBooks } from "@/data/bible";
 import { isDay } from "@/lib/dates";
-import { HABIT_LIMITS, HABIT_UNITS, type HabitUnit } from "@/lib/habits";
+import { HABIT_LIMITS, HABIT_UNITS, PERIODS, type HabitUnit } from "@/lib/habits";
 import { BIBLE_SCOPES, type BibleScope } from "@/lib/readingPlans";
 import { CURRENCIES, MONEY_KINDS, type MoneyEntry } from "@/lib/wealth";
 
@@ -17,7 +17,7 @@ const habit = z.object({
   name: fields.text(HABIT_LIMITS.name),
   unit: z.enum(Object.keys(HABIT_UNITS) as [HabitUnit, ...HabitUnit[]]),
   goal: z.number("Please enter a goal").int().min(1, "A goal is at least 1").max(HABIT_LIMITS.goal),
-  every: z.enum(["day", "week"]),
+  every: z.enum(PERIODS),
 });
 
 export const habits = z
