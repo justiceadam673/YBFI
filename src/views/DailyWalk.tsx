@@ -12,7 +12,7 @@ import { TransitionLink } from "@/components/site/PageTransition";
 import { useDailyWalk } from "@/hooks/useDailyWalk";
 import { api } from "@/lib/api";
 import { type PrayerRequest, unwrap } from "@/lib/community";
-import { DAILY_STEPS, dayKey, isDayComplete, type DailyProgress, type DailyStep } from "@/lib/dailyWalk";
+import { CONFESS_TIMES, DAILY_STEPS, dayKey, isDayComplete, type DailyProgress, type DailyStep } from "@/lib/dailyWalk";
 import { FLAME_PATH } from "@/lib/flame";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +86,13 @@ const DailyWalk = ({ serverDay, progress: initialProgress, prayer }: DailyWalkPr
     window.scrollTo({ top: 0 });
     headingRef.current?.focus({ preventScroll: true });
   }, [scene]);
+
+  // How many times today's confession has been said aloud. It is done on the third.
+  const [said, setSaid] = useState(0);
+  const sayIt = () => {
+    if (said + 1 >= CONFESS_TIMES) return finish("confess");
+    setSaid(said + 1);
+  };
 
   const finish = async (step: DailyStep) => {
     setSaving(true);
@@ -198,12 +205,14 @@ const DailyWalk = ({ serverDay, progress: initialProgress, prayer }: DailyWalkPr
 
                 {scene === "confess" && (
                   <>
-                    {heading("Say this aloud", "text-xl font-bold text-flame sm:text-2xl")}
+                    {heading(`Say this aloud ${CONFESS_TIMES} times`, "text-xl font-bold text-flame sm:text-2xl")}
                     <RisingWords
                       text={devotional.confession}
                       className="max-w-6xl text-[clamp(2.4rem,7.4vw,7rem)] font-extrabold leading-[1] tracking-[-0.035em] [font-stretch:115%]"
                     />
-                    <div>{action("I have said it", () => finish("confess"))}</div>
+                    <div>
+                      {action(`I have said it (${said + 1} of ${CONFESS_TIMES})`, sayIt)}
+                    </div>
                   </>
                 )}
 

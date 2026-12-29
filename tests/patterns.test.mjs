@@ -11,7 +11,7 @@ const { CORE_HABITS } = await import("../src/lib/habits.ts");
 const { addDays } = await import("../src/lib/dates.ts");
 
 const TODAY = "2027-03-31"; // A Wednesday.
-const FULL = { bible: 3, prayer: 30, confession: 2, books: 10, building: 60 };
+const FULL = { bible: 3, prayer: 30, confession: 6, books: 10, building: 60 };
 const day = (counts, extra = {}) => ({ counts, plans: {}, walk: [], money: {}, review: null, goals: {}, ...extra });
 /** The days before today, latest first, from what `of` gives for each. */
 const person = (of, length = 28, extra = {}) => ({

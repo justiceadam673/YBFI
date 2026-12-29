@@ -2,6 +2,9 @@ import { differenceInCalendarDays, format, subDays } from "date-fns";
 import { devotionals, type Devotional } from "@/data/devotionals";
 
 export const DAILY_STEPS = ["read", "confess", "pray"] as const;
+
+/** Every confession is said aloud this many times, in the Daily Walk and in Billionaire's Corner (Inventor, 2026-12-29). */
+export const CONFESS_TIMES = 3;
 export type DailyStep = (typeof DAILY_STEPS)[number];
 
 /** Finished steps for each local calendar day, keyed by yyyy-MM-dd. */

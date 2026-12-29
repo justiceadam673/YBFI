@@ -126,7 +126,7 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
         <>
           <section aria-labelledby="todays-declaration" className="overflow-hidden rounded-[2rem] bg-brand p-6 text-white sm:p-10">
             <h2 id="todays-declaration" className="text-xl font-bold text-flame">
-              Say this aloud, morning and evening
+              Say this aloud 3 times in the morning and 3 times in the evening
             </h2>
             <p className="mt-4 max-w-5xl text-[clamp(2rem,5vw,4.5rem)] font-extrabold leading-[1.04] tracking-tight [font-stretch:112%]">{declaration.confession}</p>
             <p className="mt-6 max-w-3xl text-lg leading-relaxed">
@@ -138,7 +138,7 @@ const BillionairesCorner = ({ serverDay, tracker: initialTracker, plans: initial
               onClick={() => setCount.mutate({ day: today, key: confession.key, count: confessed + 1 - autoCount(tracker.days[today], confession) })}
               className="mt-8 min-h-14 rounded-full bg-flame px-8 text-lg font-bold text-flame-foreground transition-transform duration-300 enabled:hover:scale-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              {confessed >= confession.goal ? "Said for today" : `I have said it (${confessed} of ${confession.goal})`}
+              {confessed >= confession.goal ? "Said for today" : `I have said it (${confessed} of ${confession.goal} times)`}
             </button>
           </section>
 

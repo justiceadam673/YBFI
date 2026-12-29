@@ -1,4 +1,4 @@
-import type { DailyStep } from "@/lib/dailyWalk";
+import { CONFESS_TIMES, type DailyStep } from "@/lib/dailyWalk";
 import { addDays, weekStart } from "@/lib/dates";
 import { lastDayOfSeason, seasonOn, type Season } from "@/lib/seasons";
 
@@ -61,7 +61,8 @@ export const inStreak = (habit: Habit) => habit.every === "day" && !isMoneyHabit
 export const CORE_HABITS: Habit[] = [
   { key: "bible", name: "Bible reading", unit: "chapters", goal: 3, every: "day" },
   { key: "prayer", name: "Prayer", unit: "minutes", goal: 30, every: "day" },
-  { key: "confession", name: "Confession", unit: "times", goal: 2, every: "day" },
+  // Two confessions a day, each said three times. Every time it is said counts.
+  { key: "confession", name: "Confession", unit: "times", goal: 2 * CONFESS_TIMES, every: "day" },
   { key: "books", name: "Book reading", unit: "pages", goal: 10, every: "day" },
   { key: "building", name: "Building wealth", unit: "minutes", goal: 60, every: "day" },
   { key: "income", name: "Income", unit: "times", goal: 1, every: "month" },
@@ -186,7 +187,8 @@ export const autoCount = (day: TrackerDay | undefined, habit: Habit) => {
       : 0;
   const step = WALK_HABITS[habit.key];
   if (habit.unit !== "times") return fromPlans;
-  return fromPlans + (step && day.walk.includes(step) ? 1 : 0) + (day.money[habit.key] ?? 0);
+  // The Daily Walk confession is said three times before it is done.
+  return fromPlans + (step && day.walk.includes(step) ? CONFESS_TIMES : 0) + (day.money[habit.key] ?? 0);
 };
 
 /** The habit with the goal it had on that day. */
